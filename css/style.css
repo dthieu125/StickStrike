@@ -488,6 +488,22 @@ canvas#game {
 .dm-setup { margin: 4px 0 6px; padding: 10px 10px 12px; border: 1px solid rgba(120, 150, 200, 0.35); border-radius: 10px; background: rgba(20, 30, 52, 0.55); }
 .dm-setup .map-pick { margin: 6px 0; }
 
+/* ── ⏱️ BOSS RUSH: bảng xếp hạng thời gian local ── */
+.br-board-title { font-size: 12px; letter-spacing: 1px; color: #ffe066; text-align: center; margin: 4px 0 8px; }
+.br-list { display: flex; flex-direction: column; gap: 5px; margin: 6px 0 12px; }
+.br-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 12px; border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(34, 211, 238, 0.18);
+  font-size: 14px;
+}
+.br-row.top { border-color: rgba(255, 224, 102, 0.6); background: rgba(255, 224, 102, 0.08); }
+.br-rank { min-width: 34px; font-weight: 700; color: #9fb4d8; }
+.br-name { flex: 1; text-align: left; font-weight: 600; }
+.br-time { font-family: Consolas, monospace; font-weight: 700; color: #ffe066; }
+.br-empty { text-align: center; color: #9fb4d8; font-size: 13px; padding: 10px 0 14px; }
+
 /* ── Panel ⌨️ PHÍM CHỨC NĂNG ── */
 .keys-list {
   display: flex; flex-direction: column; gap: 6px;

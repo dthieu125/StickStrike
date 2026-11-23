@@ -254,7 +254,7 @@ window.Bots = {
         b.dead = true;
         b.respawnT = Config.DM.RESPAWN;
         Particles.poof(b.x + b.w / 2, Level.pxH - 20);
-        Match.onKill(b.team === 'A' ? 'B' : 'A');
+        Match.onEnvDeath(b.team); // đội: địch +1 · FFA: không ai được điểm
         continue;
       }
       if (b.onGround) b.airJumps = Config.PLAYER.MAX_JUMPS - 1; // chạm đất → được nhảy thêm 1 lần nữa
@@ -278,7 +278,8 @@ window.Bots = {
     const pellets = w.pellets || 1;
     for (let i = 0; i < pellets; i++) {
       const spread = (Math.random() - 0.5) * 2 * w.spread;
-      Bullets.fireHitscan(mx, my, b.aimAngle + spread, w, b.team);
+      // 🎲 FFA: truyền OWNER để người trúng đạn nhớ ai bắn phát cuối → cộng điểm đúng người
+      Bullets.fireHitscan(mx, my, b.aimAngle + spread, w, b.team, b);
     }
     Particles.smoke(mx, my, 1);
     Particles.shell(mx, my, b.aimAngle);
@@ -315,12 +316,12 @@ window.Bots = {
       const bw = 30, pct = b.hp / b.maxHp;
       ctx.fillStyle = 'rgba(0,0,0,0.5)';
       ctx.fillRect(b.x + b.w / 2 - bw / 2, b.y - 12, bw, 4);
-      ctx.fillStyle = b.team === 'A' ? '#22d3ee' : '#f43f5e';
+      ctx.fillStyle = b.color || (b.team === 'A' ? '#22d3ee' : '#f43f5e');
       ctx.fillRect(b.x + b.w / 2 - bw / 2 + 0.5, b.y - 11.5, (bw - 1) * pct, 3);
       ctx.font = '600 9px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.fillText(b.pers.name, b.x + b.w / 2, b.y - 16);
+      ctx.fillText(b.name ? b.name : b.pers.name, b.x + b.w / 2, b.y - 16);
       ctx.textAlign = 'left';
     }
   },

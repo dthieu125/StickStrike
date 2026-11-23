@@ -41,6 +41,15 @@
               <button id="btnDMStart" class="btn big">▶ VÀO TRẬN<small>bắt đầu trận đấu đội với bot</small></button>
             </div>
             <button id="btnSolo" class="btn big">🎯 1 vs NHIỀU<small>một mình bạn vs cả đội bot · map Đấu Trường rộng, nhiều chướng ngại</small></button>
+            <button id="btnFFA" class="btn big">🎲 FFA — TỰ DO<small>mọi người là kẻ địch · mỗi người một màu · đạt đủ kill trước là thắng</small></button>
+            <button id="btnGG" class="btn big">🔫 GUN GAME<small>bắt đầu súng lục · mỗi mạng hạ gục tự đôn lên khẩu mạnh hơn · 11 khẩu</small></button>
+            <button id="btnBossRush" class="btn big">⏱️ BOSS RUSH<small>đấu trùm liên tục · thời gian ngắn nhất leo bảng xếp hạng local</small></button>
+            <div id="brSetup" class="dm-setup hidden">
+              <p class="market-note">Hạ liên tiếp <b>5 BOSS</b> trên Đấu Trường. Gục = hết lượt.
+              Đồng hồ chỉ chạy khi trận bắt đầu — xong nhanh mà vẫn sống là kỷ lục!</p>
+              <div id="brBoard" class="br-board"></div>
+              <button id="btnBossRushStart" class="btn big">▶ VÀO BOSS RUSH<small>bắt đầu tính giờ từ boss 1</small></button>
+            </div>
             <button id="btnNet" class="btn big">🌐 2 NGƯỜI QUA MẠNG<small>co-op LAN cùng máy khác · chạy node server.js trước</small></button>
             <div id="records" class="records">🏆 Kỷ lục: Wave 0 · 0 điểm</div>
           </div>
@@ -154,6 +163,12 @@
             <span id="aiCur" class="si-cur">VỪA 75%</span>
             <span class="si-arrow">›</span>
           </button>
+          <button id="setJuiceRow" class="set-item">
+            <span class="si-ico">🔊</span>
+            <span class="si-txt"><b>Âm thanh &amp; hiệu ứng</b><small>nhạc nền · SFX · mật độ hạt · độ rung màn hình</small></span>
+            <span id="juiceCur" class="si-cur">100% · 60%</span>
+            <span class="si-arrow">›</span>
+          </button>
           <button id="setDeviceRow" class="set-item">
             <span class="si-ico">📱</span>
             <span class="si-txt"><b>Thiết bị điều khiển</b><small>chuột + phím hay nút cảm ứng</small></span>
@@ -223,6 +238,32 @@
             <div class="set-row dev-pick">
               <button id="devPC" class="btn small active">🖥️ MÁY TÍNH<small>chuột ngắm · bàn phím đi</small></button>
               <button id="devMobile" class="btn small">📱 MOBILE<small>nút cảm ứng · joystick ngắm</small></button>
+            </div>
+          </div>
+          <div id="paneJuice" class="set-pane hidden">
+            <div class="set-row">
+              <label>Nhạc nền</label>
+              <input id="optMusic" type="range" min="0" max="100" step="5" />
+              <span id="optMusicLabel">60%</span>
+            </div>
+            <div class="set-row">
+              <label>Hiệu ứng (SFX)</label>
+              <input id="optSfx" type="range" min="0" max="100" step="5" />
+              <span id="optSfxLabel">100%</span>
+            </div>
+            <div class="set-row">
+              <label>Mật độ hạt</label>
+              <input id="optParticle" type="range" min="20" max="100" step="10" />
+              <span id="optParticleLabel">100%</span>
+            </div>
+            <p class="market-note" style="margin:6px 0 2px">Máy yếu giảm mật độ hạt để giữ 60 FPS.</p>
+            <div class="set-row">
+              <label>Rung màn hình</label>
+              <div class="dev-pick">
+                <button id="optShake0" class="btn small">TẮT<small>không rung</small></button>
+                <button id="optShake1" class="btn small">NHẸ<small>một nửa</small></button>
+                <button id="optShake2" class="btn small active">MẠNH<small>đã tay</small></button>
+              </div>
             </div>
           </div>
         </div>
@@ -438,6 +479,7 @@
   <script src="js/entities/bot.js" defer></script>
   <script src="js/game/wave.js" defer></script>
   <script src="js/game/match.js" defer></script>
+  <script src="js/game/bossrush.js" defer></script>
   <script src="js/game/stats.js" defer></script>
   <script src="js/game/pickups.js" defer></script>
   <script src="js/game/trees.js" defer></script>

@@ -110,13 +110,14 @@ window.Monsters = {
           Bullets.explode(m.x + m.w / 2, m.y + m.h / 2,
             { id: 'kamikaze', explodeRadius: K.BOOM_R, damage: K.BOOM_DMG, shakeOnBoom: 7 }, 'M');
         }
-        // 👑 BOSS GỤC: loé sáng + báo thưởng modifier hiếm
+        // 👑 BOSS GỤC: loé sáng + báo thưởng modifier hiếm (Boss Rush: chỉ báo hạ boss)
         if (m.type === 'boss' && !m.boomed) {
           m.boomed = true;
           Particles.sparks(m.x + m.w / 2, m.y + m.h / 2, 0, 24, '#ffe066');
           Particles.text(m.x + m.w / 2, m.y - 30, 'BOSS GỤC!', '#ffe066', 22, true);
           AudioFX._tone(500, 120, 0.6, 'sawtooth', 0.16);
-          window.showToast && showToast('👑 BOSS GỤC! Vàng lớn + 2/3 lựa chọn HIẾM đang chờ!');
+          const rush = window.BossRush && BossRush.state !== 'idle';
+          window.showToast && showToast(rush ? '👑 BOSS GỤC — nhanh lên, boss kế đang tới!' : '👑 BOSS GỤC! Vàng lớn + 2/3 lựa chọn HIẾM đang chờ!');
         }
         // 👹 BOSS NHỎ GỤC: loé sáng tím + toasts nhỏ (không có modifier hiếm)
         if (m.type === 'elite_mini' && !m.boomed) {

@@ -80,6 +80,8 @@ window.Player = {
           Particles.text(this.x + this.w / 2, this.y - 6, 'NÉ!', '#7df3ff', 11);
           return 0;
         }
+        // 🎲 FFA/GunGame: nhớ AI bắn phát cuối để cộng điểm đúng người
+        if (owner && owner !== this && owner.team) this.lastHitBy = owner;
         this.takeDamage(dmg, hx, isHead);
         // ⚔️ đấu đội: người hạ gục là AI BẮN (owner) → cộng vào thống kê của họ
         if (this.dead && window.Stats && shooterTeam && shooterTeam !== 'X' && shooterTeam !== this.team) {

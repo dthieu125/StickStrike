@@ -105,6 +105,8 @@
     startWave(mapId) {
       AudioFX.ensure();
       mode = 'wave'; paused = false;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false;
+      this._soloMode = false;
       // 🗺️ SINH TỔN chọn map được như Đấu Đội — nhớ lại map để "ĐÁNH LẠI" đúng chỗ
       this._waveMap = mapId || this._waveMap || 'deck';
       mapDef = Maps[this._waveMap] || Maps.deck; // map lạ/không có → Boong tàu cho an toàn
@@ -139,6 +141,7 @@
       mode = 'dm'; paused = false;
       this._netDMMap = null; // chơi đơn — ĐẤU LẠI sẽ về DM thường
       this._soloMode = false; // không phải 1 vs NHIỀU — ĐẤU LẠI về ĐẤU ĐỘI thường
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false;
       mapDef = Maps[mapId];
       _setupLevel(mapDef);
       // bạn đứng vào đội hình đội A (điểm spawn đầu tiên của đội)
@@ -160,6 +163,7 @@
       mode = 'dm'; paused = false;
       this._netDMMap = null; // chơi đơn — ĐẤU LẠI dựng lại trận solo này
       this._soloMode = true; // ĐẤU LẠI = 1 vs NHIỀU lại (menu.js đọc cờ này)
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false;
       mapDef = Maps.colosseum;
       _setupLevel(mapDef);
       const sp = mapDef.spawns.A[0]; // góc trái — bot đỏ spawn DÃI khắp map rộng
@@ -174,6 +178,69 @@
       showToast('🎯 MỘT MÌNH bạn vs ' + Config.SOLO.ENEMIES + ' bot đỏ — Đấu Trường rộng, chúc may mắn! ' +
         Config.DM.WIN_KILLS + ' kill thắng · lụm súng bằng phím G');
     },
+    /* 🎲 FFA — TỰ DO: mọi người que (bạn + bot) đều là kẻ địch, mỗi người 1 màu.
+     * Ai đạt đủ kill trước là vô địch (dùng chung mốc Config.DM.WIN_KILLS). */
+    startFFA(mapId) {
+      AudioFX.ensure();
+      mode = 'dm'; paused = false;
+      this._ffaMode = true; this._ggMode = false; this._bossRush = false;
+      this._soloMode = false; this._netDMMap = null;
+      mapDef = Maps[mapId] || Maps.deck;
+      _setupLevel(mapDef);
+      const sp = mapDef.spawns.A[0];
+      Player.create({ x: sp[0] + Level.offsetX, y: sp[1] - 52 }, 'P', ['pistol']);
+      Pickups.spawnForMap(mapDef);
+      Trees.spawnForMap(mapDef);
+      if (window.Hazards) Hazards.spawnForMap(mapDef);
+      Match.start(mapDef, undefined, false, 'ffa');
+      Menu.hideAll();
+      AudioFX.startMusic();
+      showToast('🎲 FFA: MỌI NGƯỜI là kẻ địch — ' + Config.DM.WIN_KILLS + ' kill thắng!');
+    },
+    /* 🔫 GUN GAME: bắt đầu Súng lục, mỗi mạng hạ gục tự đôn lên khẩu kế tiếp.
+     * Hạ gục bằng khẩu CUỐI (Gatling) = VÔ ĐỊCH. */
+    startGunGame(mapId) {
+      AudioFX.ensure();
+      mode = 'dm'; paused = false;
+      this._ffaMode = false; this._ggMode = true; this._bossRush = false;
+      this._soloMode = false; this._netDMMap = null;
+      mapDef = Maps[mapId] || Maps.deck;
+      _setupLevel(mapDef);
+      const sp = mapDef.spawns.A[0];
+      Player.create({ x: sp[0] + Level.offsetX, y: sp[1] - 52 }, 'P', ['pistol']);
+      Trees.spawnForMap(mapDef);
+      if (window.Hazards) Hazards.spawnForMap(mapDef);
+      Match.start(mapDef, undefined, false, 'gungame');
+      // đảm bảo mọi người bắt đầu đúng khẩu đầu tiên trong ladder
+      if (Match.ggLadder && Match.ggLadder.length) {
+        Match._giveGG(Player.obj, 0);
+        for (const b of Bots.list) Match._giveGG(b, 0);
+      }
+      Menu.hideAll();
+      AudioFX.startMusic();
+      showToast('🔫 GUN GAME: hạ gục để LÊN CẤP — khẩu cuối là GATLING!');
+    },
+    /* ⏱️ BOSS RUSH — đấu trùm liên tục, tính giờ, lưu bảng xếp hạng local */
+    startBossRush() {
+      AudioFX.ensure();
+      mode = 'bossrush'; paused = false;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = true;
+      this._soloMode = false; this._netDMMap = null;
+      mapDef = Maps.colosseum || Maps.deck;
+      _setupLevel(mapDef);
+      Wave.reset(); Wave.over = false;
+      // ⏱️ đấu trùm liên tục → trang bị sẵn dàn súng mạnh (trừ GATLING độc quyền chợ)
+      const BOSS_KIT = ['pistol', 'revolver', 'smg', 'shotgun', 'rifle', 'plasma',
+        'minigun', 'sniper', 'rail', 'rocket'];
+      Player.create(Level.spawn, 'P', BOSS_KIT);
+      Pickups.spawnForMap(mapDef); // vài túi máu tiếp sức giữa các boss
+      Trees.spawnForMap(mapDef);
+      if (window.Hazards) Hazards.spawnForMap(mapDef);
+      if (window.BossRush) BossRush.start(mapDef);
+      Menu.hideAll();
+      AudioFX.startMusic();
+      showToast('⏱️ BOSS RUSH: hạ ' + Config.BOSSRUSH.COUNT + ' boss nhanh nhất có thể!');
+    },
     /* ⚔️ ĐỐI ĐẦU 1v1 QUA MẠNG (máy host bấm): BẠN vs BẠN 2, mỗi đội có bot như chơi đơn */
     startNetDM(mapId) {
       if (!(window.Net && Net.mode === 'host' && Net.peer)) {
@@ -184,6 +251,7 @@
       mode = 'dm'; paused = false;
       this._netDMMap = mapId; // nhớ map trận MẠNG — ĐẤU LẠI dựng lại đúng map này
       this._soloMode = false; // trận MẠNG — ĐẤU LẠI về luồng mạng, không phải 1 vs NHIỀU
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false;
       mapDef = Maps[mapId];
       _setupLevel(mapDef);
       // MÁY HOST = ĐỘI A (xanh lá) · MÁY GUEST = ĐỘI B (đỏ) — mỗi đội 1 người thật
@@ -212,6 +280,7 @@
       if (window.Stats) Stats.stop(); // 📊 thoát giữa trận: không cộng vào tổng
       if (window.Mobile) { Mobile._resetTouch(); Mobile.setVisible(false); } // 📱 tắt nút cảm ứng + xoá phím ma
       Wave.reset(); Match.reset();
+      if (window.BossRush) BossRush.reset();
       Monsters.clear(); Bots.clear(); Bullets.clear();
       Combatants.reset();
       Player.obj = null; Player.list = [];
@@ -488,7 +557,9 @@
 
     /* ── TRẬN ĐÃ KẾT THÚC → mọi thứ ĐỨNG IM ngay (góp ý người chơi):
      *    không ai chạy/bắn tiếp, chỉ còn hạt hiệu ứng tàn dư + HUD ── */
-    const over = (mode === 'dm' && Match.state === 'ended') || (mode === 'wave' && Wave.over);
+    const over = (mode === 'dm' && Match.state === 'ended')
+      || (mode === 'wave' && Wave.over)
+      || (mode === 'bossrush' && window.BossRush && BossRush.state === 'done');
     if (over) {
       Particles.update(dt);
       if (toastTimer > 0) toastTimer -= rawDt;
@@ -546,6 +617,10 @@
       Match.update(dt);
       // 🌐 host tick: gửi snapshot ~20Hz cho máy guest (co-op lẫn đối đầu)
       if (coop) Net.tickHost(dt);
+    } else if (mode === 'bossrush' && window.BossRush) {
+      BossRush.update(dt);
+      // 💀 gục giữa Boss Rush = thất bại (không hồi sinh)
+      if (p && p.hp <= 0 && BossRush.state !== 'done' && BossRush.state !== 'idle') BossRush.fail();
     }
 
     // phím G — lụm súng đang nằm gần người (CẢ wave lẫn DM) · 🌐 chỉ NGƯỜI MÌNH
@@ -572,7 +647,7 @@
     // rơi khỏi map (wave) → hồi sinh trừ máu; (dm) → tự hồi sinh hệ thống match
     for (const pl of (coop ? Player.list : [p])) {
       if (pl.y > Level.pxH + 150 && pl.hp > 0) {
-        if (mode === 'wave') {
+        if (mode === 'wave' || mode === 'bossrush') {
           pl.takeDamage(15, pl.x);
           pl.x = Level.spawn.x; pl.y = Level.spawn.y;
           pl.vx = 0; pl.vy = 0;
@@ -901,31 +976,92 @@
 
       ctx.textAlign = 'left';
     } else if (mode === 'dm') {
-      // tỷ số 2 đội (giữa trên) — 🌐 mạng: mỗi máy nhìn từ góc ĐỘI MÌNH
-      //   host (đội A): xanh lá trái · guest (đội B): đỏ trái
       const guest = window.Net && Net.mode === 'guest';
-      const myScore = guest ? Match.scoreB : Match.scoreA;
-      const enScore = guest ? Match.scoreA : Match.scoreB;
-      const myCol = guest ? '#f43f5e' : '#4ade80';
-      const enCol = guest ? '#4ade80' : '#f43f5e';
-      ctx.textAlign = 'center';
-      ctx.font = '700 26px Consolas, monospace';
-      ctx.fillStyle = myCol;
-      ctx.fillText(String(myScore), viewW / 2 - 60, 12);
-      ctx.fillStyle = 'rgba(255,255,255,0.5)';
-      ctx.fillText('—', viewW / 2, 12);
-      ctx.fillStyle = enCol;
-      ctx.fillText(String(enScore), viewW / 2 + 60, 12);
-      ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
-      ctx.fillStyle = 'rgba(160,180,220,0.7)';
-      ctx.fillText('ĐỘI BẠN (' + Config.DM.WIN_KILLS + ' kill thắng) — ĐỘI ĐỊCH', viewW / 2, 44);
-      ctx.textAlign = 'left';
+      if (Match.variant === 'ffa' || Match.variant === 'gungame') {
+        /* 🎲 FFA / 🔫 GUN GAME — mọi người là kẻ địch */
+        const target = Match.target();
+        const my = Match.myScore();
+        ctx.textAlign = 'center';
+        ctx.font = '700 22px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = '#ffe066';
+        if (Match.variant === 'gungame' && Match.ggLadder) {
+          const lvl = (Match.ggLevels && Match.ggLevels[Match.playerTeam]) || 0;
+          const w = Match.ggLadder[Math.min(lvl, Match.ggLadder.length - 1)];
+          const done = lvl >= Match.ggLadder.length;
+          ctx.fillText('🔫 ' + (done ? 'GATLING — SẮP VÔ ĐỊCH' : (w ? w.name : '')) +
+            ' · CẤP ' + Math.min(lvl + 1, Match.ggLadder.length) + '/' + Match.ggLadder.length, viewW / 2, 10);
+          ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+          ctx.fillStyle = 'rgba(160,200,240,0.85)';
+          ctx.fillText('Hạ gục để LÊN CẤP · bạn có ' + my + ' kill', viewW / 2, 40);
+        } else {
+          ctx.fillText('🎲 FFA — ' + my + ' / ' + target + ' kill', viewW / 2, 10);
+          ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+          ctx.fillStyle = 'rgba(160,200,240,0.85)';
+          ctx.fillText('MỌI NGƯỜI là kẻ địch — ai đủ ' + target + ' kill trước là vô địch', viewW / 2, 40);
+        }
+        // BXH 3 người dẫn đầu (góc phải trên)
+        const list = Match.board();
+        ctx.textAlign = 'right';
+        ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+        for (let i = 0; i < Math.min(3, list.length); i++) {
+          const o = list[i];
+          ctx.fillStyle = o.team === Match.playerTeam ? '#7ef27a' : o.color;
+          ctx.fillText((i + 1) + '. ' + o.name + ' — ' + o.score, viewW - 16, 12 + i * 18);
+        }
+        ctx.textAlign = 'left';
+      } else {
+        // tỷ số 2 đội (giữa trên) — 🌐 mạng: mỗi máy nhìn từ góc ĐỘI MÌNH
+        //   host (đội A): xanh lá trái · guest (đội B): đỏ trái
+        const myScore = guest ? Match.scoreB : Match.scoreA;
+        const enScore = guest ? Match.scoreA : Match.scoreB;
+        const myCol = guest ? '#f43f5e' : '#4ade80';
+        const enCol = guest ? '#4ade80' : '#f43f5e';
+        ctx.textAlign = 'center';
+        ctx.font = '700 26px Consolas, monospace';
+        ctx.fillStyle = myCol;
+        ctx.fillText(String(myScore), viewW / 2 - 60, 12);
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.fillText('—', viewW / 2, 12);
+        ctx.fillStyle = enCol;
+        ctx.fillText(String(enScore), viewW / 2 + 60, 12);
+        ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(160,180,220,0.7)';
+        ctx.fillText('ĐỘI BẠN (' + Config.DM.WIN_KILLS + ' kill thắng) — ĐỘI ĐỊCH', viewW / 2, 44);
+        ctx.textAlign = 'left';
+      }
 
       if (p.deadTimer > 0) {
         ctx.textAlign = 'center';
         ctx.font = '700 30px "Segoe UI", system-ui, sans-serif';
         ctx.fillStyle = 'rgba(255,90,90,0.95)';
         ctx.fillText('BẠN ĐÃ GỤC — hồi sinh sau ' + Math.ceil(p.deadTimer) + 's', viewW / 2, viewH / 2 - 40);
+        ctx.textAlign = 'left';
+      }
+    } else if (mode === 'bossrush' && window.BossRush) {
+      /* ⏱️ BOSS RUSH — đồng hồ + tiến độ boss + kỷ lục */
+      const br = BossRush;
+      ctx.textAlign = 'center';
+      ctx.font = '700 26px Consolas, monospace';
+      ctx.fillStyle = '#ffe066';
+      ctx.fillText(br.fmt(br.time), viewW / 2, 10);
+      ctx.font = '600 13px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(160,200,240,0.85)';
+      let sub;
+      if (br.state === 'ready') sub = 'CHUẨN BỊ... ' + Math.ceil(br.readyT) + 's';
+      else sub = '👑 BOSS ' + Math.min(br.idx + 1, br.total) + ' / ' + br.total;
+      ctx.fillText(sub, viewW / 2, 42);
+      const best = br.best();
+      if (best != null) {
+        ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(160,180,220,0.7)';
+        ctx.fillText('🥇 Kỷ lục local: ' + br.fmt(best), viewW / 2, 62);
+      }
+      ctx.textAlign = 'left';
+      if (p.deadTimer > 0 || p.hp <= 0) {
+        ctx.textAlign = 'center';
+        ctx.font = '700 30px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(255,90,90,0.95)';
+        ctx.fillText('BẠN ĐÃ GỤC — hết lượt!', viewW / 2, viewH / 2 - 40);
         ctx.textAlign = 'left';
       }
     }
@@ -936,7 +1072,7 @@
     // gợi ý phím ĐỘNG theo bind hiện tại (đổi phím ở menu → chữ tự đổi theo)
     const K = (a) => Input.boundKey(a);
     const hint = K('pause') + ' pause · ' + K('guide') + ' đường ngắm · ' + K('prone') + ' nằm · ' + K('pickup') + ' lụm súng'
-      + (mode === 'dm' ? '' : ' · ' + K('buy') + ' cửa hàng') + ' · ' + K('mute') + ' tắt tiếng';
+      + (mode === 'wave' ? ' · ' + K('buy') + ' cửa hàng' : '') + ' · ' + K('mute') + ' tắt tiếng';
     ctx.fillText(hint, 20, viewH - 96);
 
     if (toastTimer > 0) {
@@ -983,6 +1119,10 @@
       } else if (mode === 'wave') {
         d.innerHTML = '<span class="num">' + num + '</span>' +
           '<span class="nm">🔒</span><span class="ammo">' + (w.marketOnly ? '🏪 C.Hàng' : w.price + '💰') + '</span>';
+      } else if (mode === 'dm' && window.Match && Match.variant === 'gungame') {
+        // 🔫 GUN GAME: chưa có khẩu này → hạ gục để LÊN CẤP (không lụm map)
+        d.innerHTML = '<span class="num">' + num + '</span>' +
+          '<span class="nm">🔒</span><span class="ammo">lên cấp</span>';
       } else {
         d.innerHTML = '<span class="num">' + num + '</span>' +
           '<span class="nm">🔒</span><span class="ammo">lụm trên map</span>';

@@ -263,6 +263,27 @@ window.Config = {
     RESPAWN: 3,        // giây hồi sinh
   },
 
+  /* ── 🎲 FFA / 🔫 GUN GAME — chế độ "mọi người là kẻ địch" (chơi đơn với bot) ── */
+  FFA: {
+    COLORS: ['#facc15', '#a78bfa', '#fb923c', '#f472b6', '#34d399', '#f87171', '#38bdf8', '#eab308', '#c084fc'],
+  },
+  GGUN: {
+    /* Thứ tự 11 khẩu: hạ gục 1 địch → tự động lên khẩu kế tiếp.
+     * Hạ gục bằng khẩu CUỐI (Gatling) = VÔ ĐỊCH. */
+    LADDER: ['pistol', 'revolver', 'smg', 'shotgun', 'rifle', 'plasma', 'minigun', 'sniper', 'rail', 'rocket', 'gatling'],
+  },
+  /* ── ⏱️ BOSS RUSH — đấu trùm liên tục, tính giờ, bảng xếp hạng local ── */
+  BOSSRUSH: {
+    COUNT: 5,                 // tổng số boss phải hạ
+    READY: 3,                 // giây "chuẩn bị" trước khi tính giờ
+    GAP: 1.4,                 // nghỉ ngắn giữa 2 boss
+    WAVE: [2, 5, 8, 11, 14],  // "wave giả" để scale máu/tốc boss
+    HP_MUL: [1, 1.35, 1.7, 2.1, 2.5],
+    SPEED_MUL: [1, 1.08, 1.16, 1.24, 1.32],
+    TOP: 5,                   // lưu bao nhiêu thời gian vào bảng xếp hạng
+    KEY: 'ss_bossRush',       // localStorage
+  },
+
   /* ── Chế độ 1 vs NHIỀU — MỘT mình bạn vs cả đội bot đỏ trên map ĐẤU TRƯỜNG rộng ── */
   SOLO: {
     ENEMIES: 6,        // số bot địch (đội B) — một mình bạn phải đỡ hết

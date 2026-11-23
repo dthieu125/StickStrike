@@ -29,11 +29,27 @@ window.Menu = {
       AudioFX.click();
       const setup = document.getElementById('dmSetup');
       setup.classList.toggle('hidden');
+      const br = document.getElementById('brSetup');
+      if (br && !setup.classList.contains('hidden')) br.classList.add('hidden'); // mở panel này thì đóng panel kia
       this._updateMapName(); // lần đầu mở phải có tên map đúng
     };
     $('btnDMStart').onclick = () => { AudioFX.click(); this.game.startDM(this.maps[this.mapIndex]); };
     // 🎯 1 vs NHIỀU: một mình bạn vs cả đội bot đỏ trên map Đấu Trường RỘNG
     $('btnSolo').onclick = () => { AudioFX.click(); this.game.startSolo(); };
+    // 🎲 FFA — mọi người là kẻ địch
+    $('btnFFA').onclick = () => { AudioFX.click(); this.game.startFFA(this.maps[this.mapIndex]); };
+    // 🔫 GUN GAME — hạ gục để đôn khẩu
+    $('btnGG').onclick = () => { AudioFX.click(); this.game.startGunGame(this.maps[this.mapIndex]); };
+    // ⏱️ BOSS RUSH — mở panel bảng xếp hạng local rồi mới vào trận
+    $('btnBossRush').onclick = () => {
+      AudioFX.click();
+      const setup = document.getElementById('brSetup');
+      if (setup) setup.classList.toggle('hidden');
+      const dm = document.getElementById('dmSetup');
+      if (dm && setup && !setup.classList.contains('hidden')) dm.classList.add('hidden'); // đóng panel Đấu Đội
+      if (window.BossRush) BossRush.renderBoard('brBoard');
+    };
+    $('btnBossRushStart').onclick = () => { AudioFX.click(); this.game.startBossRush(); };
     $('btnNet').onclick = () => { AudioFX.click(); this.show('net'); };
     $('btnNetBack').onclick = () => {
       AudioFX.click();
@@ -106,8 +122,17 @@ window.Menu = {
     // kết thúc trận
     $('btnRematch').onclick = () => {
       AudioFX.click();
+      // ⏱️ vừa chơi BOSS RUSH → ĐẤU LẠI = chạy lại từ boss 1
+      if (this.game._bossRush) {
+        this.game.startBossRush();
+      // 🔫 vừa chơi GUN GAME → ĐẤU LẠI = vào lại gun game
+      } else if (this.game._ggMode) {
+        this.game.startGunGame(this.maps[this.mapIndex]);
+      // 🎲 vừa chơi FFA → ĐẤU LẠI = vào lại FFA
+      } else if (this.game._ffaMode) {
+        this.game.startFFA(this.maps[this.mapIndex]);
       // 🎯 1 vs NHIỀU: vừa chơi solo → ĐẤU LẠI = dựng lại trận solo (map Đấu Trường)
-      if (this.game._soloMode) {
+      } else if (this.game._soloMode) {
         this.game.startSolo();
       // 🌐 mạng: vừa chơi ĐỐI ĐẦU LAN → ĐẤU LẠI = dựng lại trận MẠNG cùng map
       //   (máy guest nhận 'start-dm' mới → tự nhảy vào trận, không cần tạo phòng lại)
@@ -586,20 +611,83 @@ window.Menu = {
     this.show('gameover');
   },
 
-  showMatchEnd(won, a, b) {
-    this.el.meTitle.textContent = won ? '🏆 ĐỘI BẠN THẮNG!' : '☠️ THUA RỒI!';
-    this.el.meTitle.className = won ? 'win-title' : 'lose-title';
-    this.el.meStats.innerHTML = `Tỷ số cuối: <b>${a} — ${b}</b> (cần ${Config.DM.WIN_KILLS} kill)`;
+  showMatchEnd(won, a, b, opt) {
+    opt = opt || {};
+    const meDetail = document.getElementById('meDetail');
+    if (opt.variant === 'ffa') {
+      /* 🎲 FFA — bảng điểm mọi người */
+      this.el.meTitle.textContent = won ? '🏆 BẠN VÔ ĐỊCH FFA!' : '☠️ ' + (opt.winner || 'ĐỐI THỦ') + ' THẮNG FFA';
+      this.el.meTitle.className = won ? 'win-title' : 'lose-title';
+      let board = '<div class="br-list">';
+      const list = (window.Match && Match.board) ? Match.board() : [];
+      list.forEach((o, i) => {
+        board += '<div class="br-row' + (i === 0 ? ' top' : '') + '">' +
+          '<span class="br-rank">' + (i + 1) + '</span>' +
+          '<span class="br-name" style="color:' + o.color + '">' + o.name + '</span>' +
+          '<span class="br-time">' + o.score + ' kill</span></div>';
+      });
+      board += '</div>';
+      this.el.meStats.innerHTML = (won
+        ? 'Bạn: <b>' + a + ' kill</b> · Người nhì: <b>' + b + ' kill</b>'
+        : 'Bạn: <b>' + a + ' kill</b> · ' + (opt.winner || 'ĐỐI THỦ') + ': <b>' + b + ' kill</b>') +
+        ' (mốc ' + Config.DM.WIN_KILLS + ' kill)';
+      if (meDetail) meDetail.innerHTML = board;
+    } else if (opt.variant === 'gungame') {
+      /* 🔫 GUN GAME — ai hoàn thành khẩu cuối trước */
+      const L = (Config.GGUN && Config.GGUN.LADDER.length) || 11;
+      this.el.meTitle.textContent = won ? '🏆 BẠN VÔ ĐỊCH GUN GAME!' : '☠️ ' + (opt.winner || 'ĐỐI THỦ') + ' THẮNG GUN GAME';
+      this.el.meTitle.className = won ? 'win-title' : 'lose-title';
+      const myLv = Math.min(a, L), hisLv = Math.min(b, L);
+      this.el.meStats.innerHTML = won
+        ? 'Bạn: <b>khẩu ' + myLv + '/' + L + '</b> · Người nhì: <b>khẩu ' + hisLv + '/' + L + '</b>'
+        : 'Bạn: <b>khẩu ' + myLv + '/' + L + '</b> · ' +
+          (opt.winner || 'ĐỐI THỦ') + ': <b>khẩu ' + hisLv + '/' + L + '</b>';
+      if (meDetail) meDetail.innerHTML = '';
+    } else {
+      this.el.meTitle.textContent = won ? '🏆 ĐỘI BẠN THẮNG!' : '☠️ THUA RỒI!';
+      this.el.meTitle.className = won ? 'win-title' : 'lose-title';
+      this.el.meStats.innerHTML = `Tỷ số cuối: <b>${a} — ${b}</b> (cần ${Config.DM.WIN_KILLS} kill)`;
+    }
     // 📊 thống kê chi tiết trận đối đầu
     const detail = document.getElementById('meDetail');
     if (detail) {
       const snap = (window.Stats) ? Stats.finish() : null;
-      detail.innerHTML = (snap ? Stats.html(snap) : '') +
+      detail.innerHTML = (opt.variant === 'ffa' ? detail.innerHTML : '') +
+        (snap ? Stats.html(snap) : '') +
         (window.Achievements ? Achievements.takePendingHtml() : '');
     }
     // 🌐 co-op/đối đầu: chỉ máy CHỦ mới "đánh lại" được (máy 2 phải đợi host)
     const rematch = document.getElementById('btnRematch');
-    if (rematch) rematch.classList.toggle('hidden', window.Net && Net.mode === 'guest');
+    if (rematch) {
+      rematch.textContent = '⚔️ Đấu lại';
+      rematch.classList.toggle('hidden', window.Net && Net.mode === 'guest');
+    }
+    this.show('matchend');
+  },
+
+  /* ⏱️ BOSS RUSH — màn kết thúc riêng: thời gian, kỷ lục, bảng xếp hạng local */
+  showBossRushEnd(result) {
+    const r = result || { won: false, time: null, list: [] };
+    this.el.meTitle.textContent = r.won ? '🏆 HOÀN THÀNH BOSS RUSH!' : '☠️ BẠN ĐÃ GỤC';
+    this.el.meTitle.className = r.won ? 'win-title' : 'lose-title';
+    this.el.meStats.innerHTML = r.won
+      ? 'Thời gian: <b>' + BossRush.fmt(r.time) + '</b>' +
+        (r.isRecord ? '<br><span class="record">🌟 KỶ LỤC CÁ NHÂN MỚI!</span>' : '') +
+        (r.rank ? ' · Hạng <b>#' + r.rank + '</b> bảng local' : '')
+      : 'Hạ được <b>' + BossRush.idx + '/' + BossRush.total + '</b> boss — thử lại nhé!';
+    const detail = document.getElementById('meDetail');
+    if (detail) {
+      const snap = (window.Stats) ? Stats.finish() : null;
+      detail.innerHTML = '<div class="br-board-title">🥇 TOP ' + Config.BOSSRUSH.TOP +
+        ' THỜI GIAN NHANH NHẤT</div>' + BossRush.boardHtml() +
+        (snap ? Stats.html(snap) : '') +
+        (window.Achievements ? Achievements.takePendingHtml() : '');
+    }
+    const rematch = document.getElementById('btnRematch');
+    if (rematch) {
+      rematch.textContent = '🔁 Chạy lại';
+      rematch.classList.remove('hidden');
+    }
     this.show('matchend');
   },
 

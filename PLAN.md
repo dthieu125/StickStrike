@@ -830,13 +830,48 @@ Nguyên tắc: **mỗi file một việc rõ ràng**, số liệu game nằm tro
   trúng/headshot/sát thương; `finish()` cộng tổng + xuất HTML; mốc 20,000 vàng;
   hạ gục đấu đội đúng người; boss/elite tăng tiến độ; gục làm mất chuỗi Bất bại)
 
+### 🎲 GĐ 31 — MỞ RỘNG CHẾ ĐỘ CHƠI (FFA · GUN GAME · BOSS RUSH)
+
+- [x] **🎲 FFA — TỰ DO**: mọi người que (bạn + bot) là kẻ địch của nhau, mỗi người
+  một **đội/màu riêng** (`P`, `F1`, `F2`...). `Combatants.hostiles` tự cho bot bắn
+  cả người chơi lẫn bot khác. HUD hiện **BXH 3 người dẫn đầu**; màn kết thúc có
+  **bảng điểm đầy đủ**. Ai đạt `Config.DM.WIN_KILLS` kill trước là vô địch
+- [x] **🔫 GUN GAME**: bắt đầu bằng **súng lục**; mỗi mạng hạ gục tự động đôn lên
+  1 khẩu theo thang 11 khẩu (`Config.GGUN.LADDER`: lục → revolver → SMG → shotgun
+  → AK → plasma → minigun → sniper → rail → rocket → **Gatling**). Bot cũng leo
+  cấp y như người chơi. Hạ gục bằng khẩu cuối = **VÔ ĐỊCH**. HUD hiện tên khẩu +
+  cấp `x/11`; chết không mất cấp, hồi sinh đầy băng
+- [x] **⏱️ BOSS RUSH — THỬ THÁCH THỜI GIAN**: đấu **5 boss liên tiếp** trên Đấu
+  Trường; máu/tốc boss tăng dần (`Config.BOSSRUSH.HP_MUL/SPEED_MUL`). Đồng hồ chỉ
+  chạy sau 3s chuẩn bị; **gục = hết lượt**. Hạ đủ 5 boss → lưu thời gian vào
+  **bảng xếp hạng local TOP 5** (`localStorage['ss_bossRush']`) kèm huy chương
+  🥇🥈🥉. Panel trong menu hiện bảng xếp hạng trước khi vào trận; màn kết thúc có
+  thời gian, hạng, cờ **kỷ lục mới**, bảng top + thống kê trận
+- [x] **Module mới** `js/game/bossrush.js`; mở rộng `js/game/match.js` với
+  `variant: 'team' | 'ffa' | 'gungame'`, `scores`/`ggLevels`/`ggLadder`, `board()`,
+  `nameOf/colorOf`, `_giveGG`, `onEnvDeath`. `Player.hit` nhớ `lastHitBy` để cộng
+  điểm đúng người bắn phát cuối; `Bot._fire` truyền `owner` để bot hạ bot/người
+  cũng được tính
+- [x] **Menu + HUD + CSS**: 3 nút chế độ mới trong menu; panel bảng xếp hạng Boss
+  Rush; HUD riêng cho FFA (BXH) / Gun Game (khẩu + cấp) / Boss Rush (đồng hồ + tiến
+  độ boss + kỷ lục). Nút ĐẤU LẠI nhớ đúng chế độ vừa chơi (`_ffaMode`, `_ggMode`,
+  `_bossRush`)
+- [x] **18/18 test chế độ mới PASS** (`mode_test.js`): FFA đội/màu riêng · ai cũng
+  là địch · cộng điểm đúng người cả 2 chiều · đủ mốc thắng · BXH · hồi sinh không
+  cộng oan; Gun Game đúng thang 11 khẩu · bot leo cấp · khẩu cuối vô địch · chết
+  không mất cấp; Boss Rush 3s chuẩn bị · boss kế mạnh hơn · đủ 5 boss thắng + lưu
+  top · gục thất bại không lưu · top 5 sắp xếp · định dạng mm:ss.d · phá kỷ lục
+- [x] **155/155 test logic cũ vẫn PASS** + `menu_click_test` xác nhận 3 nút mới
+  nhận đúng map đang chọn và vào đúng chế độ + **19/19 test UI** màn kết thúc
+  (tiêu đề/bảng điểm/cấp khẩu/bảng xếp hạng/kỷ lục/nút CHẠY LẠI)
+
 ### 🗺️ ROADMAP — kế hoạch cải tiến của chuyên gia (còn lại, chọn dần)
 1. **Chế độ chơi mới**: ~~modifier giữa wave + quái mới~~ ✅ GĐ 8 · ~~NẰM + Market trang bị~~ ✅ GĐ 9;
        ~~boss nhỏ theo phase~~ ✅ GĐ 19
 2. **Map & Level**: thùng phá được + cover cho bot ✅, map modular ghép phòng,
        ~~hazard (rò rỉ khí, tia điện, đèn báo động khi wave cao), parallax đẹp~~ ✅ GĐ 20
-3. **Âm thanh**: SFX theo bề mặt trúng đạn (thép/kính/thịt) + layer vỏ đạn rơi
-4. **Chế độ khác**: Free-for-all / Gun Game, Team Deathmatch đang có sẵn
+3. **Âm thanh**: ~~SFX theo bề mặt trúng đạn (thép/kính/thịt) + layer vỏ đạn rơi~~ ✅ GĐ 29b
+4. **Chế độ khác**: ~~Free-for-all / Gun Game / Boss Rush~~ ✅ GĐ 31, Team Deathmatch đang có sẵn
 5. **Meta**: settings menu (độ rung, particle density, volume riêng), achievement,
    shop preview stats, perk/skill (double jump đã có, dash, overcharge)
 
@@ -880,7 +915,7 @@ Không cần học sẵn — mỗi giai đoạn tôi sẽ giải thích đúng p
 
 ---
 
-**Trạng thái: 🎉 HOÀN THÀNH GĐ 0-30 (Cửa hàng canvas · fix rơi hố · 1 vs NHIỀU · độ chính xác NPC · Cài Đặt OK/HUỶ · BẢN ĐỒ CỦA TÔI · map KHO THÉP · map CẦU ĐÔI · khung nhìn co giãn theo cửa sổ · thành tựu + thống kê sau trận) — 155/155 test logic PASS.**
+**Trạng thái: 🎉 HOÀN THÀNH GĐ 0-31 (Cửa hàng canvas · fix rơi hố · 1 vs NHIỀU · độ chính xác NPC · Cài Đặt OK/HUỶ · BẢN ĐỒ CỦA TÔI · map KHO THÉP · map CẦU ĐÔI · khung nhìn co giãn theo cửa sổ · thành tựu + thống kê sau trận · FFA + Gun Game + Boss Rush) — 155/155 test logic + 18/18 test chế độ mới PASS.**
 Mở `index.html` là chơi. Chơi 2 người LAN: máy chủ chạy `node server.js` → menu 🌐 2 NGƯỜI →
 TẠO PHÒNG (máy chủ) / gõ IP + VÀO PHÒNG (máy 2) → máy chủ bấm SINH TỒN (co-op)
 hoặc ĐỐI ĐẦU 1v1 (mỗi đội 1 người thật + bot đi kèm, chỉnh số bot ở menu như DM).

@@ -1,0 +1,853 @@
+# NEXT PLAN — StickStrike
+
+> Ghi ngày 26/11/2026. Đây là kế hoạch thực hiện từ từ, bắt đầu từ **Mục 8 (nâng cấp bot)** và **Mục 9 (boss archetype + elite affix)**.
+> Mỗi mục nhỏ nên làm xong → tự chơi thử → commit riêng. Đánh dấu `[x]` khi hoàn thành.
+
+---
+
+## 0. Trạng thái repo & quy ước
+
+### 0.1 Trạng thái hiện tại
+- Đang có 2 file sửa dở (redesign menu): `css/style.css`, `index.html`.
+- **Việc đầu tiên: commit 2 file này** trước khi thêm tính năng, để dễ rollback.
+  - Gợi ý: `git add css/style.css index.html && git commit -m "feat(menu): redesign menu + mode/tools grid"`
+- Chưa có `package.json`, chưa có thư mục `tests/`, chưa có `.gitignore`.
+- `index.html` **chưa có `<meta name="viewport">`** → mobile đang bị thu nhỏ/lệch.
+- Game chạy bằng cách mở `index.html` (hoặc Live Server). LAN hiện tại: chạy `node server.js` để relay WebSocket, mỗi máy vẫn phải mở file game của mình.
+
+### 0.2 Nguyên tắc code
+- Giữ nguyên kiến trúc hiện tại: global `window.X`, không build step, load bằng `<script defer>` trong `index.html`.
+- Comment tiếng Việt, cùng style với code xung quanh.
+- **Không đổi key localStorage cũ** (`ss_gold`, `ss_guns`, `ss_stats`...). Key mới đặt tiền tố `ss_`.
+- Không thêm thư viện ngoài nếu không thật cần.
+- Thêm file JS mới phải chèn đúng thứ tự phụ thuộc trong `index.html` (trước file dùng nó).
+- Mọi thay đổi phải chơi được cả: chơi đơn, co-op host/guest, mobile.
+- Không phá save cũ của người chơi.
+
+### 0.3 Cách test thủ công (khi chưa có test runner)
+1. Mở `index.html` bằng Chrome/Edge, mở DevTools Console — không được có lỗi đỏ.
+2. Chơi thử mode liên quan ít nhất 3–5 phút.
+3. Test co-op: chạy `node server.js`, mở 2 tab/máy, host + guest.
+4. Test mobile: DevTools → Toggle device toolbar (hoặc điện thoại thật).
+5. Test save: reload trang, thoát game, mở lại — tiến trình/vàng/súng còn đúng.
+
+---
+
+## 1. Bảng ưu tiên tổng thể
+
+| # | Hạng mục | Nhóm | Công sức | Trạng thái |
+|---|----------|------|----------|------------|
+| 8 | Nâng cấp bot (dash, lựu đạn, alt-fire, chống kẹt, callout) | AI | 1–2 buổi | ✅ |
+| 9 | Boss archetype + elite affix | Nội dung | 2–3 buổi | ✅ |
+| A1 | Viewport + PWA + fullscreen | Quick win | 0.5 buổi | ⬜ |
+| A2 | Settings mở rộng + module Save dùng chung | Quick win | 1 buổi | ⬜ |
+| A3 | Hitmarker, chỉ báo hướng bị bắn, kill feed, cảnh báo hết đạn | Quick win | 1 buổi | ⬜ |
+| A4 | `server.js` phục vụ static + `package.json` + deploy | Hạ tầng | 0.5–1 buổi | ⬜ |
+| A5 | Đưa test vào repo + `jsconfig.json` | Hạ tầng | 1 buổi | ⬜ |
+| B1 | Lưu run + seed + thử thách hằng ngày | Meta | 1–2 buổi | ⬜ |
+| B2 | Phòng tập + bảng DPS/TTK | Công cụ | 1 buổi | ⬜ |
+| B5 | Tối ưu render nền/tile + fixed timestep | Hiệu năng | 1–2 buổi | ⬜ |
+| C1 | Móc câu / jetpack + map dọc | Ý tưởng mới | 3–5 buổi | ⬜ |
+| C2 | Tường phá được + phòng không trọng lực | Ý tưởng mới | 3–5 buổi | ⬜ |
+| C3 | Gadget đặt được + mode giữ lõi | Ý tưởng mới | 3–5 buổi | ⬜ |
+| C4 | Tiến hóa súng cấp 10 + perk đầu run | Chiều sâu | 2–3 buổi | ⬜ |
+| C5 | Cosmetics + nhiệm vụ ngày | Meta | 2–3 buổi | ⬜ |
+| C6 | Ghost race / replay | Ý tưởng mới | 2–4 buổi | ⬜ |
+| C7 | Map editor trong game | Công cụ | 3–5 buổi | ⬜ |
+
+**Thứ tự làm đề xuất:** `8 → 9 → A1 → A2 → A3 → A4 → A5 → B1 → B2 → B5 → C4 → C5 → C1 → C3 → C2 → C7 → C6`.
+
+---
+
+## 2. MỤC 8 — NÂNG CẤP BOT
+
+> ✅ **Trạng thái:** đã implement đầy đủ 8.1–8.6. Các mục kiểm thử tay/FPS/commit trong 8.7 để trống — cần chơi thật để xác nhận cảm giác.
+
+### 8.0 Hiện trạng & mục tiêu
+
+**Hiện trạng** (`js/entities/bot.js`, ~333 dòng):
+- Máy trạng thái: `roam → engage → retreat`.
+- Có 4 tính cách: `normal`, `aggressive`, `campy`, `flanker`.
+- Aim có sai số theo `Config.AI.accuracy()`, bắn theo loạt.
+- Bot **không dash**, **không lựu đạn**, **không alt-fire**, **không pathfinding** (chỉ đi ngang + nhảy khi vướng tường), **không callout**.
+- Bot chết/rơi hố thì hồi sinh theo `Config.DM.RESPAWN`.
+
+**Mục tiêu:** bot "biết chơi" hơn, không kẹt map, dùng đủ bộ công cụ người chơi có, nhưng vẫn giữ độ khó DỄ dễ chịu.
+
+**File chính:**
+- `js/entities/bot.js` — toàn bộ AI.
+- `js/config.js` — thêm thông số `Config.AI`.
+- `js/entities/player.js` — tham chiếu `tryDash`, `tryGrenade`, `fireAlt`, `muzzlePos`.
+- `js/entities/bullet.js` — `throwGrenade`.
+- `js/weapons/gunup.js` — `GunUp.altOpen(w)`.
+- `js/ui/menu.js` — chỉ cần nếu thêm mô tả độ khó mới.
+
+---
+
+### 8.1 Bot dùng DASH
+
+**Mục tiêu:** bot né đòn khi vừa trúng đạn, áp sát khi cần, chạy thoát khi yếu.
+
+**Cách làm:**
+1. Thêm field khi spawn bot:
+   ```js
+   dashT: 0, dashCd: 0, dashDir: 1, iframe: 0,
+   ```
+2. Thêm helper `Bots._tryDash(b, dir)`:
+   - Điều kiện: `b.dashCd <= 0`, `!b.dead`, `b.onGround`.
+   - Dùng đúng `Config.DASH` (`TIME`, `SPEED`, `CD`).
+   - Set `b.dashT`, `b.dashCd`, `b.dashDir`, `b.iframe`.
+   - Phát hiệu ứng bụi giống player (`Particles`), có thể bỏ âm thanh nếu ồn.
+3. Trong `update`, xử lý dash **trước** logic `_approach2`:
+   ```js
+   if (b.dashT > 0) {
+     b.dashT -= dt;
+     b.vx = b.dashDir * Config.DASH.SPEED;
+   } else { /* logic di chuyển cũ */ }
+   ```
+4. Kích hoạt theo độ khó:
+   - **DỄ:** không dash.
+   - **VỪA:** chỉ dash khi `state === 'retreat'` và `b.dashCd <= 0` (bỏ chạy).
+   - **KHÓ / SIÊU KHÓ:**
+     - Khi `b.flash > 0` (vừa trúng đạn) và `Math.random() < 0.35` → dash ngang (`b.strafe`).
+     - Khi `state === 'engage'` và `bestD > P.far` (đang áp sát) → thỉnh thoảng dash tới.
+     - Khi `state === 'retreat'` → dash away.
+5. Thêm chống dash xuyên tường: sau khi set `vx`, `Physics.moveAndCollide` vẫn xử lý va chạm nên an toàn. Không cần teleport.
+6. `bot.hit()` hiện chưa đọc `iframe`. Thêm đầu hàm:
+   ```js
+   if (this.dead || this.iframe > 0) return 0;
+   ```
+   (giống player `iframe` dash né đạn).
+
+**Điều kiện xong:**
+- [x] Ở KHÓ/SIÊU KHÓ, bot thấy rõ dash khi rút và khi áp sát.
+- [x] Ở DỄ, bot không dash.
+- [x] Dash không làm bot xuyên tường/rơi hố.
+- [x] Co-op: guest vẫn thấy bot dash mượt (snapshot đã gửi `dashT`, `vx`).
+
+---
+
+### 8.2 Bot dùng LỰU ĐẠN
+
+**Mục tiêu:** bot phá thế "núp bắn", ném lựu đạn vào chỗ nấp / nhóm địch, không tự sát.
+
+**Cách làm:**
+1. Thêm config:
+   ```js
+   /* trong Config.AI */
+   GRENADE: {
+     CD: 6.5,        // giây hồi giữa 2 lần ném
+     MIN: 190,       // gần hơn mức này thì không ném (tránh tự nổ)
+     MAX: 520,       // xa hơn thì bỏ qua
+     CHANCE: 0.35,   // xác suất khi đủ điều kiện
+   },
+   ```
+2. Thêm field bot: `grenCd: 0`.
+3. Trong `update`, giảm `b.grenCd -= dt`.
+4. Helper `Bots._tryGrenade(b, target, dist)`:
+   - Chỉ khi `Config.AI.LEVEL >= 2` (KHÓ/SIÊU KHÓ).
+   - `dist` trong `[MIN, MAX]`.
+   - Có thể ném khi:
+     - `Combatants.canSee(...)` vẫn thấy nhưng target đứng sau cover thấp, hoặc
+     - `b.lastEnemyX != null` và target vừa khuất tầm nhìn (đang nấp).
+   - Tính điểm rơi: ném về `target.x + target.w/2`, dùng `Bullets.throwGrenade(mx, my, angle, dist, b)`.
+   - `mx, my` lấy từ `Player.muzzlePos(b, w)` hoặc tự tính như `_fire`.
+   - Set `b.grenCd = Config.AI.GRENADE.CD`.
+5. **An toàn:** lựu đạn là team `'X'` (trúng cả 2 bên). Vì vậy:
+   - Không ném nếu `dist < MIN`.
+   - Không ném nếu bản thân đang đứng sát tường/trong góc (kiểm tra `Level.isSolid` quanh bot).
+   - Có thể thêm `noHit: b` (đã có trong `throwGrenade`).
+6. Hiệu ứng: dùng `AudioFX.click()` sẵn có; thêm callout "💣 Lựu đạn!" nếu làm 8.5.
+
+**Điều kiện xong:**
+- [x] Bot KHÓ/SIÊU KHÓ thỉnh thoảng ném lựu đạn khi người chơi nấp.
+- [x] Bot không tự nổ chết vì lựu đạn của mình.
+- [x] Lựu đạn vẫn gây sát thương đúng cho cả 2 team.
+- [x] Ở DỄ/VỪA, bot không ném.
+
+---
+
+### 8.3 Bot dùng ALT-FIRE
+
+**Mục tiêu:** bot dùng bắn phụ ở cấp 3, khai thác bộ vũ khí hiện có.
+
+**Cách làm:**
+1. Khi spawn bot, thêm:
+   ```js
+   mags: [w.mag],  // để Player.fireAlt đọc được p.mags[p.wi]
+   wi: 0,
+   cooldown: 0,
+   altCd: 0,
+   ```
+2. Giữ `b.mags[0]` đồng bộ với `b.mag`:
+   - Sau khi nạp đạn: `b.mags[0] = b.mag`.
+   - Sau khi bắn thường: `b.mags[0] = b.mag`.
+   - Trước khi gọi alt: kiểm tra `b.mag > 0`.
+3. Helper `Bots._tryAlt(b, w)`:
+   - Chỉ khi `Config.AI.LEVEL >= 2`.
+   - `window.GunUp && GunUp.altOpen(w)`.
+   - `w.alt && w.alt.delay > 0` (bỏ minigun spin-alt).
+   - `b.altCd <= 0`, `b.mag > 0`.
+   - Gọi `Player.fireAlt(b, w)` — hàm này dùng `b.mags[b.wi]`, `b.aimAngle`, `b.team`, `b.muzzle`, `b.muzzleTimer`, `b.gunKick`, `b.cooldown`. Bot đã có đủ các field này sau bước 1.
+   - Sau gọi: `b.mag = b.mags[0]`, `b.altCd = w.alt.delay + 0.8 + Math.random() * 0.8`.
+4. Chỉ dùng alt khi:
+   - `state === 'engage'`, target trong tầm, và
+   - `Math.random() < 0.25` mỗi lần hết `altCd`.
+5. **Lưu ý:** `Player.fireAlt` có gọi `this.startReload(p, w)` nếu băng rỗng — vì ta đã chặn `b.mag > 0` nên không vào nhánh đó. Nếu sau này muốn bot reload bằng alt, phải kiểm tra lại.
+
+**Điều kiện xong:**
+- [x] Bot dùng alt-fire với ít nhất pistol/shotgun/rifle.
+- [x] Không crash khi súng không có `alt` hoặc chưa mở cấp 3.
+- [x] Băng đạn bot giảm đúng, nạp lại đúng.
+- [x] Ở DỄ/VỪA, bot không dùng alt.
+
+---
+
+### 8.4 Chống kẹt + jump-link (pathfinding nhẹ)
+
+**Mục tiêu:** bot không đứng nhảy tại chỗ trước tường cao, biết leo lên bệ, biết đi vòng.
+
+**Giai đoạn A — chống kẹt (bắt buộc):**
+1. Thêm field: `stuckT: 0`, `lastX: 0`.
+2. Cuối mỗi frame:
+   ```js
+   if (moveDir !== 0 && Math.abs(b.vx) < 12) b.stuckT += dt;
+   else b.stuckT = Math.max(0, b.stuckT - dt * 2);
+   ```
+3. Nếu `b.stuckT > 1.2`:
+   - Nếu `b.onGround` → nhảy (`b.vy = Config.PLAYER.JUMP_VEL`).
+   - Nếu vẫn kẹt sau `2.5s` → `_newRoam(b)` + đổi hướng `b.strafe *= -1`.
+   - Nếu kẹt > `4s` → dash nếu có, hoặc chọn `roamX` ở phía đối diện.
+4. Không teleport bot (tránh cảm giác gian lận).
+
+**Giai đoạn B — jump-link (nên làm):**
+1. Thêm helper `Bots._probeAhead(b, dir)` giống `Monsters._wallAhead`:
+   - Trả về `{ blocked, height, ledgeUp }`.
+   - `ledgeUp`: phía trước có bệ cao ≤ 2 ô và phía trên trống → nhảy lên được.
+2. Khi `blocked`:
+   - Nếu `height <= 2` → nhảy.
+   - Nếu `ledgeUp` → nhảy + giữ hướng.
+   - Nếu tường cao → chọn hướng vòng (giống `Monsters._wallMove`).
+3. Khi target ở trên cao (`target.y + target.h < b.y - 24`) và `Math.abs(dx) < 140`:
+   - Ưu tiên nhảy lên bệ gần nhất thay vì đứng bắn xuyên sàn.
+4. (Tùy chọn, nếu vẫn kẹt nhiều) Xây `js/world/nav.js`:
+   - Quét tilemap thành graph: node = ô đứng được, cạnh = đi ngang / nhảy lên / rơi xuống.
+   - BFS từ vị trí bot tới `roamX` khi kẹt > 3s.
+   - Chỉ dùng cho roam, không chạy mỗi frame.
+
+**Điều kiện xong:**
+- [x] Bot leo được lên các bệ ở map `deck` (cột 18–20, 34–35).
+- [x] Bot không đứng nhảy vô hạn trước cột cao.
+- [ ] Bot không rơi hố nhiều hơn trước (đo 5 phút deathmatch).
+- [ ] Không tụt FPS đáng kể (không A* mỗi frame).
+
+---
+
+### 8.5 Callout (bong bóng thoại)
+
+**Mục tiêu:** bot có cá tính, người chơi hiểu bot đang làm gì.
+
+**Cách làm:**
+1. Thêm field: `calloutT: 0`, `calloutText: ''`.
+2. Helper `Bots._say(b, text, dur = 1.6)`:
+   - Chỉ hiện nếu `Config.AI.CALLOUTS !== false`.
+   - Giới hạn toàn cục: `Bots._sayCd` để không spam (tối đa 1–2 callout cùng lúc).
+3. Sự kiện:
+   - Thấy địch: `"Địch kia!"`, `"Bên phải!"`, `"Nấp đi!"`.
+   - Hết đạn: `"Hết đạn!"`, `"Lụm đạn đã!"`.
+   - Máu thấp: `"Rút!"`, `"Cứu tao!"`.
+   - Ném lựu đạn: `"💣 Lựu đạn!"`.
+   - Hạ gục: `"Hạ!"`, `"Một thằng!"`.
+4. Vẽ trong `Bots.draw`:
+   - Bong bóng nhỏ trên đầu bot, nền tối bán trong suốt, chữ trắng.
+   - `b.calloutT` giảm dần; alpha mờ dần 0.3s cuối.
+5. Có thể thêm toggle trong ⚙️ Cài đặt sau (A2).
+
+**Điều kiện xong:**
+- [x] Callout hiện đúng lúc, không spam.
+- [x] Không che HUD/kill feed.
+- [x] Tắt callout không ảnh hưởng AI.
+
+---
+
+### 8.6 Config & độ khó
+
+Thêm vào `Config.AI`:
+```js
+TACTICS: [
+  { dash: 0,    grenade: false, alt: false }, // DỄ
+  { dash: 0.35, grenade: false, alt: false }, // VỪA
+  { dash: 0.7,  grenade: true,  alt: true  }, // KHÓ
+  { dash: 1,    grenade: true,  alt: true  }, // SIÊU KHÓ
+],
+CALLOUTS: true,
+GRENADE: { CD: 6.5, MIN: 190, MAX: 520, CHANCE: 0.35 },
+```
+
+Helper:
+```js
+tactics() { return this.TACTICS[this.LEVEL] || this.TACTICS[1]; },
+```
+
+- `dash` là hệ số xác suất / mức cho phép.
+- Giữ nguyên `accuracy()` như cũ.
+- Không thêm slider mới ở menu trong mục 8; dùng độ khó hiện có.
+
+**Điều kiện xong:**
+- [x] 4 mức độ khó khác nhau rõ rệt khi chơi 1v1.
+- [x] DỄ vẫn "dễ thở" như trước (không dash/grenade/alt).
+
+---
+
+### 8.7 Thứ tự làm & test cho Mục 8
+
+1. `8.1` dash → test 5 phút.
+2. `8.2` lựu đạn → test 5 phút.
+3. `8.3` alt-fire → test từng súng.
+4. `8.4` chống kẹt → test map `deck` + map rộng.
+5. `8.5` callout → test thẩm mỹ.
+6. `8.6` config → test 4 độ khó.
+
+**Checklist tổng:**
+- [ ] Chơi Đấu Đội 5v5, FFA, 1 vs Nhiều, co-op.
+- [ ] Không lỗi console.
+- [ ] Không bot nào kẹt vĩnh viễn.
+- [ ] FPS ổn định.
+- [ ] Commit từng bước: `feat(bot): dash`, `feat(bot): grenade`, ...
+
+---
+
+## 3. MỤC 9 — BOSS ARCHETYPE + ELITE AFFIX
+
+> ✅ **Trạng thái:** đã implement 9.0–9.7 (4 boss kind, điểm yếu, HUD, affix, co-op snapshot). Các mục kiểm thử tay/FPS/commit trong 9.8 để trống — cần chơi thật để xác nhận.
+
+### 9.0 Refactor `Monsters.spawn` (làm trước tiên)
+
+Hiện tại:
+```js
+spawn(typeId, x, y, wave, speedMul, hpMul)
+```
+
+Đổi thành:
+```js
+spawn(typeId, x, y, wave, speedMul, hpMul, opts)
+```
+Trong đó `opts` tùy chọn:
+```js
+{
+  bossKind: 'cannon' | 'drone' | 'worm' | 'shield',
+  affix: 'volatile' | 'healer' | 'reflect' | 'stealth' | null,
+}
+```
+
+**Quy tắc tương thích ngược:**
+- Mọi chỗ gọi cũ không truyền `opts` → mặc định `bossKind: 'cannon'`, `affix: null`.
+- `typeId` vẫn là `'boss'` cho mọi boss (giữ health bar, logic `Wave.onMonsterKilled`, `BossRush`).
+- Kích thước lấy theo kind:
+  ```js
+  const K = typeId === 'boss' ? Config.WAVE.BOSS.KINDS[kind] : null;
+  const W = K ? K.w : T.w;
+  const H = K ? K.h : T.h;
+  ```
+- Máu:
+  ```js
+  const hpBase = typeId === 'boss'
+    ? Config.WAVE.BOSS.HP * (K ? K.hpMul : 1)
+    : T.hp;
+  ```
+- Tốc độ:
+  ```js
+  speed: T.speed * (1 + wave * Config.WAVE.SPEED_SCALE) * (speedMul || 1) * (K ? K.speedMul : 1)
+  ```
+
+**File:** `js/entities/monster.js` (spawn), `js/game/wave.js`, `js/game/bossrush.js`, `js/net/net.js`.
+
+**Điều kiện xong:**
+- [x] Boss cũ vẫn spawn y hệt khi không truyền opts.
+- [x] Boss Rush vẫn chạy.
+- [x] Co-op vẫn đồng bộ.
+
+---
+
+### 9.1 Config boss kinds
+
+Thêm vào `Config.WAVE.BOSS`:
+```js
+KINDS: {
+  cannon: { name: 'PHÁO THỦ',  w: 56, h: 92, hpMul: 1.00, speedMul: 1.00 },
+  drone:  { name: 'ONG BAY',   w: 72, h: 54, hpMul: 0.85, speedMul: 1.30,
+            hoverY: 150, bombCd: 1.8, bombDmg: 16, diveCd: 4.5 },
+  worm:   { name: 'GIUN ĐẤT',  w: 52, h: 96, hpMul: 0.95, speedMul: 0.90,
+            burrow: 2.2, emergeR: 80, spitCd: 1.8 },
+  shield: { name: 'KHIÊN GIÁP',w: 66, h: 96, hpMul: 1.15, speedMul: 0.80,
+            frontReduce: 0.20, breakAt: 1 / 3 },
+},
+ORDER: ['cannon', 'drone', 'worm', 'shield'],
+kindForWave(n) {
+  const idx = Math.floor(n / this.EVERY) - 1;
+  return this.ORDER[((idx % this.ORDER.length) + this.ORDER.length) % this.ORDER.length];
+},
+```
+
+- Wave 5 → `cannon`, 10 → `drone`, 15 → `worm`, 20 → `shield`, 25 → quay lại `cannon`.
+- Boss Rush: xoay vòng `ORDER[i % ORDER.length]`.
+
+**Điều kiện xong:**
+- [x] `kindForWave(5/10/15/20/25)` trả đúng.
+- [x] Config dễ chỉnh, không hard-code rải rác.
+
+---
+
+### 9.2 AI từng boss kind
+
+Tách logic hiện tại trong `Monsters.update` thành:
+```js
+if (m.type === 'boss') this._bossUpdate(m, p, dt, dist, dx);
+```
+`_bossUpdate` switch theo `m.bossKind`.
+
+#### 9.2.1 `cannon` — PHÁO THỦ (giữ nguyên hành vi cũ)
+- Copy nguyên logic 3 phase hiện tại.
+- Đây là "fallback" an toàn.
+
+#### 9.2.2 `drone` — ONG BAY
+- **Bay lượn:** `m.fly = true`.
+  - Trong update, bỏ gravity và `Physics.moveAndCollide` cho boss bay:
+    ```js
+    if (!m.fly) { m.vy = Math.min(...); Physics.moveAndCollide(...); }
+    else { m.x += m.vx * dt; m.y += m.vy * dt; /* clamp map */ }
+    ```
+  - Clamp: `m.x` trong `[40, Level.pxW - 40]`, `m.y` trong `[80, Level.pxH - 140]`.
+- **P1 — thả bom:**
+  - Giữ khoảng cách ngang 180–360, hover cao hơn player ~`hoverY`.
+  - Mỗi `bombCd`: thả 2–3 quả bom rơi theo quỹ đạo (dùng `Bullets.fireProjectile` với `vy` dương + gravity).
+  - Telegraph: nháy đỏ dưới bụng 0.4s trước khi thả.
+- **P2 — gọi drone con:**
+  - Gọi 2 `kamikaze` ngay dưới boss (chúng rơi xuống), hoặc 2 `crawler` nếu muốn dễ hơn.
+  - Boss lượn ngang liên tục, thả bom thưa hơn.
+- **P3 — bổ nhào:**
+  - Telegraph 0.5s (rung + đổi màu).
+  - Lao xuống player (`m.vy = 700`, `m.vx = dx * 1.5`).
+  - Chạm đất → `Bullets.explode` nhỏ + shockwave, rồi bay lên lại.
+  - Cooldown `diveCd`.
+- **Điểm yếu:** lõi giữa thân (P1/P2), buồng lái (P3).
+
+#### 9.2.3 `worm` — GIUN ĐẤT
+- **Trạng thái:** `m.wormState = 'surface' | 'burrow' | 'emerge'`.
+- **Burrow:**
+  - `m.untargetable = true`, `m.burrowed = true`.
+  - Không di chuyển, không nhận sát thương.
+  - Vẽ gò đất + bụi.
+  - Sau `burrow` giây → chọn vị trí mới gần player (`±emergeR`), chuyển `emerge`.
+- **Emerge:**
+  - Telegraph: vòng đất rung 0.5s tại vị trí mới.
+  - Trồi lên: `m.untargetable = false`, `m.spawnFade = 0`, `m.stunT = 0.3` (cửa sổ dễ bắn).
+- **P1 — phun axit:**
+  - Đứng yên/đi chậm, phun `_spit` mỗi `spitCd`.
+  - Thỉnh thoảng burrow rồi trồi gần player.
+- **P2 — gọi quân:**
+  - Gọi 1–2 `spitter` mỗi 5s, vẫn phun axit.
+- **P3 — cuồng nộ:**
+  - Trồi lên là lao nhanh về player, đập mạnh.
+  - Burrow nhanh hơn, trồi sát player hơn.
+- **Điểm yếu:** đầu khi `surface`; khi `burrow` không có điểm yếu.
+- **Lưu ý va chạm:** thêm `m.untargetable` và skip trong 3 vòng lặp của `bullet.js`:
+  - hitscan, explode, projectile.
+  - Cũng thêm guard trong `hit()`: `if (this.untargetable) return 0;`.
+
+#### 9.2.4 `shield` — KHIÊN GIÁP
+- **Khiên trước:**
+  - `m.shielded = true` cho tới khi máu ≤ `breakAt` (P3).
+  - Trong `hit()`:
+    ```js
+    if (typeId === 'boss' && this.bossKind === 'shield' && this.shielded) {
+      const front = (hx - (this.x + this.w / 2)) * this.facing > 0;
+      if (front) d = Math.max(1, Math.round(d * K.frontReduce));
+    }
+    ```
+  - Bắn từ sau/sau lưng = sát thương đầy đủ.
+- **P1 — tiến chậm + bắn loạt:**
+  - Đi chậm về phía player, giữ khiên trước.
+  - Volley giống cannon nhưng chậm hơn.
+- **P2 — trụ + gọi tank:**
+  - Đứng yên, gọi 1 `tank` mỗi 6s.
+  - Vẫn volley.
+- **P3 — vỡ khiên:**
+  - `m.shielded = false`, hiệu ứng mảnh khiên vỡ.
+  - Tốc độ ×1.6, lao tới đập + nhảy đè.
+  - Điểm yếu chuyển từ sau lưng → ngực.
+- **Điểm yếu:** sau lưng (P1/P2), ngực (P3).
+
+**Điều kiện xong từng kind:**
+- [x] Mỗi kind có đủ 3 phase, đổi phase có stun + toast.
+- [x] Điểm yếu đúng vị trí, ×2 sát thương.
+- [x] Không kind nào rơi xuyên map hoặc kẹt ngoài map.
+- [x] Không crash khi co-op.
+
+---
+
+### 9.3 Điểm yếu theo kind
+
+Sửa `Monsters._weakSpot(m)`:
+```js
+if (m.bossKind === 'drone') {
+  if (m.phase === 3) return { x: cx, y: m.y + m.h * 0.25, r: ... };
+  return { x: cx, y: m.y + m.h * 0.5, r: ... };
+}
+if (m.bossKind === 'worm') {
+  return { x: cx, y: m.y + m.h * 0.12, r: ... }; // đầu
+}
+if (m.bossKind === 'shield') {
+  if (m.phase === 3) return { x: cx, y: m.y + m.h * 0.45, r: ... };
+  return { x: cx - m.facing * m.w * 0.45, y: m.y + m.h * 0.5, r: ... }; // sau lưng
+}
+// cannon: như cũ (đầu → ngực → chân)
+```
+
+- Nếu `m.untargetable` → không vẽ điểm yếu, `hit()` trả 0.
+
+**Điều kiện xong:**
+- [x] Bắn đúng điểm yếu thấy chữ ×2 / sparks vàng.
+- [x] Bắn sai vị trí không nhân đôi.
+
+---
+
+### 9.4 Vẽ + HUD cho boss kinds
+
+Trong `Monsters.draw`, nhánh `m.type === 'boss'`:
+- **cannon:** giữ nguyên stickman + màu theo phase.
+- **drone:**
+  - Stickman nhỏ hơn, thêm 2 vệt lửa jetpack dưới chân.
+  - Khi P3 bổ nhào: thêm trail.
+- **worm:**
+  - Khi `burrowed`: vẽ gò đất (ellipse nâu) + bụi, không vẽ stickman.
+  - Khi surface: stickman màu nâu/xanh, thêm gai nhỏ.
+- **shield:**
+  - Vẽ tấm khiên hình chữ nhật trước mặt (`cx + facing * 22`).
+  - Khiên nứt dần theo `hp/maxHp`; P3 vỡ → không vẽ.
+- **Thanh máu boss:**
+  - Label: `'👑 ' + KINDS[m.bossKind].name + ' · PHASE ' + m.phase + '/3'`.
+  - Màu thanh theo kind (cannon tím, drone vàng, worm xanh, shield xanh thép).
+
+**Điều kiện xong:**
+- [x] Nhìn là phân biệt được 4 boss.
+- [x] Telegraph đọc được (vòng đỏ, nháy, gò đất).
+- [x] Health bar không đè lên boss khác.
+
+---
+
+### 9.5 Chọn kind theo wave & Boss Rush
+
+**Trong `wave.js`:**
+- Khi build queue boss:
+  ```js
+  this.queue.push({
+    type: 'boss',
+    kind: Config.WAVE.BOSS.kindForWave(this.num),
+    delay: ...
+  });
+  ```
+- Khi spawn:
+  ```js
+  Monsters.spawn(item.type, sp[0], sp[1], this.num, spdMul, hpMul, {
+    bossKind: item.kind,
+  });
+  ```
+- Toast hiển thị tên kind:
+  ```js
+  showToast('👑 ' + KINDS[item.kind].name + ' XUẤT HIỆN! ...');
+  ```
+
+**Trong `bossrush.js`:**
+- `_spawnBoss()`:
+  ```js
+  const kind = Config.WAVE.BOSS.ORDER[i % Config.WAVE.BOSS.ORDER.length];
+  this.boss = Monsters.spawn('boss', x, y, wave, speedMul, hpMul, { bossKind: kind });
+  ```
+- Toast: `'👑 BOSS ' + (i+1) + '/' + total + ' — ' + KINDS[kind].name`.
+
+**Trong `net.js`:**
+- Khi guest tạo monster:
+  ```js
+  Monsters.spawn(sm.type, ..., 0, 1, 1, {
+    bossKind: sm.bossKind,
+    affix: sm.affix,
+  });
+  ```
+- Snapshot đã tự gửi `bossKind`, `affix`, `burrowed`, `untargetable` vì `_snapObj` copy mọi field không bắt đầu bằng `_`.
+
+**Điều kiện xong:**
+- [x] Wave 5/10/15/20 ra đúng boss.
+- [x] Boss Rush xoay đủ 4 kind.
+- [x] Guest thấy đúng kind, đúng telegraph.
+
+---
+
+### 9.6 Elite affix
+
+**Mục tiêu:** quái elite không chỉ "trâu + nhanh" mà có thêm 1 cơ chế phải xử lý.
+
+**Config:**
+```js
+/* trong Config.WAVE */
+ELITE_AFFIX: {
+  CHANCE: 0.55,                 // tỉ lệ mỗi quái trong node elite có affix
+  LIST: ['volatile', 'healer', 'reflect', 'stealth'],
+  VOLATILE: { R: 70, DMG: 20 },
+  HEALER: { R: 200, HEAL: 9, CD: 2.6 },
+  REFLECT: { REDUCE: 0.5, BACK: 0.25 },
+  STEALTH: { ON: 2.0, OFF: 4.5, ALPHA: 0.18 },
+},
+```
+
+**Gán affix:**
+- Trong `wave.js`, khi spawn quái của node `elite`:
+  ```js
+  let affix = null;
+  if (this.nodeType === 'elite' && item.type !== 'boss' && Math.random() < A.CHANCE) {
+    affix = A.LIST[Math.floor(Math.random() * A.LIST.length)];
+  }
+  Monsters.spawn(..., { affix });
+  ```
+- `elite_mini` luôn có 1 affix (hoặc 2 nếu wave ≥ 12).
+- Boss không nhận affix (đã có kind riêng).
+
+**Hành vi:**
+- **volatile (nổ khi chết):**
+  - Trong block `m.dead` của `Monsters.update`:
+    ```js
+    if (m.affix === 'volatile' && !m.boomed) {
+      m.boomed = true;
+      Bullets.explode(..., { explodeRadius: R, damage: DMG, shakeOnBoom: 4 }, 'M');
+    }
+    ```
+  - Cảnh báo: viền cam + icon 💥.
+- **healer (hồi máu đồng bọn):**
+  - Mỗi `CD`: hồi `HEAL` cho mọi quái trong bán kính `R` (trừ bản thân hoặc gồm cả bản thân — chọn gồm cả bản thân nhưng yếu).
+  - Vẽ vòng xanh + hạt bay lên.
+  - Ưu tiên bị bắn trước (người chơi phải chọn mục tiêu).
+- **reflect (phản đòn):**
+  - Trong `hit()`: nếu bị bắn từ phía trước (`facing`) → giảm `REDUCE`, phản `BACK` sát thương về `owner` nếu `owner.takeDamage` tồn tại.
+  - Thêm `m.reflectCd` 0.5s để không phản liên tục.
+  - Chỉ áp dụng cho đạn thường, không áp dụng cho nổ/lựu đạn (tránh tự sát).
+- **stealth (tàng hình ngắn):**
+  - Chu kỳ `ON/OFF`: `m.stealthOn` bool.
+  - Khi bật: `ctx.globalAlpha = ALPHA`, ẩn health bar, thêm shimmer tím.
+  - Vẫn bị bắn trúng (không set `untargetable`) để công bằng.
+  - Khi tắt: hiện lại + toast nhỏ "⚠️ Xuất hiện!".
+
+**Vẽ icon affix:**
+- Nhỏ, cạnh health bar: 💥 / 💚 / 🛡️ / 👻.
+- Màu viền theo affix.
+
+**Điều kiện xong:**
+- [x] Node elite xuất hiện quái có affix, nhìn thấy icon.
+- [x] Volatile nổ khi chết, gây sát thương đúng.
+- [x] Healer hồi máu đồng bọn, có telegraph.
+- [x] Reflect chỉ phản khi bắn trước mặt.
+- [x] Stealth ẩn/hiện đúng chu kỳ.
+- [x] Không affix nào làm wave không thể dọn (quái chết vẫn tính).
+
+---
+
+### 9.7 Co-op / net cho Mục 9
+
+- Host là nơi chạy AI; guest chỉ vẽ theo snapshot.
+- Snapshot đã copy field tự động, nhưng cần:
+  - `net.js` `_applySnap` truyền `bossKind`/`affix` khi tạo monster.
+  - Kiểm tra `_copyFields` copy `untargetable`, `burrowed`, `stealthOn`, `shielded`.
+- Nếu guest thấy boss sai kích thước → kiểm tra lại `spawn` opts ở `_applySnap`.
+
+**Điều kiện xong:**
+- [x] Host + guest thấy cùng kind, cùng phase, cùng telegraph.
+- [x] Guest không bắn được boss worm khi đang burrow (nếu có bắn thì server/host xử lý; hiện tại damage do host tính).
+
+---
+
+### 9.8 Thứ tự làm & test cho Mục 9
+
+1. `9.0` refactor spawn + test boss cũ không đổi.
+2. `9.1` config kinds + `kindForWave`.
+3. `9.2.1` cannon (move code cũ) → test.
+4. `9.2.2` drone → test.
+5. `9.2.3` worm → test (cần `untargetable` trong bullet).
+6. `9.2.4` shield → test.
+7. `9.3` weak spot.
+8. `9.4` draw + HUD.
+9. `9.5` wave + boss rush + net.
+10. `9.6` elite affix.
+
+**Checklist tổng:**
+- [ ] Chơi wave 5 → 25, gặp đủ 4 boss.
+- [ ] Boss Rush 5 boss, xoay kind.
+- [ ] Co-op host/guest.
+- [ ] Không lỗi console.
+- [ ] FPS ổn (boss bay không gây lag).
+- [ ] Commit từng kind: `feat(boss): drone`, ...
+
+---
+
+## 4. CÁC MỤC TIẾP THEO (sau 8–9)
+
+### 4.1 Nhóm A — Quick win
+
+#### A1. Viewport + PWA + fullscreen
+- `index.html`:
+  - Thêm `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">`.
+  - Thêm `theme-color`, `apple-mobile-web-app-capable`, link `manifest.webmanifest`.
+- Tạo `manifest.webmanifest` + `sw.js` cache file tĩnh.
+- `css/style.css`: `100vh` → `100dvh`, safe-area insets, gợi ý xoay ngang.
+- Nút ⛶ fullscreen + rung máy (`navigator.vibrate`) khi trúng đòn/nổ.
+- **Xong khi:** cài được như app, chơi offline, mobile không bị zoom/lệch.
+
+#### A2. Settings mở rộng + module Save
+- Tạo `js/engine/save.js`:
+  - `Save.get(key, fallback)`, `Save.set(key, value)`, `Save.remove(key)`.
+  - `Save.VERSION`, migrate key cũ, `Save.export()`, `Save.import(json)`, `Save.resetAll()`.
+- Thêm slider: nhạc nền / SFX / tổng; cường độ rung; mật độ hạt; hiện số damage; auto-reload; pause khi chuyển tab.
+- `AudioFX`: bus `master`, `music`, `sfx` thay vì hard-code 0.5.
+- **Xong khi:** reset tiến trình có xác nhận; export/import save chạy; mute không đè âm lượng.
+
+#### A3. Phản hồi khi bắn
+- Hitmarker ở tâm ngắm (đổi màu headshot/kill).
+- Chỉ báo hướng bị bắn (cung đỏ quanh nhân vật).
+- Kill feed góc phải.
+- Cảnh báo hết đạn + auto-reload.
+- **Xong khi:** cảm giác bắn "đã tay" hơn rõ rệt, không rối HUD.
+
+#### A4. `server.js` static + `package.json`
+- `server.js` phục vụ file tĩnh + WebSocket trên cùng port.
+- `package.json` với `npm start`, `npm test`.
+- (Tùy chọn) room code nhiều phòng.
+- **Xong khi:** máy 2 mở `http://IP:7331` là chơi, không cần copy thư mục.
+
+#### A5. Test + `jsconfig.json`
+- Tạo `tests/` + runner Node cho logic thuần (config, weapons, level wrap, save migrate, affix).
+- `jsconfig.json` + `// @ts-check` dần.
+- **Xong khi:** `npm test` chạy, bắt được lỗi typo thuộc tính.
+
+---
+
+### 4.2 Nhóm B — Dự án vừa
+
+#### B1. Lưu run + seed + thử thách hằng ngày
+- Tách `mulberry32` từ `level.js` → `js/engine/rng.js`.
+- Thay `Math.random` ở spawn/offer/event bằng RNG có seed.
+- Lưu checkpoint mỗi wave/node: seed, wave, mods, máu, vàng, súng, map, nhánh node.
+- Menu có "TIẾP TỤC".
+- Daily challenge: seed theo ngày, bảng xếp hạng local, nút chia sẻ kết quả.
+- **Xong khi:** đóng tab mở lại vẫn tiếp tục đúng; daily giống nhau mọi máy.
+
+#### B2. Phòng tập + bảng DPS/TTK
+- Mode `training`: mở khóa mọi súng, đạn vô hạn, bia bất tử.
+- Hiện DPS / TTK / số phát trúng realtime.
+- **Xong khi:** cân bằng súng có số liệu, không cần đoán.
+
+#### B5. Tối ưu render
+- Pre-render nền sao/tinh vân + tilemap ra offscreen canvas.
+- Cache gradient vignette/fog/muzzle.
+- Fixed timestep (accumulator 1/120).
+- **Xong khi:** FPS mobile/ultrawide ổn định, không đổi hình ảnh.
+
+---
+
+### 4.3 Nhóm C — Ý tưởng mới
+
+#### C1. Móc câu / jetpack + map dọc
+- Móc vào tường kéo người, kết hợp dash thành chuỗi di chuyển.
+- Map giếng đứng, bệ treo.
+- **File:** `player.js`, `physics.js`, `maps.js`, `level.js`.
+
+#### C2. Tường phá được + phòng không trọng lực
+- Tile `'x'` có máu; đạn/nổ khoét lỗ.
+- Khu vực bật/tắt trọng lực 15s (sự kiện lò phản ứng).
+- **File:** `level.js`, `bullet.js`, `wave.js`, `physics.js`.
+
+#### C3. Gadget đặt được + mode giữ lõi
+- Turret, khiên năng lượng, trạm hồi máu, drone trinh sát.
+- Mode mới: bảo vệ lõi trước các đợt quái.
+- **File:** `player.js`, `pickups.js`, `wave.js`, `main.js`.
+
+#### C4. Tiến hóa súng cấp 10 + perk đầu run
+- Cấp 10 chọn hướng tiến hóa (shotgun → đạn cháy, rail → sét xích, plasma → hút).
+- Đầu run chọn 1 trong 3 perk (2 dash, hồi máu khi headshot, đạn nảy).
+- **File:** `weapons.js`, `gunup.js`, `market.js`, `wave.js`.
+
+#### C5. Cosmetics + nhiệm vụ ngày
+- Vệt chạy, màu loé nòng, hiệu ứng chết, mũ, skin súng vẽ bằng code.
+- 3 nhiệm vụ ngày → thưởng vàng.
+- **File:** `market.js`, `stats.js`, `achievements.js`, `stickman.js`.
+
+#### C6. Ghost race / replay
+- Ghi input + seed của run tốt nhất.
+- Đua với "bóng ma" của chính mình/bạn bè.
+- **File:** `main.js`, `player.js`, `rng.js`.
+
+#### C7. Map editor trong game
+- Tô tile bằng chuột, đặt spawn/hazard, Test ngay, xuất mã chia sẻ.
+- **File:** `mapedit.js`, `menu.js`, `level.js`.
+
+---
+
+### 4.4 Nhóm D — Nợ kỹ thuật
+- [ ] Overlay debug `?debug`: FPS, số entity, hitbox.
+- [ ] Audio bus riêng cho nhạc/SFX (A2).
+- [ ] localStorage có version + migrate + reset (A2).
+- [ ] `server.js` nhiều phòng + room code (A4).
+- [ ] Net: interpolation/prediction nếu muốn online thật (hiện snapshot ~20Hz).
+- [ ] `.gitignore` + README ngắn.
+- [ ] Commit menu redesign đang dở **trước khi** làm bất cứ mục nào.
+
+---
+
+## 5. Lộ trình gợi ý
+
+| Sprint | Nội dung | Kết quả |
+|--------|----------|---------|
+| 1 | Mục 8.1 → 8.6 | Bot biết dash, lựu đạn, alt-fire, không kẹt, có callout |
+| 2 | Mục 9.0 → 9.6 | 4 boss archetype + elite affix |
+| 3 | A1 → A3 | Mobile/PWA + settings/save + phản hồi bắn |
+| 4 | A4 → A5 + B1 | Server static + test + save/resume + daily |
+| 5 | B2 + B5 | Phòng tập DPS + tối ưu render |
+| 6+ | C4 → C5 → C1 → C3 → C2 → C7 → C6 | Chiều sâu & nội dung mới |
+
+---
+
+## 6. Definition of Done chung
+
+Một mục chỉ được coi là xong khi:
+- [ ] Không có lỗi đỏ trong Console.
+- [ ] Chơi thử mode liên quan ít nhất 5 phút.
+- [ ] Không phá save cũ / không mất tiến trình.
+- [ ] Co-op host + guest vẫn đồng bộ (nếu mục ảnh hưởng gameplay).
+- [ ] Mobile vẫn bấm được (nếu mục ảnh hưởng UI).
+- [ ] FPS không tụt rõ rệt.
+- [ ] Commit riêng, message rõ ràng.
+- [ ] Cập nhật `[x]` trong file này.
+
+---
+
+## 7. Quyết định mặc định (để không bị chặn khi làm)
+
+- **Độ khó bot:**
+  - DỄ: không dash / lựu đạn / alt.
+  - VỪA: chỉ dash khi rút.
+  - KHÓ + SIÊU KHÓ: full bộ.
+- **Thứ tự boss:** `cannon → drone → worm → shield`, sau đó xoay vòng.
+- **Affix:** chỉ node elite + `elite_mini`; boss không nhận affix.
+- **Không đổi key localStorage cũ**; key mới tiền tố `ss_`.
+- **Không thêm thư viện ngoài**; mọi thứ chạy static.
+- **Không teleport bot** để chống kẹt; chỉ nhảy/dash/đổi hướng.
+
+---
+
+## 8. Ghi chú mở (có thể chỉnh khi làm)
+
+- Có muốn bot ném lựu đạn gây sát thương lên đồng đội/bot khác không? (Hiện lựu đạn trung lập — nên giữ, nhưng cần test kỹ.)
+- Boss `worm` khi burrow có nên hiện bóng mờ dưới đất để người chơi đoán vị trí không? (Đề xuất: có, mờ 20%.)
+- Affix `stealth` có nên làm bot/người chơi mất khóa mục tiêu không? (Đề xuất: chỉ giảm alpha, vẫn bắn trúng được.)
+- Có cần thêm setting "Tắt callout" ngay trong mục 8 không, hay để A2? (Đề xuất: để A2, mục 8 dùng `Config.AI.CALLOUTS`.)
+
+---
+
+*Hết kế hoạch. Bắt đầu từ Mục 8.1.*

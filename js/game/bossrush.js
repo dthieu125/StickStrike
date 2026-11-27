@@ -122,15 +122,18 @@ window.BossRush = {
     const s = (md && md.spawns && (md.spawns.B || md.spawns.A)) || [[1400, 650]];
     const sp = s[Math.floor(Math.random() * s.length)];
     const ox = Level.offsetX || 0;
+    const kind = Config.WAVE.BOSS.ORDER[i % Config.WAVE.BOSS.ORDER.length];
     this.boss = Monsters.spawn(
       'boss',
       sp[0] + ox, sp[1],
       Config.BOSSRUSH.WAVE[i] != null ? Config.BOSSRUSH.WAVE[i] : 4 + i * 3,
       Config.BOSSRUSH.SPEED_MUL[i] || 1,
-      Config.BOSSRUSH.HP_MUL[i] || 1
+      Config.BOSSRUSH.HP_MUL[i] || 1,
+      { bossKind: kind }
     );
     if (this.boss) this.boss.bossRushNo = i + 1;
-    window.showToast && showToast('👑 BOSS ' + (i + 1) + '/' + this.total + ' XUẤT HIỆN!');
+    const BK = Config.WAVE.BOSS.KINDS[kind] || { icon: '👑', name: 'BOSS' };
+    window.showToast && showToast(`${BK.icon} ${BK.name} — BOSS ` + (i + 1) + '/' + this.total + ' XUẤT HIỆN!');
     AudioFX._tone(120, 60, 0.5, 'sawtooth', 0.14);
   },
 

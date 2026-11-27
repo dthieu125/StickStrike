@@ -270,7 +270,8 @@ window.Net = {
       seen.add(sm.id);
       let m = this._monMap[sm.id];
       if (!m) {
-        m = Monsters.spawn(sm.type, sm.x + sm.w / 2, sm.y + sm.h, 0); // tạo đúng "hình dạng" object
+        m = Monsters.spawn(sm.type, sm.x + sm.w / 2, sm.y + sm.h, 0, 1, 1,
+          { bossKind: sm.bossKind, affix: sm.affix }); // tạo đúng "hình dạng" object (kể cả boss kind/affix)
         this._monMap[sm.id] = m;
         m._netId = sm.id;
       }

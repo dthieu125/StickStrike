@@ -21,8 +21,9 @@ window.Bots = {
   },
   // rút thăm khi spawn — "Cân bằng" chiếm 2/5 nên đa số bot vẫn như cũ
   PICK: ['normal', 'normal', 'aggressive', 'campy', 'flanker'],
+  _sayCd: 0, // giới hạn tần suất callout toàn cục
 
-  clear() { for (const b of this.list) Combatants.unregister(b); this.list.length = 0; },
+  clear() { for (const b of this.list) Combatants.unregister(b); this.list.length = 0; this._sayCd = 0; },
 
   spawn(team, x, y, weaponId, color) {
     const w = Weapons.list.find((wp) => wp.id === weaponId);
@@ -40,11 +41,16 @@ window.Bots = {
       state: 'roam', roamX: 0, thinkT: 0,
       target: null, lockT: 0, fireT: 0, burst: 0, burstPause: 0,
       strafe: 1, strafeT: 0, retreatT: 0, respawnT: 0, flash: 0,
+      /* 🏃/💣/🔫 chiến thuật mới */
+      dashT: 0, dashCd: 0, dashDir: 1, iframe: 0,
+      grenCd: 0, altCd: 0, mags: [w.mag], wi: 0, cooldown: 0,
+      stuckT: 0, lastX: 0, calloutT: 0, calloutText: '',
       pers: this.PERSONALITIES[this.PICK[Math.floor(Math.random() * this.PICK.length)]],
       lastEnemyX: null, // ghi nhớ vị trí địch cuối — cho tính cách "Vòng sườn"
 
       hit(dmg, isHead, hx, hy, shooterTeam, owner) {
         if (this.dead) return 0;
+        if (this.iframe > 0) return 0; // 🏃 dash né đạn
         this.hp -= dmg;
         this.flash = 0.12;
         if (this.hp <= 0) {
@@ -76,7 +82,80 @@ window.Bots = {
     bot.roamX = 100 + Math.random() * (Level.pxW - 200);
   },
 
+  /* ── 🏃 DASH — bot né đòn / áp sát / bỏ chạy (theo độ khó) ── */
+  _tryDash(b, dir) {
+    if (!b || b.dead || b.dashCd > 0 || !b.onGround) return false;
+    const T = (window.Config && Config.AI.tactics) ? Config.AI.tactics() : null;
+    if (!T || T.dash <= 0) return false;
+    b.dashDir = dir || b.facing || 1;
+    b.dashT = Config.DASH.TIME;
+    b.dashCd = Config.DASH.CD;
+    b.iframe = Config.DASH.IFRAME;
+    b.vy = Math.min(b.vy, -40);
+    AudioFX.dash();
+    return true;
+  },
+
+  /* ── 💣 LỰU ĐẠN — ném khi địch đứng trong tầm, tránh tự nổ ── */
+  _tryGrenade(b, target, dist) {
+    const T = (window.Config && Config.AI.tactics) ? Config.AI.tactics() : null;
+    if (!T || !T.grenade || b.dead || b.grenCd > 0 || !target) return false;
+    const G = Config.AI.GRENADE;
+    if (dist < G.MIN || dist > G.MAX) return false;
+    // đang thấy địch mới ném; nếu địch vừa nấp thì thỉnh thoảng ném về chỗ cũ
+    const eyeX = b.x + b.w / 2, eyeY = b.y + b.h * 0.3;
+    const seen = Combatants.canSee(eyeX, eyeY, target, 900);
+    if (seen && Math.random() > G.CHANCE) return false;
+    if (!seen && (b.lastEnemyX == null || Math.random() > G.CHANCE * 0.6)) return false;
+    const ox = b.x + b.w / 2, oy = b.y + b.h * 0.38;
+    // đứng sát tường → lựu đạn dội lại nổ ngay mặt: bỏ qua
+    if (Level.blocksShotAt(ox + (b.facing || 1) * 22, oy)) return false;
+    b.grenCd = G.CD;
+    const tx = seen ? target.x + target.w / 2 : b.lastEnemyX;
+    const ty = seen ? target.y + target.h * 0.5 : b.y + b.h * 0.5;
+    const angle = Math.atan2(ty - oy, Level.wrapDx(tx - ox));
+    Bullets.throwGrenade(ox, oy, angle, dist, b);
+    this._say(b, '💣 Lựu đạn!');
+    return true;
+  },
+
+  /* ── 🔫 ALT-FIRE — dùng bắn phụ khi súng đã mở cấp 3 ── */
+  _tryAlt(b, w) {
+    const T = (window.Config && Config.AI.tactics) ? Config.AI.tactics() : null;
+    if (!T || !T.alt || b.dead || b.altCd > 0) return false;
+    if (!window.GunUp || !GunUp.altOpen(w) || !w.alt || !(w.alt.delay > 0)) return false;
+    if (b.mag <= 0) return false;
+    b.mags[0] = b.mag;          // đồng bộ băng trước khi gọi hàm của người chơi
+    Player.fireAlt(b, w);
+    b.mag = b.mags[0];
+    b.altCd = (w.alt.delay || 1) + 1.2 + Math.random() * 0.8;
+    return true;
+  },
+
+  /* ── 🧱 Dò tường phía trước: cao bao nhiêu ô + phía trên có trống để nhảy? ── */
+  _wallAhead(b, dir) {
+    const col = Math.floor((b.x + b.w / 2 + dir * 20) / Level.T);
+    const feetRow = Math.floor((b.y + b.h - 8) / Level.T);
+    let h = 0;
+    while (h < 8 && Level.isSolid(Level.tileAt(col, feetRow - h))) h++;
+    let clear = true;
+    for (let i = 1; i <= 3; i++) {
+      if (Level.isSolid(Level.tileAt(col, feetRow - h - i))) { clear = false; break; }
+    }
+    return { blocked: h > 0, h, clear };
+  },
+
+  /* ── 💬 Callout ngắn trên đầu bot ── */
+  _say(b, text, dur) {
+    if (!Config.AI.CALLOUTS || !b || b.dead) return;
+    if (this._sayCd > 0) return;
+    this._sayCd = 1.1;
+    b.calloutText = text;
+    b.calloutT = dur || 1.6;
+  },
+
   update(dt) {
+    this._sayCd = Math.max(0, this._sayCd - dt);
     for (const b of this.list) {
       /* hồi sinh */
       if (b.dead) {
@@ -85,7 +164,10 @@ window.Bots = {
           const sp = Match.spawnPoint(b.team);
           b.x = sp.x - 10; b.y = sp.y - 52;
           b.hp = b.maxHp; b.dead = false;
-          b.mag = b.weapon.mag; b.reloadT = 0; b.state = 'roam'; b.target = null;
+          b.mag = b.weapon.mag; b.mags[0] = b.mag; b.reloadT = 0;
+          b.state = 'roam'; b.target = null;
+          b.dashT = 0; b.dashCd = 0; b.iframe = 0;
+          b.grenCd = 0; b.altCd = 0; b.stuckT = 0; b.calloutT = 0;
           Particles.smoke(sp.x, sp.y - 20, 4);
         }
         continue;
@@ -94,16 +176,31 @@ window.Bots = {
       b.flash = Math.max(0, b.flash - dt);
       b.gunKick = Math.max(0, b.gunKick - dt * 7);
       b.muzzleTimer -= dt;
+      b.dashCd = Math.max(0, b.dashCd - dt);
+      b.iframe = Math.max(0, b.iframe - dt);
+      b.grenCd = Math.max(0, b.grenCd - dt);
+      b.altCd = Math.max(0, b.altCd - dt);
+      b.calloutT = Math.max(0, b.calloutT - dt);
+      const TAC = (window.Config && Config.AI.tactics) ? Config.AI.tactics() : { dash: 0, grenade: false, alt: false };
+
+      // 🏃 vừa trúng đạn → thỉnh thoảng dash ngang né tiếp (KHÓ/SIÊU KHÓ)
+      if (b.flash > 0 && TAC.dash > 0 && !TAC.retreatOnly && b.dashCd <= 0 && Math.random() < TAC.dash * 0.08) {
+        this._tryDash(b, b.strafe || 1);
+      }
 
       /* ── 1. Tìm mục tiêu: kẻ địch gần nhất đang nhìn thấy được ── */
       const eyeX = b.x + b.w / 2, eyeY = b.y + b.h * 0.3;
       let best = null, bestD = 1e9;
       for (const c of Combatants.hostiles(b.team)) {
+        if (c.stealthOn) continue; // 👻 affix tàng hình — bot không thấy
         const d = Math.hypot(Level.wrapDx(c.x + c.w / 2 - eyeX), c.y + c.h / 2 - eyeY); // gần theo map vòng tròn
         if (d < bestD && Combatants.canSee(eyeX, eyeY, c, 720)) { best = c; bestD = d; }
       }
       if (best) {
-        if (b.target !== best) { b.target = best; b.lockT = 0; }
+        if (b.target !== best) {
+          b.target = best; b.lockT = 0;
+          if (Math.random() < 0.25) this._say(b, ['Địch kia!', 'Bên kia!', 'Thấy rồi!'][Math.floor(Math.random() * 3)]);
+        }
         b.state = 'engage';
       } else if (b.state === 'engage') {
         b.state = 'roam'; b.target = null;
@@ -113,6 +210,7 @@ window.Bots = {
       /* ── 2. Di chuyển theo trạng thái ── */
       let moveDir = 0;
       const dry = b.mag <= 0 && b.spare !== Infinity && b.spare <= 0; // hết cả băng lẫn dự trữ
+      if (dry && Math.random() < 0.01) this._say(b, 'Hết đạn!');
       if (b.state === 'engage' && b.target) {
         b.lockT += dt;
         const P = b.pers; // tính cách của bot này
@@ -128,7 +226,11 @@ window.Bots = {
           moveDir = b.strafe;
         }
         // yếu máu → chuồn (ngưỡng theo tính cách: Hung hăng liều tới cùng)
-        if (b.hp < P.retreatHp && b.retreatT <= 0) { b.retreatT = 1.3; b.state = 'retreat'; }
+        if (b.hp < P.retreatHp && b.retreatT <= 0) {
+          b.retreatT = 1.3; b.state = 'retreat';
+          this._tryDash(b, -Math.sign(dx));
+          this._say(b, 'Rút!');
+        }
       } else if (b.state === 'retreat') {
         b.retreatT -= dt;
         // rút lui về phía CÓ TÚI MÁU nếu gần — vừa chạy vừa hồi (như người chơi)
@@ -177,14 +279,25 @@ window.Bots = {
       }
 
       const spd = 206 * (b.state === 'retreat' ? 1.15 : 1); // 206 = 295 giảm ~30%
-      b.vx = _approach2(b.vx, moveDir * spd, (b.onGround ? 2400 : 1400) * dt);
+      if (b.dashT > 0) {
+        b.dashT -= dt;
+        b.vx = b.dashDir * Config.DASH.SPEED; // 🏃 dash đè tốc độ thường
+      } else {
+        b.vx = _approach2(b.vx, moveDir * spd, (b.onGround ? 2400 : 1400) * dt);
+      }
 
-      // vướng tường → nhảy; tường CAO vẫn vướng khi sắp chạm đỉnh nhảy → NHẢY LẦN 2
-      // (dùng đúng thông số người chơi: JUMP_VEL -823, tối đa 2 nhịp — leo nổi mọi khối trên map)
-      if (moveDir !== 0) {
-        const aheadX = b.x + b.w / 2 + Math.sign(b.vx || moveDir) * 18;
-        const blocked = Level.isSolid(Level.tileAt(Math.floor(aheadX / Level.T), Math.floor((b.y + b.h - 6) / Level.T)));
-        if (blocked) {
+      // 🏃 địch ở xa → thỉnh thoảng dash áp sát (KHÓ/SIÊU KHÓ)
+      if (b.state === 'engage' && b.target && b.dashT <= 0 && TAC.dash > 0 && !TAC.retreatOnly && b.dashCd <= 0
+        && bestD > b.pers.far && bestD < b.pers.far + 260
+        && Math.random() < TAC.dash * dt * 1.6) {
+        const ddx = Level.wrapDx(b.target.x + b.target.w / 2 - eyeX);
+        this._tryDash(b, Math.sign(ddx) || 1);
+      }
+
+      // vướng tường → nhảy; tường cao → để stuckT xử lý đi vòng
+      if (moveDir !== 0 && b.dashT <= 0) {
+        const wall = this._wallAhead(b, Math.sign(b.vx || moveDir));
+        if (wall.blocked && wall.h <= 2 && wall.clear) {
           if (b.onGround) {
             b.vy = Config.PLAYER.JUMP_VEL;            // nhịp 1: nhảy đất
           } else if (b.airJumps > 0 && b.vy > -80) {  // nhịp 2: sắp rơi mà vẫn vướng tường
@@ -192,6 +305,19 @@ window.Bots = {
             b.airJumps--;
           }
         }
+      }
+
+      // địch đứng trên bệ cao gần đó → nhảy lên đuổi
+      if (b.state === 'engage' && b.target && b.onGround && b.dashT <= 0) {
+        const up = b.target.y + b.target.h < b.y - 24;
+        const nearX = Math.abs(Level.wrapDx(b.target.x + b.target.w / 2 - eyeX)) < 160;
+        if (up && nearX && Math.random() < 0.08) b.vy = Config.PLAYER.JUMP_VEL;
+      }
+
+      /* ── 2b. 💣 lựu đạn + 🔫 alt-fire (theo độ khó) ── */
+      if (b.state === 'engage' && b.target) {
+        if (TAC.grenade && b.grenCd <= 0) this._tryGrenade(b, b.target, bestD);
+        if (TAC.alt && b.altCd <= 0 && Math.random() < 0.02) this._tryAlt(b, b.weapon);
       }
 
       /* ── 3. Ngắm + bắn theo loạt ── */
@@ -223,6 +349,7 @@ window.Bots = {
             const take = b.spare === Infinity ? w.mag : Math.min(w.mag - b.mag, b.spare);
             if (b.spare !== Infinity) b.spare -= take;
             b.mag += take;
+            b.mags[0] = b.mag;
           }
         } else if (b.mag <= 0) {
           if (b.spare === Infinity || b.spare > 0) b.reloadT = 1.5;
@@ -257,6 +384,22 @@ window.Bots = {
         Match.onEnvDeath(b.team); // đội: địch +1 · FFA: không ai được điểm
         continue;
       }
+
+      /* 🧱 chống kẹt: không tiến được dù có hướng đi → nhảy / đổi hướng / dash */
+      if (moveDir !== 0 && Math.abs(b.vx) < 12) b.stuckT += dt;
+      else b.stuckT = Math.max(0, b.stuckT - dt * 2);
+      if (b.stuckT > 1.2) {
+        if (b.onGround) b.vy = Config.PLAYER.JUMP_VEL;
+        if (b.stuckT > 4) {
+          this._tryDash(b, -moveDir);
+          b.stuckT = 0;
+        } else if (b.stuckT > 2.5) {
+          this._newRoam(b);
+          b.strafe *= -1;
+          b.stuckT = 0.8;
+        }
+      }
+
       if (b.onGround) b.airJumps = Config.PLAYER.MAX_JUMPS - 1; // chạm đất → được nhảy thêm 1 lần nữa
       if (b.onGround && Math.abs(b.vx) > 15) b.runPhase += Math.abs(b.vx) * dt * 0.055;
       else b.runPhase = 0;
@@ -268,6 +411,7 @@ window.Bots = {
 
   _fire(b, w, eyeX, eyeY) {
     b.mag--;
+    b.mags[0] = b.mag;
     b.gunKick = Math.min(1, w.recoil);
     b.muzzleTimer = 0.05;
     const dist = b.h * 0.08 + w.bodyLen + w.barrelLen;
@@ -322,6 +466,24 @@ window.Bots = {
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(255,255,255,0.55)';
       ctx.fillText(b.name ? b.name : b.pers.name, b.x + b.w / 2, b.y - 16);
+
+      // 💬 callout ngắn — bong bóng tối, chữ trắng, mờ dần 0.3s cuối
+      if (b.calloutT > 0 && b.calloutText) {
+        const txt = b.calloutText;
+        ctx.font = '600 10px "Segoe UI", system-ui, sans-serif';
+        const tw = ctx.measureText(txt).width;
+        const cx = b.x + b.w / 2, by = b.y - 34;
+        const a = Math.min(1, b.calloutT / 0.3);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = 'rgba(8,12,20,0.82)';
+        ctx.fillRect(cx - tw / 2 - 5, by - 12, tw + 10, 16);
+        ctx.beginPath();
+        ctx.moveTo(cx - 4, by + 4); ctx.lineTo(cx, by + 9); ctx.lineTo(cx + 4, by + 4);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillText(txt, cx, by - 1);
+        ctx.globalAlpha = 1;
+      }
       ctx.textAlign = 'left';
     }
   },

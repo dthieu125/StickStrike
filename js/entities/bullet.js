@@ -70,6 +70,7 @@ window.Bullets = {
       // trúng ai không?
       for (const c of enemies) {
         if (c._rayId === this._rayId) continue;
+        if (c.untargetable) continue; // 🪱 giun đang lặn — đạn xuyên qua
         if (cx >= c.x - 2 && cx <= c.x + c.w + 2 && cy >= c.y - 2 && cy <= c.y + c.h + 2) {
           c._rayId = this._rayId; // 1 tia chỉ trúng 1 mục tiêu 1 lần
           const isHead = cy < c.y + c.h * (c.headRatio || 0.28);
@@ -152,6 +153,7 @@ window.Bullets = {
   explode(x, y, w, shooterTeam, owner) {
     let appliedTotal = 0; // 📊 tổng sát thương vụ nổ gây ra cho NGƯỜI CHƠI này
     for (const c of Combatants.hostiles(shooterTeam)) {
+      if (c.untargetable) continue; // 🪱 giun đang lặn — miễn nhiễm
       const tx = c.x + c.w / 2, ty = c.y + c.h / 2;
       const d = Math.hypot(tx - x, ty - y);
       if (d < w.explodeRadius + 12) {
@@ -166,7 +168,7 @@ window.Bullets = {
             ? Config.EXPLODE.THROUGH_FLOOR
             : Config.EXPLODE.THROUGH_WALL));
         }
-        const applied = c.hit(dmg, false, tx, ty, shooterTeam, owner);
+        const applied = c.hit(dmg, false, tx, ty, shooterTeam, owner, 'explode');
         appliedTotal += (applied || 0);
         if (applied > 0) {
           Particles.text(tx, ty - 20, String(applied), '#ff9d5c', 14);
@@ -233,6 +235,7 @@ window.Bullets = {
         }
         for (const c of Combatants.hostiles(b.shooterTeam)) {
           if (b.noHit && c === b.noHit) continue; // lựu đạn bỏ qua người ném
+          if (c.untargetable) continue; // 🪱 giun đang lặn — đạn bay qua
           if (b.x >= c.x && b.x <= c.x + c.w && b.y >= c.y && b.y <= c.y + c.h) boom = true;
         }
         if (boom) { bx = b.x; by = b.y; break; }
@@ -266,6 +269,7 @@ window.Bullets = {
       if (Level.blocksShotAt(cx, cy)) break; // đường ngắm cũng bị bậc thềm chặn
       let hitTarget = false;
       for (const c of enemies) {
+        if (c.untargetable) continue; // 🪱 giun đang lặn
         if (cx >= c.x && cx <= c.x + c.w && cy >= c.y && cy <= c.y + c.h) { hitTarget = true; break; }
       }
       if (hitTarget) break;

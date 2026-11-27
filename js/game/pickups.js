@@ -111,6 +111,7 @@ window.Pickups = {
 
       if (pk.w === b.weapon) { // chính khẩu đang cầm → bồi đạn
         b.mag = pk.w.mag;
+        b.mags[0] = b.mag;
         if (b.spare !== Infinity) b.spare += pk.w.mag;
         pk.taken = true;
         pk.respawnT = this.RESPAWN;
@@ -119,6 +120,8 @@ window.Pickups = {
       if (this.score(pk.w) <= this.score(b.weapon)) continue;
       b.weapon = pk.w;   // cầm luôn khẩu mới
       b.mag = pk.w.mag;
+      b.mags[0] = b.mag;
+      b.wi = 0;
       b.spare = Math.ceil(pk.w.mag * 0.5); // nửa băng dự trữ cho bot
       pk.taken = true;
       pk.respawnT = this.RESPAWN;

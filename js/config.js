@@ -229,6 +229,27 @@ window.Config = {
       WEAK_R: 13,               // bán kính điểm yếu (px)
       PHASE2_AT: 2 / 3,         // máu ≤ 2/3 → phase 2
       PHASE3_AT: 1 / 3,         // máu ≤ 1/3 → phase 3
+      /* ── 4 KIỂU BOSS — xoay vòng theo wave (5/10/15/20 rồi lặp) ──
+       * cannon: bản gốc 3 phase (pháo thủ)
+       * drone : bay lượn, thả bom, P3 bổ nhào
+       * worm  : chui đất, trồi lên phun axit, P3 lao húc
+       * shield: khiên trước giảm 80% sát thương, phải bắn lưng */
+      KINDS: {
+        cannon: { icon: '👑', name: 'PHÁO THỦ',   w: 56, h: 92, hpMul: 1.00, speedMul: 1.00 },
+        drone:  { icon: '🛸', name: 'ONG BAY',    w: 72, h: 54, hpMul: 0.85, speedMul: 1.30,
+                  hoverY: 150, bombCd: 1.8, bombDmg: 16, diveCd: 4.5 },
+        worm:   { icon: '🪱', name: 'GIUN ĐẤT',   w: 52, h: 96, hpMul: 0.95, speedMul: 0.90,
+                  burrow: 2.2, emergeR: 80, spitCd: 1.8 },
+        shield: { icon: '🛡️', name: 'KHIÊN GIÁP', w: 66, h: 96, hpMul: 1.15, speedMul: 0.80,
+                  frontReduce: 0.20, breakAt: 1 / 3 },
+      },
+      ORDER: ['cannon', 'drone', 'worm', 'shield'],
+      /* wave 5 → cannon · 10 → drone · 15 → worm · 20 → shield · 25 → cannon... */
+      kindForWave(n) {
+        const idx = Math.floor(n / this.EVERY) - 1;
+        const L = this.ORDER.length;
+        return this.ORDER[((idx % L) + L) % L];
+      },
     },
     /* ── 👹 BOSS NHỎ (elite_mini) — "mini boss theo phase" giữa wave thường ──
      * Trồi CUỐI CÙNG của queue, mỗi 3 wave (từ wave 3) trừ wave BOSS.
@@ -240,6 +261,17 @@ window.Config = {
       ENRAGE_SPEED: 1.6,        // tốc độ khi cuồng ×1.6
       LEAP_CD: 3.2,             // giây giữa 2 cú nhảy đè
       LEAP_MIN: 130,            // xa hơn cỡ này mới nhảy (gần thì đập thường)
+    },
+    /* ── 🧬 ELITE AFFIX — quái trong node ELITE (và boss nhỏ) có thêm 1 cơ chế ──
+     * volatile: nổ khi chết · healer: hồi máu đồng bọn · reflect: phản đòn
+     * khi bắn trước mặt · stealth: tàng hình ngắn theo chu kỳ. */
+    ELITE_AFFIX: {
+      CHANCE: 0.55,                 // tỉ lệ mỗi quái trong node elite có affix
+      LIST: ['volatile', 'healer', 'reflect', 'stealth'],
+      VOLATILE: { R: 70, DMG: 20 },
+      HEALER: { R: 200, HEAL: 9, CD: 2.6 },
+      REFLECT: { REDUCE: 0.5, BACK: 0.25, CD: 0.5 },
+      STEALTH: { ON: 2.0, OFF: 4.5, ALPHA: 0.18 },
     },
     // các điểm quái trồi lên trong map Boong tàu (px)
     SPAWNS: [[64, 652], [1856, 652], [1500, 236], [400, 236], [900, 236]],
@@ -303,6 +335,19 @@ window.Config = {
       { name: '😠 KHÓ',      acc: 0.90, desc: 'bắn rất chuẩn — kiếm cover NGAY' },
       { name: '💀 SIÊU KHÓ', acc: 1.00, desc: 'ngắm chuẩn 100% — đừng đứng yên một chỗ' },
     ],
+    /* ── 🧠 CHIẾN THUẬT BOT theo độ khó ──
+     * dash   : 0 = không dash · >0 = hệ số cho phép dash (rút/áp sát/né)
+     * grenade: có ném lựu đạn khi địch nấp không
+     * alt    : có dùng bắn phụ (mở ở cấp 3) không */
+    TACTICS: [
+      { dash: 0,    grenade: false, alt: false }, // DỄ
+      { dash: 0.35, grenade: false, alt: false, retreatOnly: true }, // VỪA — chỉ dash khi rút
+      { dash: 0.7,  grenade: true,  alt: true  }, // KHÓ
+      { dash: 1,    grenade: true,  alt: true  }, // SIÊU KHÓ
+    ],
+    CALLOUTS: true, // bong bóng thoại ngắn trên đầu bot
+    GRENADE: { CD: 6.5, MIN: 190, MAX: 520, CHANCE: 0.35 },
+    tactics() { return this.TACTICS[this.LEVEL] || this.TACTICS[1]; },
     accuracy() {
       const L = this.LEVELS[this.LEVEL] || this.LEVELS[1];
       return L.acc;

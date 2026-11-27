@@ -314,7 +314,14 @@ window.Wave = {
     const interval = 1.6 - Math.min(0.9, this.num * 0.08);
     this.queue = q.map((type, i) => ({ type, delay: 0.4 + i * interval }));
     // 👑 BOSS trồi SAU CÙNG — dọn lính trước, nghỉ tay chút rồi boss ló mặt
-    if (isBossWave) this.queue.push({ type: 'boss', delay: 0.4 + q.length * interval + 1.6 });
+    // 🎭 kiểu boss xoay vòng: 5→cannon · 10→drone · 15→worm · 20→shield · 25→cannon...
+    if (isBossWave) {
+      this.queue.push({
+        type: 'boss',
+        delay: 0.4 + q.length * interval + 1.6,
+        bossKind: Config.WAVE.BOSS.kindForWave(this.num),
+      });
+    }
     // 👹 BOSS NHỎ: wave thường đủ hạn (3, 6, 9... trừ wave boss lớn) → trồi CUỐI CÙNG
     const isMiniWave = !isBossWave && this.num >= W.ELITE_MINI.FROM && this.num % W.ELITE_MINI.EVERY === 0;
     if (isMiniWave) this.queue.push({ type: 'elite_mini', delay: 0.4 + q.length * interval + 1.2 });
@@ -359,9 +366,20 @@ window.Wave = {
             spdMul *= Config.ROGUE.ELITE.SPEED;
             hpMul = Config.ROGUE.ELITE.HP;
           }
-          Monsters.spawn(item.type, sp[0], sp[1], this.num, spdMul, hpMul);
+          // 🧬 ELITE AFFIX: node elite (theo tỉ lệ) + boss nhỏ (luôn có) — boss lớn KHÔNG affix
+          let affix = null;
+          const AF = Config.WAVE.ELITE_AFFIX;
+          if (item.type !== 'boss') {
+            if (item.type === 'elite_mini') affix = AF.LIST[Math.floor(Math.random() * AF.LIST.length)];
+            else if (this.nodeType === 'elite' && Math.random() < AF.CHANCE) {
+              affix = AF.LIST[Math.floor(Math.random() * AF.LIST.length)];
+            }
+          }
+          Monsters.spawn(item.type, sp[0], sp[1], this.num, spdMul, hpMul,
+            { bossKind: item.bossKind, affix });
           if (item.type === 'boss') {
-            window.showToast && showToast('👑 BOSS XUẤT HIỆN! Bắn vào chấm vàng = ×2 sát thương!');
+            const BK = Config.WAVE.BOSS.KINDS[item.bossKind] || { icon: '👑', name: 'BOSS' };
+            window.showToast && showToast(`${BK.icon} ${BK.name} XUẤT HIỆN! Bắn vào chấm vàng = ×2 sát thương!`);
             AudioFX._tone(90, 60, 0.8, 'sawtooth', 0.18);
           }
           if (item.type === 'elite_mini') {

@@ -15,57 +15,76 @@
     <!-- ═══ MENU CHÍNH ═══ -->
     <div id="menu" class="screen">
       <div class="panel menu-panel">
-        <h1 class="title">STICK<span>STRIKE</span></h1>
-        <p class="tagline">Bắn súng người que trong khoang phi thuyền 🚀</p>
+        <div class="menu-head">
+          <h1 class="title">STICK<span>STRIKE</span></h1>
+          <p class="tagline">Bắn súng người que trong khoang phi thuyền 🚀</p>
+        </div>
+
         <div class="menu-cols">
+          <!-- ── CỘT TRÁI: chế độ chơi (lưới 2 cột cho gọn) ── -->
           <div class="menu-left">
-            <h3 class="group-title">🎮 CHẾ ĐỘ CHƠI</h3>
-            <div class="map-pick">
-              <button id="mapPrev" class="btn small">‹</button>
-              <span id="mapName">🚀 Boong tàu — Khoang lái</span>
-              <button id="mapNext" class="btn small">›</button>
-            </div>
-            <button id="btnWave" class="btn big">🌊 SINH TỔN<small>Wave quái vật trên map đang chọn · cửa hàng · đè kỷ lục</small></button>
-            <button id="btnDM" class="btn big">🤖 ĐẤU ĐỘI<small>đấu đội với bot · bấm để mở thiết lập</small></button>
-            <div id="dmSetup" class="dm-setup hidden">
+            <div class="menu-map-row">
+              <h3 class="group-title">🎮 CHẾ ĐỘ CHƠI</h3>
               <div class="map-pick">
-                <button id="dmSizeMinus" class="btn small">−</button>
-                <span id="dmSizeLabel">👥 5 người/đội</span>
-                <button id="dmSizePlus" class="btn small">+</button>
+                <button id="mapPrev" class="btn small" title="Map trước">‹</button>
+                <span id="mapName">🚀 Boong tàu — Khoang lái</span>
+                <button id="mapNext" class="btn small" title="Map sau">›</button>
               </div>
-              <div class="map-pick">
-                <button id="dmKillsMinus" class="btn small">−</button>
-                <span id="dmKillsLabel">🏁 30 kill thắng</span>
-                <button id="dmKillsPlus" class="btn small">+</button>
+            </div>
+
+            <div class="mode-grid">
+              <button id="btnWave" class="btn big span2">🌊 SINH TỔN<small>Wave quái · cửa hàng · phá kỷ lục</small></button>
+              <button id="btnDM" class="btn big">🤖 ĐẤU ĐỘI<small>Đấu đội với bot</small></button>
+              <button id="btnSolo" class="btn big">🎯 1 vs NHIỀU<small>Bạn vs cả đội bot</small></button>
+              <button id="btnFFA" class="btn big">🎲 FFA — TỰ DO<small>Ai cũng là kẻ địch</small></button>
+              <button id="btnGG" class="btn big">🔫 GUN GAME<small>Hạ gục để lên khẩu</small></button>
+              <button id="btnBossRush" class="btn big">⏱️ BOSS RUSH<small>5 trùm · tính giờ</small></button>
+              <button id="btnNet" class="btn big">🌐 2 NGƯỜI LAN<small>Co-op qua mạng</small></button>
+            </div>
+
+            <div id="dmSetup" class="dm-setup hidden">
+              <div class="dm-row">
+                <div class="map-pick">
+                  <button id="dmSizeMinus" class="btn small">−</button>
+                  <span id="dmSizeLabel">👥 5 người/đội</span>
+                  <button id="dmSizePlus" class="btn small">+</button>
+                </div>
+                <div class="map-pick">
+                  <button id="dmKillsMinus" class="btn small">−</button>
+                  <span id="dmKillsLabel">🏁 30 kill thắng</span>
+                  <button id="dmKillsPlus" class="btn small">+</button>
+                </div>
               </div>
               <button id="btnDMStart" class="btn big">▶ VÀO TRẬN<small>bắt đầu trận đấu đội với bot</small></button>
             </div>
-            <button id="btnSolo" class="btn big">🎯 1 vs NHIỀU<small>một mình bạn vs cả đội bot · map Đấu Trường rộng, nhiều chướng ngại</small></button>
-            <button id="btnFFA" class="btn big">🎲 FFA — TỰ DO<small>mọi người là kẻ địch · mỗi người một màu · đạt đủ kill trước là thắng</small></button>
-            <button id="btnGG" class="btn big">🔫 GUN GAME<small>bắt đầu súng lục · mỗi mạng hạ gục tự đôn lên khẩu mạnh hơn · 11 khẩu</small></button>
-            <button id="btnBossRush" class="btn big">⏱️ BOSS RUSH<small>đấu trùm liên tục · thời gian ngắn nhất leo bảng xếp hạng local</small></button>
+
             <div id="brSetup" class="dm-setup hidden">
               <p class="market-note">Hạ liên tiếp <b>5 BOSS</b> trên Đấu Trường. Gục = hết lượt.
               Đồng hồ chỉ chạy khi trận bắt đầu — xong nhanh mà vẫn sống là kỷ lục!</p>
               <div id="brBoard" class="br-board"></div>
               <button id="btnBossRushStart" class="btn big">▶ VÀO BOSS RUSH<small>bắt đầu tính giờ từ boss 1</small></button>
             </div>
-            <button id="btnNet" class="btn big">🌐 2 NGƯỜI QUA MẠNG<small>co-op LAN cùng máy khác · chạy node server.js trước</small></button>
+
             <div id="records" class="records">🏆 Kỷ lục: Wave 0 · 0 điểm</div>
           </div>
+
+          <!-- ── CỘT PHẢI: xem trước nhân vật + tiện ích ── -->
           <div class="menu-right">
             <canvas id="preview" width="200" height="220"></canvas>
             <div id="hintKeys" class="controls-hint">A/D chạy · W nhảy x2 · S ngồi<br>Chuột ngắm bắn · R nạp · G lụm súng</div>
             <div class="menu-tools">
               <h3 class="group-title">🛠️ TIỆN ÍCH</h3>
-              <button id="btnMarket" class="btn">🏪 CỬA HÀNG<small>mua súng · nâng cấp · trang bị bằng vàng tích luỹ</small></button>
-              <button id="btnAchievements" class="btn">🏆 THÀNH TỰU<small>mốc thử thách · thống kê dài hạn · tiến độ mở khóa</small></button>
-              <button id="btnMaps" class="btn">🗺️ BẢN ĐỒ CỦA TÔI<small>tải map mẫu · nhập map tự thiết kế</small></button>
-              <button id="btnSettings" class="btn">⚙️ CÀI ĐẶT<small>đường ngắm · màu áo · mũ · phím</small></button>
-              <button id="btnTips" class="btn">💡 MẸO CHƠI<small>điều khiển · đạn · mẹo bazoka</small></button>
+              <div class="tools-grid">
+                <button id="btnMarket" class="btn" title="Mua súng · nâng cấp · trang bị bằng vàng tích luỹ">🏪 CỬA HÀNG</button>
+                <button id="btnAchievements" class="btn" title="Mốc thử thách · thống kê dài hạn · tiến độ mở khoá">🏆 THÀNH TỰU</button>
+                <button id="btnMaps" class="btn" title="Tải map mẫu · nhập map tự thiết kế">🗺️ BẢN ĐỒ</button>
+                <button id="btnSettings" class="btn" title="Đường ngắm · màu áo · mũ · phím">⚙️ CÀI ĐẶT</button>
+                <button id="btnTips" class="btn span2" title="Điều khiển · đạn · mẹo bazoka">💡 MẸO CHƠI</button>
+              </div>
             </div>
           </div>
         </div>
+
         <p class="credit" id="creditKeys">Esc: tạm dừng · T: đường ngắm mờ · M: tắt tiếng — làm với ❤️ để giải trí sau giờ làm</p>
       </div>
     </div>

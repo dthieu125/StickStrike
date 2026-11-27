@@ -214,14 +214,40 @@ canvas#game {
 .title span { color: #22d3ee; }
 .tagline { margin: 4px 0 22px; color: rgba(160, 180, 220, 0.75); font-size: 14px; }
 
-.menu-cols { display: flex; gap: 28px; text-align: left; }
-.menu-left { flex: 1.2; display: flex; flex-direction: column; gap: 12px; }
-.menu-right { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-#preview { background: rgba(4, 8, 16, 0.7); border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); }
-/* khối TIỆN ÍCH ở cột phải — menu trái đỡ dài, không tràn màn hình */
-.menu-tools { width: 100%; max-width: 240px; display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
-.menu-tools .btn { width: 100%; text-align: left; }
-.menu-tools .group-title { text-align: center; }
+/* ═══ MENU CHÍNH — bố cục GỌN: lưới chế độ 2 cột, vừa 1 màn không phải cuộn ═══ */
+.menu-panel { max-width: 760px; width: 95%; padding: 16px 22px 12px; }
+.menu-head { text-align: center; }
+.menu-panel .title { font-size: 32px; letter-spacing: 5px; }
+.menu-panel .tagline { margin: 2px 0 12px; font-size: 12.5px; }
+
+.menu-cols { display: flex; gap: 18px; text-align: left; align-items: flex-start; }
+.menu-left { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.menu-right { flex: 0 0 190px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+/* hàng "CHẾ ĐỘ CHƠI" + ô chọn map cùng 1 dòng cho đỡ tốn chiều cao */
+.menu-map-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.menu-map-row .group-title { margin: 0; border: none; padding: 0; }
+.menu-map-row .map-pick { gap: 6px; font-size: 13px; }
+.menu-map-row .map-pick span { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* lưới nút CHẾ ĐỘ — mỗi ô: icon + tên + 1 dòng mô tả ngắn */
+.mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.mode-grid .btn.big {
+  font-size: 14.5px; padding: 8px 11px; gap: 1px; line-height: 1.25;
+  align-items: flex-start; text-align: left;
+}
+.mode-grid .btn.big small { font-size: 11px; line-height: 1.3; }
+.span2 { grid-column: 1 / -1; }
+
+/* xem trước nhân vật nhỏ lại cho gọn */
+#preview { width: 120px; height: 132px; background: rgba(4, 8, 16, 0.7); border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); }
+.controls-hint { font-size: 11.5px; line-height: 1.5; text-align: center; color: rgba(160, 190, 225, 0.8); }
+
+/* khối TIỆN ÍCH ở cột phải — lưới 2 cột, chỉ tên mục cho gọn */
+.menu-tools { width: 100%; display: flex; flex-direction: column; gap: 5px; margin-top: 2px; }
+.menu-tools .group-title { text-align: center; margin: 4px 0 2px; border: none; padding: 0; }
+.tools-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tools-grid .btn { font-size: 11.5px; padding: 8px 3px; text-align: center; line-height: 1.2; letter-spacing: 0; }
 
 .btn {
   font-family: inherit;
@@ -484,9 +510,13 @@ canvas#game {
 /* ── 🎮 menu gom NHÓM theo ý nghĩa ── */
 .group-title { font-size: 12.5px; letter-spacing: 1.5px; color: #7fa8d9; margin: 14px 0 6px 2px; border-bottom: 1px solid rgba(90, 120, 170, 0.25); padding-bottom: 4px; }
 .menu-left .group-title:first-child { margin-top: 0; }
-/* panel thiết lập ĐẤU ĐỘI (mở khi bấm nút chế độ) */
-.dm-setup { margin: 4px 0 6px; padding: 10px 10px 12px; border: 1px solid rgba(120, 150, 200, 0.35); border-radius: 10px; background: rgba(20, 30, 52, 0.55); }
-.dm-setup .map-pick { margin: 6px 0; }
+/* panel thiết lập ĐẤU ĐỘI (mở khi bấm nút chế độ) — gọn: 2 ô số liệu nằm ngang */
+.dm-setup { margin: 2px 0 0; padding: 8px 10px 10px; border: 1px solid rgba(120, 150, 200, 0.35); border-radius: 10px; background: rgba(20, 30, 52, 0.55); }
+.dm-setup .map-pick { margin: 0; font-size: 13px; }
+.dm-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+.dm-setup .btn.big { width: 100%; font-size: 15px; padding: 8px 12px; }
+.dm-setup .market-note { margin: 0 0 6px; font-size: 12px; }
+#brBoard .br-list { max-height: 22vh; overflow-y: auto; }
 
 /* ── ⏱️ BOSS RUSH: bảng xếp hạng thời gian local ── */
 .br-board-title { font-size: 12px; letter-spacing: 1px; color: #ffe066; text-align: center; margin: 4px 0 8px; }
@@ -653,5 +683,29 @@ canvas#game {
 .ach-new b { color: #7ef27a; letter-spacing: 1px; }
 
 /* màn hình dài (menu thêm nút / bảng thống kê cuối trận) — cuộn được, không tràn */
-#menu > .panel { max-height: 94vh; overflow-y: auto; }
+#menu > .panel { max-height: calc(100% - 16px); overflow-y: auto; }
 #gameover > .panel, #matchend > .panel { max-height: 92vh; overflow-y: auto; width: 94%; max-width: 560px; }
+
+/* ── Màn hình THẤP / HẸP: menu tự thu gọn thêm để luôn thấy đủ nút ── */
+@media (max-height: 640px) {
+  .menu-panel { padding: 12px 18px 10px; }
+  .menu-panel .title { font-size: 26px; letter-spacing: 3px; }
+  .menu-panel .tagline { margin-bottom: 8px; font-size: 11.5px; }
+  .menu-right { flex-basis: 182px; }
+  #preview { width: 96px; height: 106px; }
+  .tools-grid .btn { font-size: 11px; padding: 7px 2px; }
+  .mode-grid .btn.big { font-size: 13.5px; padding: 6px 9px; }
+  .mode-grid .btn.big small { font-size: 10.5px; }
+  .credit { margin-top: 8px; font-size: 11px; }
+}
+@media (max-height: 520px) {
+  #preview, .controls-hint { display: none; }
+  .menu-right { flex-basis: 200px; }
+}
+@media (max-width: 720px) {
+  .menu-cols { flex-direction: column; gap: 10px; }
+  .menu-right { flex-basis: auto; width: 100%; flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  #preview, .controls-hint { display: none; }
+  .menu-tools { flex: 1 1 100%; }
+  .menu-map-row .map-pick span { max-width: 160px; }
+}

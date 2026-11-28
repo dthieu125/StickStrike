@@ -309,6 +309,10 @@
           Kích thước: 20-160 cột × 12-40 hàng (ô 32px).
         </div>
         <div class="btn-row">
+          <button id="btnMapEditor" class="btn primary">🛠️ THIẾT KẾ MAP MỚI</button>
+          <button id="btnMapEditCurrent" class="btn">✏️ SỬA MAP ĐANG CHỌN</button>
+        </div>
+        <div class="btn-row">
           <button id="btnMapTemplate" class="btn">⬇️ TẢI MAP MẪU (trống)</button>
           <button id="btnMapExport" class="btn">📤 XUẤT MAP ĐANG CHỌN</button>
         </div>
@@ -323,6 +327,74 @@
         </div>
       </div>
     </div>
+    <!-- ═══ 🛠️ TRÌNH THIẾT KẾ MAP — tô tile, đặt spawn/hazard, chơi thử ═══ -->
+    <div id="mapeditor" class="screen hidden">
+      <div class="panel editor-panel">
+        <div class="editor-head">
+          <h2>🛠️ TRÌNH THIẾT KẾ MAP</h2>
+          <input id="edName" class="ed-name" maxlength="40" placeholder="Tên map..." autocomplete="off" />
+          <div class="map-pick ed-size">
+            <button id="edColsMinus" class="btn small" title="Bớt cột">−</button>
+            <span id="edColsLabel">60 cột</span>
+            <button id="edColsPlus" class="btn small" title="Thêm cột">+</button>
+          </div>
+          <div class="map-pick ed-size">
+            <button id="edRowsMinus" class="btn small" title="Bớt hàng">−</button>
+            <span id="edRowsLabel">24 hàng</span>
+            <button id="edRowsPlus" class="btn small" title="Thêm hàng">+</button>
+          </div>
+          <button id="edFit" class="btn small" title="Thu vừa khung">⤢ Vừa khung</button>
+          <button id="edZoomOut" class="btn small" title="Thu nhỏ">−</button>
+          <button id="edZoomIn" class="btn small" title="Phóng to">+</button>
+        </div>
+
+        <div id="edTools" class="editor-tools">
+          <button class="btn small ed-tool active" data-tool="solid" title="Phím 1">🧱 Tường</button>
+          <button class="btn small ed-tool" data-tool="grate" title="Phím 2">🪜 Bậc 1 chiều</button>
+          <button class="btn small ed-tool" data-tool="erase" title="Phím 3">🧽 Tẩy ô</button>
+          <button class="btn small ed-tool" data-tool="spawnA" title="Phím 4">🔵 Spawn A</button>
+          <button class="btn small ed-tool" data-tool="spawnB" title="Phím 5">🔴 Spawn B</button>
+          <button class="btn small ed-tool" data-tool="pspawn" title="Phím 6">🟡 Spawn bạn</button>
+          <button class="btn small ed-tool" data-tool="gas" title="Phím 7">☠️ Ống ga</button>
+          <button class="btn small ed-tool" data-tool="zap" title="Phím 8">⚡ Cột điện</button>
+          <button class="btn small ed-tool" data-tool="tree" title="Phím 9">🌲 Cây</button>
+          <button class="btn small ed-tool" data-tool="pan" title="Phím 0">🖐 Kéo map</button>
+        </div>
+
+        <div class="editor-stage">
+          <canvas id="edCanvas"></canvas>
+        </div>
+
+        <div class="editor-foot">
+          <span id="edStatus" class="ed-status"></span>
+          <span id="edHint" class="ed-hint">Chuột trái vẽ · chuột phải xoá · Space/chuột giữa kéo map · lăn chuột zoom · 1-9 đổi công cụ · Ctrl+Z hoàn tác</span>
+        </div>
+
+        <div class="btn-row editor-actions">
+          <button id="edNew" class="btn small">🆕 Map mới</button>
+          <button id="edUndo" class="btn small">↶ Hoàn tác</button>
+          <button id="edRedo" class="btn small">↷ Làm lại</button>
+          <button id="edClear" class="btn small danger">🧹 Xoá hết</button>
+          <button id="edImport" class="btn small">📥 Nhập</button>
+          <input id="edFile" type="file" accept=".json,application/json" style="display:none" />
+          <button id="edExport" class="btn small">📤 Xuất</button>
+          <button id="edShare" class="btn small">🔗 Chia sẻ</button>
+          <button id="edSave" class="btn small">💾 Lưu</button>
+          <button id="edPlayDM" class="btn small primary">▶ Đấu Đội</button>
+          <button id="edPlayWave" class="btn small primary">🌊 Sinh Tồn</button>
+          <button id="edBack" class="btn small">‹ Về menu</button>
+        </div>
+
+        <!-- 🔗 MÃ CHIA SẺ — chuỗi ngắn copy/paste gửi cho bạn bè, dán vào ô rồi bấm NHẬP MÃ -->
+        <div id="edShareBox" class="ed-share hidden">
+          <input id="edShareCode" class="ed-share-in" placeholder="Dán mã chia sẻ vào đây rồi bấm 📥 NHẬP MÃ..." />
+          <button id="edShareCopy" class="btn small primary">📋 Copy</button>
+          <button id="edShareLoad" class="btn small">📥 Nhập mã</button>
+          <button id="edShareClose" class="btn small">✖ Đóng</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ═══ 🏆 THÀNH TỰU & THỐNG KÊ ═══ -->
     <div id="achievements" class="screen hidden">
       <div class="panel market-panel">
@@ -505,6 +577,7 @@
   <script src="js/world/props.js" defer></script>
   <script src="js/world/hazards.js" defer></script>
 <script src="js/world/mapedit.js" defer></script>
+  <script src="js/ui/mapeditor.js" defer></script>
   <script src="js/entities/player.js" defer></script>
   <script src="js/ui/shop.js" defer></script>
   <script src="js/ui/market.js" defer></script>

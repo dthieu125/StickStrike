@@ -53,7 +53,7 @@
 | C4 | Tiến hóa súng cấp 10 + perk đầu run | Chiều sâu | 2–3 buổi | ⬜ |
 | C5 | Cosmetics + nhiệm vụ ngày | Meta | 2–3 buổi | ⬜ |
 | C6 | Ghost race / replay | Ý tưởng mới | 2–4 buổi | ⬜ |
-| C7 | Map editor trong game | Công cụ | 3–5 buổi | ⬜ |
+| C7 | Map editor trong game | Công cụ | 3–5 buổi | ✅ |
 
 **Thứ tự làm đề xuất:** `8 → 9 → A1 → A2 → A3 → A4 → A5 → B1 → B2 → B5 → C4 → C5 → C1 → C3 → C2 → C7 → C6`.
 
@@ -786,6 +786,28 @@ ELITE_AFFIX: {
 #### C7. Map editor trong game
 - Tô tile bằng chuột, đặt spawn/hazard, Test ngay, xuất mã chia sẻ.
 - **File:** `mapedit.js`, `menu.js`, `level.js`.
+
+> ✅ **Trạng thái:** đã implement — `js/ui/mapedit.js` (tách riêng khỏi `js/world/mapedit.js`).
+>
+> **Đã có:**
+> - Màn `#mapeditor` (index.html) + `js/ui/mapedit.js` (`window.MapEditor`): canvas riêng, zoom (lăn chuột / `+` `−` / ⤢ vừa khung), kéo map (Space / chuột giữa / công cụ 🖐).
+> - Công cụ: 🧱 tường `#` · 🪜 bậc 1 chiều `-` · 🧽 tẩy · 🔵 spawn A · 🔴 spawn B · 🟡 spawn người chơi · ☠️ ống ga · ⚡ cột điện (2 cú click nối tia) · 🌲 cây. Phím 1–9 / 0 đổi nhanh, chuột phải = xoá.
+> - Hoàn tác / làm lại (Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y, tối đa 60 mốc), 🧹 xoá hết, 🆕 map mới, đổi kích thước 20–160 cột × 12–40 hàng.
+> - 💾 Lưu vào `ss_maps` (qua `MapEdit.upsert` → ghi đè đúng id, không nhân bản), map tự vào ô chọn map ở menu.
+> - ▶ Đấu Đội / 🌊 Sinh Tồn = lưu rồi vào trận ngay trên map vừa vẽ.
+> - 📥 Nhập `.json` / 📤 Xuất `.json` / 🔗 **mã chia sẻ** (`SS1:` + base64 UTF-8, `MapEdit.shareCode` / `importShare`).
+> - Bản nháp tự lưu (`ss_mapDraft`) — mở lại editor là thấy việc đang làm dở.
+> - 🩺 `MapEdit.warn(def)`: cảnh báo map không có sàn, spawn nằm trong tường, hazard bị tường che (hiện ở dòng trạng thái + toast khi lưu).
+> - Màn 🗺️ BẢN ĐỒ CỦA TÔI có thêm **🛠️ THIẾT KẾ MAP MỚI**, **✏️ SỬA MAP ĐANG CHỌN** và nút **✏️ SỬA** trên từng map đã lưu.
+>
+> **Sửa kèm:**
+> - `Menu.hideAll()` / `Menu.show()` đóng editor khi rời màn (trước đây lớp editor còn đè lên trận vừa vào).
+> - `js/engine/input.js`: đang gõ trong `input`/`textarea` thì game không cướp phím và không chặn dấu cách (trước đây đặt tên map có dấu cách là bị chặn/kích hoạt nhảy).
+> - `js/world/mapedit.js`: `_norm` ưu tiên `playerSpawn` dạng px của editor; thêm `upsert`, `warn`, `shareCode`, `importShare`.
+> - CSS `.editor-*` + `.btn.primary` (trước đây thiếu hoàn toàn → màn editor vỡ layout).
+>
+> **Đã kiểm chứng:** Node (chuẩn hoá map, round-trip mã chia sẻ, cảnh báo map, upsert) + Chrome headless qua CDP (bấm nút thật, kéo chuột tô ô, hoàn tác, lưu, mã chia sẻ, vào trận thử, ESC, viewport 1024×600 và 420×820) — không lỗi console.
+
 
 ---
 

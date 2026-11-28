@@ -38,6 +38,23 @@ window.MapEdit = {
     try { localStorage.setItem(this.KEY, JSON.stringify(this.list)); } catch (e) { /* bỏ qua */ }
   },
 
+  /* ── thêm mới hoặc GHI ĐÈ map đã có (editor dùng) ──
+   * Đăng ký vào Maps + ô chọn map ở menu, chọn luôn map vừa lưu. */
+  upsert(def) {
+    if (!def || !def.id) return null;
+    const i = this.list.findIndex((m) => m.id === def.id);
+    if (i >= 0) this.list[i] = def;
+    else this.list.push(def);
+    Maps[def.id] = def;
+    this.save();
+    if (window.Menu && Array.isArray(Menu.maps)) {
+      if (!Menu.maps.includes(def.id)) Menu.maps.push(def.id);
+      Menu.mapIndex = Menu.maps.indexOf(def.id);
+      if (typeof Menu._updateMapName === 'function') Menu._updateMapName();
+    }
+    return def;
+  },
+
   /* ── map MẪU TRỐNG: sàn liền + vài khối/chướng ngại + spawn 2 đội ── */
   template() {
     const cols = 60, rows = 24;
@@ -121,17 +138,22 @@ window.MapEdit = {
     }
     // chuẩn hoá: khoảng trắng → trống; chỉ cho phép # - . (P = điểm spawn người chơi)
     const clean = src.map((r) => r.replace(/ /g, '.'));
+    const T0 = Config.TILE;
     let pSpawn = null;
+    // editor lưu điểm spawn người chơi dạng toạ độ px — ưu tiên hơn ký tự 'P'
+    if (raw.playerSpawn && typeof raw.playerSpawn === 'object') {
+      const px = Math.round(+raw.playerSpawn.x), py = Math.round(+raw.playerSpawn.y);
+      if (Number.isFinite(px) && Number.isFinite(py) && px >= 0 && px <= maxLen * T0 && py >= 0 && py <= clean.length * T0) {
+        pSpawn = { x: px, y: py };
+      }
+    }
     for (let i = 0; i < clean.length; i++) {
       if (!/^[.#\-P]*$/.test(clean[i])) {
         return { ok: false, error: 'Hàng ' + (i + 1) + ' có ký tự lạ — chỉ dùng # (tường), - (bậc), . (trống), P (spawn).' };
       }
       if (!pSpawn) {
         const pc = clean[i].indexOf('P');
-        if (pc !== -1) {
-          const T0 = Config.TILE;
-          pSpawn = { x: pc * T0, y: i * T0 };
-        }
+        if (pc !== -1) pSpawn = { x: pc * T0, y: i * T0 };
       }
     }
     const grid = clean.map((r) => r.replace(/P/g, '.') + '.'.repeat(maxLen - r.length));
@@ -216,6 +238,147 @@ window.MapEdit = {
       if (typeof Menu._updateMapName === 'function') Menu._updateMapName();
     }
     return { ok: true, def: r.def };
+  },
+
+  /* ═════════ 🔗 MÃ CHIA SẺ ═════════
+   * Map đã chuẩn hoá → chuỗi base64 ngắn (JSON UTF-8) có tiền tố 'SS1:'.
+   * Gửi qua chat/post cho bạn bè; dán vào editor → 📥 NHẬP MÃ là có map.
+   * Không có mạng, không cần server, không đụng localStorage của người nhận. */
+  SHARE_PREFIX: 'SS1:',
+
+  /* Chuỗi thuần ASCII (base64) từ text UTF-8 — tên map tiếng Việt vẫn đúng */
+  _toB64(str) {
+    try {
+      if (window.TextEncoder) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += 8192) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+        }
+        return btoa(bin);
+      }
+      return btoa(unescape(encodeURIComponent(str))); // trình duyệt cũ
+    } catch (e) { return ''; }
+  },
+
+  _fromB64(b64) {
+    try {
+      if (window.TextDecoder) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      }
+      return decodeURIComponent(escape(atob(b64)));
+    } catch (e) { return null; }
+  },
+
+  /* mapDef → mã chia sẻ (rỗng nếu map không xuất được) */
+  shareCode(def) {
+    if (!def) return '';
+    let rows = def.rows;
+    if (!rows && typeof def.build === 'function') { try { rows = def.build(); } catch (e) { rows = null; } }
+    if (!Array.isArray(rows) || !rows.length) return '';
+    const sp = def.spawns || {};
+    const obj = {
+      v: 1,
+      n: String(def.name || '🗺️ Map của tôi').slice(0, 40),
+      r: rows.map((r) => String(r)),
+      A: (sp.A || []).map((s) => [Math.round(s[0]), Math.round(s[1])]),
+      B: (sp.B || []).map((s) => [Math.round(s[0]), Math.round(s[1])]),
+      h: (def.hazards || []).map((x) => Object.assign({}, x)),
+      t: (def.trees || []).map((x) => Object.assign({}, x)),
+    };
+    if (def.playerSpawn) obj.p = { x: Math.round(def.playerSpawn.x), y: Math.round(def.playerSpawn.y) };
+    const b64 = this._toB64(JSON.stringify(obj));
+    return b64 ? this.SHARE_PREFIX + b64 : '';
+  },
+
+  /* mã chia sẻ → mapDef đã chuẩn hoá (KHÔNG tự lưu — editor quyết định) */
+  importShare(code) {
+    if (typeof code !== 'string' || !code.trim()) {
+      return { ok: false, error: 'Chưa có mã chia sẻ nào.' };
+    }
+    let s = code.replace(/\s+/g, '');
+    if (s.slice(0, this.SHARE_PREFIX.length).toUpperCase() === this.SHARE_PREFIX) {
+      s = s.slice(this.SHARE_PREFIX.length);
+    }
+    if (s.length > this.MAX_BYTES) {
+      return { ok: false, error: 'Mã chia sẻ quá dài (tối đa ' + Math.round(this.MAX_BYTES / 1024) + 'KB).' };
+    }
+    const json = this._fromB64(s);
+    if (json == null) return { ok: false, error: 'Mã chia sẻ hỏng (copy thiếu ký tự?).' };
+    let o;
+    try { o = JSON.parse(json); } catch (e) { return { ok: false, error: 'Mã chia sẻ không phải map hợp lệ.' }; }
+    const raw = {
+      name: o.n, rows: o.r || o.rows,
+      spawns: { A: o.A || (o.spawns && o.spawns.A), B: o.B || (o.spawns && o.spawns.B) },
+      hazards: o.h || o.hazards, trees: o.t || o.trees,
+      playerSpawn: o.p || o.playerSpawn,
+    };
+    return this._norm(raw);
+  },
+
+  /* ── 🩺 CẢNH BÁO MAP (không chặn lưu, chỉ nhắc chỗ dễ hỏng) ──
+   * Trả về mảng câu tiếng Việt — editor hiện ở dòng trạng thái + toast. */
+  warn(def) {
+    const out = [];
+    if (!def) return out;
+    const rows = def.rows || [];
+    if (!rows.length) return ['Map chưa có ô tường nào.'];
+    const W = rows[0].length, H = rows.length;
+    const T = Config.TILE;
+    const PH = (Config.PLAYER && Config.PLAYER.H) || 52;
+    const PW = (Config.PLAYER && Config.PLAYER.W) || 20;
+    const solidAt = (c, r) => (r < 0 ? true : (r >= H || c < 0 || c >= W ? false : rows[r].charAt(c) === '#'));
+    // dò MỌI hàng (kiểm tra map có sàn nào không)
+    const floorAny = (c) => { for (let r = H - 1; r >= 0; r--) if (solidAt(c, r)) return r; return -1; };
+    // khớp Hazards._floorTop: bỏ hàng đáy (rơi xuống dưới = chết, không coi là sàn)
+    const floorTop = (c) => { for (let r = H - 2; r >= 0; r--) if (solidAt(c, r)) return r; return -1; };
+    // điểm spawn 2 ĐỘI lưu theo MẶT ĐẤT (main.js tạo người que bằng sp[1] - 52)
+    const teamSpawnInWall = (x, y) => {
+      const c = Math.floor(x / T);
+      return solidAt(c, Math.floor((y - 8) / T)) || solidAt(c, Math.floor((y - 30) / T));
+    };
+    // playerSpawn (Sinh Tồn) lưu theo ĐỈNH ĐẦU người que → soi cả thân
+    const bodyInWall = (x, y) => {
+      const c = Math.floor((x + PW / 2) / T);
+      for (let yy = y + 6; yy <= y + PH - 6; yy += T / 2) {
+        if (solidAt(c, Math.floor(yy / T))) return true;
+      }
+      return false;
+    };
+
+    // 1. không có sàn nào → rơi khỏi map ngay
+    let floors = 0;
+    for (let c = 0; c < W; c++) if (floorAny(c) >= 0) floors++;
+    if (!floors) out.push('Map không có ô tường nào — người chơi sẽ rơi khỏi map.');
+
+    // 2. spawn đội A/B nằm trong tường
+    const sp = def.spawns || {};
+    for (const key of ['A', 'B']) {
+      const bad = (sp[key] || []).find((s) => teamSpawnInWall(s[0], s[1]));
+      if (bad) out.push('Spawn đội ' + key + ' đang nằm trong tường — kê lại chỗ trống.');
+    }
+    // 3. điểm spawn người chơi (Sinh Tồn) nằm trong tường
+    if (def.playerSpawn && bodyInWall(def.playerSpawn.x, def.playerSpawn.y)) {
+      out.push('Spawn người chơi đang nằm trong tường — kê lại chỗ trống.');
+    }
+    // 4. hazard thiếu 2 ô trống phía trên → Hazards.spawnForMap bỏ qua (không hiện trong game)
+    for (const h of (def.hazards || [])) {
+      const cols = h.kind === 'zap' ? [h.c, h.c2] : [h.c];
+      let bad = false;
+      for (const c of cols) {
+        const fr = floorTop(c);
+        if (fr < 0) continue;
+        if (solidAt(c, fr - 1) || solidAt(c, fr - 2)) bad = true;
+      }
+      if (bad) {
+        out.push('Hazard ở cột ' + h.c + ' bị tường che — cần trống 2 ô ngay trên mặt đất.');
+        break;
+      }
+    }
+    return out;
   },
 
   /* ── xoá map tự tạo ── */

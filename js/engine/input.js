@@ -55,6 +55,9 @@
   }
 
   window.addEventListener('keydown', (e) => {
+    // đang gõ trong ô nhập (tên map, IP phòng...) → không cướp phím, không chặn dấu cách
+    const tg = (e.target && e.target.tagName) || '';
+    if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (e.target && e.target.isContentEditable)) return;
     if (e.code === 'Space' || e.code.indexOf('Arrow') === 0) e.preventDefault();
     if (e.repeat) return;
     const action = actionOf(e.code);

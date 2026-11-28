@@ -14,7 +14,7 @@ window.Menu = {
     this.game = game;
     const $ = (id) => document.getElementById(id);
     this.el = {
-      menu: $('menu'), pause: $('pause'), gameover: $('gameover'), matchend: $('matchend'), tips: $('tips'), market: $('market'), keys: $('keys'), net: $('net'), settings: $('settings'), mymaps: $('mymaps'), setModal: $('setModal'), achievements: $('achievements'),
+      menu: $('menu'), pause: $('pause'), gameover: $('gameover'), matchend: $('matchend'), tips: $('tips'), market: $('market'), keys: $('keys'), net: $('net'), settings: $('settings'), mymaps: $('mymaps'), mapeditor: $('mapeditor'), setModal: $('setModal'), achievements: $('achievements'),
       mapName: $('mapName'), records: $('records'), hatBtn: $('hatBtn'),
       goTitle: $('goTitle'), goStats: $('goStats'),
       meTitle: $('meTitle'), meStats: $('meStats'),
@@ -97,6 +97,15 @@ window.Menu = {
     // 🗺️ BẢN ĐỒ CỦA TÔI — tải map mẫu / nhập map tự thiết kế
     $('btnMaps').onclick = () => { AudioFX.click(); this.show('mymaps'); this._myMapRender(); };
     $('btnMapsBack').onclick = () => { AudioFX.click(); this.show('menu'); };
+    // 🛠️ mở trình thiết kế map ngay trong game
+    $('btnMapEditor').onclick = () => {
+      AudioFX.click();
+      if (window.MapEditor) MapEditor.open(null, true);
+    };
+    $('btnMapEditCurrent').onclick = () => {
+      AudioFX.click();
+      if (window.MapEditor) MapEditor.open(this.maps[this.mapIndex]);
+    };
     $('mapPrev').onclick = () => { this.mapIndex = (this.mapIndex + this.maps.length - 1) % this.maps.length; this._updateMapName(); AudioFX.click(); };
     $('mapNext').onclick = () => { this.mapIndex = (this.mapIndex + 1) % this.maps.length; this._updateMapName(); AudioFX.click(); };
 
@@ -438,12 +447,20 @@ window.Menu = {
         '<span class="mymap-name">' + esc(m.name) +
         '<small>' + cols + '×' + rows + ' ô · ' + (cols * 32) + '×' + (rows * 32) + 'px</small></span>' +
         '<button class="btn small primary" data-myplay="' + esc(m.id) + '">▶ CHƠI</button>' +
+        '<button class="btn small" data-myedit="' + esc(m.id) + '">✏️ SỬA</button>' +
         '<button class="btn small" data-myexport="' + esc(m.id) + '">📤 XUẤT</button>' +
         '<button class="btn small" data-mydelete="' + esc(m.id) + '">🗑 XOÁ</button>' +
         '</div>';
     }).join('');
     box.querySelectorAll('button[data-myplay]').forEach((b) => {
       b.onclick = () => { AudioFX.click(); this._playMyMap(b.getAttribute('data-myplay')); };
+    });
+    // 🛠️ mở map đã lưu trong TRÌNH THIẾT KẾ để sửa tiếp
+    box.querySelectorAll('button[data-myedit]').forEach((b) => {
+      b.onclick = () => {
+        AudioFX.click();
+        if (window.MapEditor) MapEditor.open(b.getAttribute('data-myedit'));
+      };
     });
     box.querySelectorAll('button[data-myexport]').forEach((b) => {
       b.onclick = () => {
@@ -560,15 +577,19 @@ window.Menu = {
 
   show(panel) {
     Market.hide(); KeySettings.hide(); // rời chợ / bảng phím nếu đang mở
+    // rời màn 🛠️ THIẾT KẾ MAP (sang màn khác) → đóng editor cho khỏi vẽ ngầm
+    if (panel !== 'mapeditor' && window.MapEditor && MapEditor.isOpen) MapEditor.close();
     // đóng hộp thoại Cài Đặt nếu đang mở (đổi màn hình = bỏ chỉnh dở)
     if (this.el.setModal) this.el.setModal.classList.add('hidden');
-    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'achievements'].forEach((id) => {
+    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements'].forEach((id) => {
       this.el[id].classList.toggle('hidden', id !== panel);
     });
   },
   hideAll() {
     if (this.el.setModal) this.el.setModal.classList.add('hidden');
-    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'achievements'].forEach((id) => this.el[id].classList.add('hidden'));
+    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements'].forEach((id) => this.el[id].classList.add('hidden'));
+    // 🛠️ rời màn editor (vào trận / về menu) → dừng vòng vẽ + lưu bản nháp
+    if (window.MapEditor && MapEditor.isOpen) MapEditor.close();
   },
 
   /* 🌐 màn hình LAN: cập nhật dòng trạng thái + hiện nút BẮT ĐẦU khi đủ 2 người */

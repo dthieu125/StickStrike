@@ -184,6 +184,7 @@ window.Bullets = {
     Trees.explodeAt(x, y, w.explodeRadius); // vụ nổ quét qua → cây trong bán kính bay màu cả cây
     if (window.Props) Props.explodeAt(x, y, w.explodeRadius); // 🛢️ vật thể trong bán kính vỡ luôn (dãn nổ dây chuyền)
     Camera.addShake(w.shakeOnBoom || 6);
+    if (window.PWA) PWA.hapticBoom(x, y); // 📳 nổ gần người chơi → rung máy
     AudioFX.explode();
     // 🌐 co-op: báo máy guest nổ lại (hiệu ứng + rung + tiếng) — máy host tự thấy rồi
     if (window.Net && Net.mode === 'host') Net.fx({ k: 'boom', x, y, r: w.explodeRadius, shake: w.shakeOnBoom || 6 });

@@ -128,6 +128,7 @@ window.Player = {
         this.hp -= dmg;
         this.hurtFlash = 0.5;
         Camera.addShake(2.5);
+        if (window.PWA) PWA.haptic(30); // 📳 rung máy khi trúng đòn (PC thì không có tác dụng)
         AudioFX.hurt();
         // bật lùi ra xa nguồn sát thương
         const dir = this.x + this.w / 2 >= srcX ? 1 : -1;

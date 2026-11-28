@@ -2,12 +2,29 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8" />
+  <!-- 📱 mobile: khoá zoom, tràn tới sát tai thỏ (viewport-fit=cover) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#04060b" />
+  <meta name="description" content="StickStrike — game bắn súng người que: Sinh tồn, Đấu đội, Boss Rush, co-op LAN, tự thiết kế map." />
+  <!-- 📲 cài như app (PWA): Chrome/Edge đọc manifest, Safari đọc các thẻ apple-* -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="StickStrike" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <title>StickStrike — Game Bắn Súng Người Que</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <div class="game-wrap">
     <canvas id="game" width="1280" height="720"></canvas>
+
+    <!-- ⛶ toàn màn hình — hiện mọi màn (menu lẫn trong trận) -->
+    <button id="btnFullscreen" class="fs-btn" title="Toàn màn hình" aria-label="Toàn màn hình">⛶</button>
+    <!-- 📱 gợi ý xoay ngang — chỉ hiện trên máy cảm ứng đang dựng đứng, tự ẩn sau vài giây -->
+    <div id="rotateHint" class="rotate-hint">📱 Xoay ngang điện thoại để chơi cho rộng</div>
 
     <!-- Hàng súng — thanh riêng DƯỚI canvas, không đè lên map -->
     <div id="wbar" style="display:none"></div>
@@ -586,6 +603,7 @@
   <script src="js/ui/nodes.js" defer></script>
   <script src="js/net/net.js" defer></script>
   <script src="js/ui/mobile.js" defer></script>
+  <script src="js/ui/pwa.js" defer></script>
   <script src="js/ui/menu.js" defer></script>
   <script src="js/main.js" defer></script>
 </body>

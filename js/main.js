@@ -1198,6 +1198,7 @@
   KeySettings.init();         // nạp phím đã đổi (⌨️ PHÍM CHỨC NĂNG)
   Nodes.init();               // 🗺️ bảng chọn đường roguelite (ẩn mặc định)
   if (window.Mobile) Mobile.init(); // 📱 chọn thiết bị (máy cảm ứng → tự bật mobile)
+  if (window.PWA) PWA.init();       // 📲 nút toàn màn hình + rung máy + service worker
   if (window.Net) Net.onMsg = _netMsg; // 🌐 mạng LAN: bộ phân tin nhắn 2 máy
   viewW = _viewWanted();                    // 🪟 khung nhìn theo tỉ lệ cửa sổ hiện tại
   _applyCanvasSize();

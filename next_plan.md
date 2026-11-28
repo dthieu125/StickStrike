@@ -39,7 +39,7 @@
 |---|----------|------|----------|------------|
 | 8 | Nâng cấp bot (dash, lựu đạn, alt-fire, chống kẹt, callout) | AI | 1–2 buổi | ✅ |
 | 9 | Boss archetype + elite affix | Nội dung | 2–3 buổi | ✅ |
-| A1 | Viewport + PWA + fullscreen | Quick win | 0.5 buổi | ⬜ |
+| A1 | Viewport + PWA + fullscreen | Quick win | 0.5 buổi | ✅ |
 | A2 | Settings mở rộng + module Save dùng chung | Quick win | 1 buổi | ⬜ |
 | A3 | Hitmarker, chỉ báo hướng bị bắn, kill feed, cảnh báo hết đạn | Quick win | 1 buổi | ⬜ |
 | A4 | `server.js` phục vụ static + `package.json` + deploy | Hạ tầng | 0.5–1 buổi | ⬜ |
@@ -699,6 +699,19 @@ ELITE_AFFIX: {
 - `css/style.css`: `100vh` → `100dvh`, safe-area insets, gợi ý xoay ngang.
 - Nút ⛶ fullscreen + rung máy (`navigator.vibrate`) khi trúng đòn/nổ.
 - **Xong khi:** cài được như app, chơi offline, mobile không bị zoom/lệch.
+
+> ✅ **Trạng thái:** đã implement.
+>
+> **Đã có:**
+> - `index.html`: viewport khoá zoom + `viewport-fit=cover`, `theme-color`, `apple-mobile-web-app-*`, link `manifest.webmanifest`, icon 192px.
+> - `manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, 3 icon (192 / 512 / maskable 512) trong `icons/`.
+> - `sw.js`: network-first + cache dự phòng → sửa code vẫn thấy bản mới, mất mạng vẫn mở được. Chỉ đăng ký khi chạy `http(s)`; mở `file://` thì bỏ qua.
+> - `js/ui/pwa.js` (`window.PWA`): nút ⛶ toàn màn hình (fixed góc trên-phải, hiện cả menu lẫn trong trận, icon đổi ⛶/⤡), `PWA.haptic()` + `PWA.hapticBoom()` (rung máy, bỏ qua máy không hỗ trợ), gợi ý xoay ngang 6 giây trên máy cảm ứng.
+> - Rung máy nối vào: `player.js` `takeDamage` (trúng đòn) và `bullet.js` `explode` (nổ, cường độ theo khoảng cách, xa hơn 620px thì không rung).
+> - `css/style.css`: `100dvh` (fallback `100%`), `padding: env(safe-area-inset-*)` cho tai thỏ/thanh home, style `.fs-btn` + `.rotate-hint` (ẩn khi đã xoay ngang).
+> - Tắt rung thủ công: `localStorage.ss_haptic = '0'` (Cài đặt sẽ nối công tắc ở A2).
+>
+> **Đã kiểm chứng:** Chrome headless qua CDP (desktop 1280×720 + mobile dựng đứng 420×820 + mobile xoay ngang) — manifest/icon 200, service worker đăng ký 1, gợi ý xoay hiện/ẩn đúng, vào trận SINH TỒN 3 giây — không lỗi console.
 
 #### A2. Settings mở rộng + module Save
 - Tạo `js/engine/save.js`:

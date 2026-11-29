@@ -112,6 +112,7 @@ function loadGame(files) {
   sandbox.context = vm.createContext(sandbox);
 
   const list = files || [
+    'js/engine/rng.js',
     'js/config.js',
     'js/engine/save.js',
     'js/weapons/weapons.js',

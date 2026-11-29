@@ -198,7 +198,8 @@ window.Level = {
     ctx.fillStyle = '#05070d';
     ctx.fillRect(0, 0, viewW, viewH);
 
-    const rng = mulberry32(1337);
+    // 🎲 dùng Rng.mulberry32 dùng chung (trước đây khai báo riêng ở cuối file)
+    const rng = Rng.mulberry32(1337);
     for (let i = 0; i < Config.STAR_COUNT; i++) {
       const sx = rng() * 2200, sy = rng() * 1300;
       const size = rng() < 0.85 ? 1 : 2;
@@ -316,12 +317,4 @@ window.Level = {
   },
 };
 
-// rng gieo hạt — dãy số "ngẫu nhiên" nhưng giống nhau mỗi lần chạy
-function mulberry32(seed) {
-  return function () {
-    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+// (mulberry32 đã chuyển sang js/engine/rng.js — dùng Rng.mulberry32)

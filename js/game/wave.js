@@ -11,6 +11,7 @@ window.Wave = {
   queue: [],           // danh sách quái chờ trồi lên [{type, delay}]
   spawnPoints: null,   // ☠️ điểm trồi quái THEO MAP (mặc định = Config.WAVE.SPAWNS)
   score: 0, kills: 0,
+  seed: 1,             // 🎲 seed của trận (tái lập được — thử thách hằng ngày)
 
   /* ── MODIFIER chọn 1/3 giữa wave (kế hoạch chuyên gia) ──
    * Hết 1 wave: hiện 3 lựa chọn random → bấm 1/2/3 (hoặc tự chọn sau 2s).
@@ -62,13 +63,15 @@ window.Wave = {
   rainT: 0,           // đồng hồ giọt axit rơi
 
   _rollEvent() {
-    if (Math.random() >= Config.EVENT.CHANCE) { this.pendingEvent = null; return; }
-    const ev = this.EVENTS[Math.floor(Math.random() * this.EVENTS.length)];
+    if (Rng.next() >= Config.EVENT.CHANCE) { this.pendingEvent = null; return; }
+    const ev = Rng.pick(this.EVENTS);
     this.pendingEvent = ev;
     window.showToast && showToast('🎲 EVENT wave tới: ' + ev.name + ' — ' + ev.desc);
   },
 
-  start() {
+  start(seed) {
+    /* 🎲 SEED: có seed → trận tái lập được (thử thách hằng ngày); không có → seed mới */
+    this.seed = (typeof seed === 'number' && seed) ? Rng.setSeed(seed) : Rng.randomSeed();
     this.num = 0; this.score = 0; this.kills = 0;
     this.over = false;
     this.mods = {}; this.offers = null;
@@ -99,17 +102,17 @@ window.Wave = {
       pool = [];
       // 2 HIẾM random
       const r = [...rares];
-      for (let i = 0; i < 2 && r.length; i++) pool.push(r.splice(Math.floor(Math.random() * r.length), 1)[0]);
+      for (let i = 0; i < 2 && r.length; i++) pool.push(r.splice(Rng.int(r.length), 1)[0]);
       // + 1 thường random (khác id với 2 ô hiếm cho đỡ trùng key)
       const normals = this.OFFERS.filter((o) => !o.rare && !pool.some((p) => p.key === o.key));
-      if (normals.length) pool.push(normals[Math.floor(Math.random() * normals.length)]);
+      if (normals.length) pool.push(Rng.pick(normals));
       window.showToast && showToast('👑 THƯỞNG BOSS: 2 lựa chọn HIẾM xuất hiện!');
     } else {
       pool = [...this.OFFERS.filter((o) => !o.rare)];
     }
     this.offers = [];
     for (let i = 0; i < 3 && pool.length; i++) {
-      this.offers.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      this.offers.push(pool.splice(Rng.int(pool.length), 1)[0]);
     }
     if (!this.bossCleared) window.showToast && showToast('⚡ Chọn 1 trong 3 cho wave tới (phím 1/2/3)!');
   },
@@ -163,18 +166,18 @@ window.Wave = {
       // (không cho chọn trận thường để "lách" mất chu kỳ boss)
       cards.push({ t: 'boss', icon: '👑', name: 'BOSS CỘT MỐC',
         desc: 'Trận BOSS theo chu kỳ — lính ít hơn 40%, chuẩn bị tinh thần!' });
-      if (restPool.length) cards.push(restPool[Math.floor(Math.random() * restPool.length)]);
+      if (restPool.length) cards.push(Rng.pick(restPool));
     } else {
       // lá đầu luôn là LÁ ĐÁNH — 30% là elite (nguy hiểm hơn nhưng béo hơn)
-      cards.push(Math.random() < 0.3 ? ELITE : BATTLE);
+      cards.push(Rng.chance(0.3) ? ELITE : BATTLE);
       const fightPool = [BATTLE, ELITE];
       let restLeft = restPool.length ? 1 : 0; // mỗi hàng tối đa 1 lá nghỉ
       while (cards.length < N && (fightPool.length || restLeft)) {
-        if (restLeft && Math.random() < 0.35) {
-          cards.push(restPool[Math.floor(Math.random() * restPool.length)]);
+        if (restLeft && Rng.chance(0.35)) {
+          cards.push(Rng.pick(restPool));
           restLeft = 0;
         } else {
-          cards.push(fightPool[Math.floor(Math.random() * fightPool.length)]);
+          cards.push(Rng.pick(fightPool));
         }
       }
     }
@@ -209,7 +212,7 @@ window.Wave = {
       // ❤️ ôasis: hồi 50% máu + 60-120💰 cho MỖI người (co-op), xong chọn đường tiếp luôn
       this.lastRest = true;
       const RG = Config.ROGUE.REWARD;
-      const gold = RG.GOLD_MIN + Math.floor(Math.random() * (RG.GOLD_MAX - RG.GOLD_MIN + 1));
+      const gold = RG.GOLD_MIN + Rng.int(RG.GOLD_MAX - RG.GOLD_MIN + 1);
       for (const p of Player.list) {
         const heal = Math.round(p.maxHp * Config.ROGUE.REWARD.HEAL);
         p.hp = Math.min(p.maxHp, p.hp + heal);
@@ -307,10 +310,7 @@ window.Wave = {
       for (let i = 0; i < extra; i++) q.push('crawler');
     }
     // xáo trộn + rải đều thời gian trồi lên
-    for (let i = q.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [q[i], q[j]] = [q[j], q[i]];
-    }
+    Rng.shuffle(q);
     const interval = 1.6 - Math.min(0.9, this.num * 0.08);
     this.queue = q.map((type, i) => ({ type, delay: 0.4 + i * interval }));
     // 👑 BOSS trồi SAU CÙNG — dọn lính trước, nghỉ tay chút rồi boss ló mặt
@@ -342,7 +342,7 @@ window.Wave = {
             else if (inp.wasPressed('slot1')) this.chooseOffer(1);
             else if (inp.wasPressed('slot2')) this.chooseOffer(2);
           }
-          if (this.offers && this.timer <= 2) this.chooseOffer(Math.floor(Math.random() * this.offers.length));
+          if (this.offers && this.timer <= 2) this.chooseOffer(Rng.int(this.offers.length));
         }
         if (this.timer <= 0) {
           this._buildQueue();
@@ -357,7 +357,7 @@ window.Wave = {
         if (this.queue.length > 0 && this.spawnT <= 0) {
           const item = this.queue.shift();
           const spots = this.spawnPoints || Config.WAVE.SPAWNS; // điểm trồi THEO MAP đang chơi
-          const sp = spots[Math.floor(Math.random() * spots.length)];
+          const sp = Rng.pick(spots);
           // 🎲 event QUÁI CUỒNG TỐC: quái wave này nhanh hơn (đút mult vào lúc spawn)
           // 👹 ELITE: nhanh hơn ×1.15 + TRÂU hơn ×1.35 (hpMul)
           let spdMul = (this.event && this.event.id === 'fast') ? (1 + Config.EVENT.FAST) : 1;
@@ -370,9 +370,9 @@ window.Wave = {
           let affix = null;
           const AF = Config.WAVE.ELITE_AFFIX;
           if (item.type !== 'boss') {
-            if (item.type === 'elite_mini') affix = AF.LIST[Math.floor(Math.random() * AF.LIST.length)];
-            else if (this.nodeType === 'elite' && Math.random() < AF.CHANCE) {
-              affix = AF.LIST[Math.floor(Math.random() * AF.LIST.length)];
+            if (item.type === 'elite_mini') affix = Rng.pick(AF.LIST);
+            else if (this.nodeType === 'elite' && Rng.chance(AF.CHANCE)) {
+              affix = Rng.pick(AF.LIST);
             }
           }
           Monsters.spawn(item.type, sp[0], sp[1], this.num, spdMul, hpMul,

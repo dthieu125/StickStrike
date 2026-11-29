@@ -1,0 +1,21 @@
+{
+  "//": "Cấu hình cho VS Code + tsc. Cài đặt này CHỈ để gợi ý/gõ sai, không build.",
+  "//2": "Không đặt 'checkJs: true' toàn cục: game dùng global window.X + canvas 2D,",
+  "//3": "bật hết sẽ ra hàng nghìn cảnh báo vô nghĩa. Muốn kiểm tra file nào thì",
+  "//4": "thêm dòng '// @ts-check' ở ĐẦU file đó — tsc + VS Code sẽ soi file ấy.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "none",
+    "moduleDetection": "auto",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["js/**/*.js", "js/**/*.d.ts", "sw.js", "server.js", "tests/**/*.js"],
+  "exclude": ["node_modules", "my_maps"]
+}

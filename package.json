@@ -6,7 +6,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/"
+    "test": "node --test tests/",
+    "test:watch": "node --test --watch tests/",
+    "typecheck": "tsc -p jsconfig.json"
   },
   "engines": {
     "node": ">=18"

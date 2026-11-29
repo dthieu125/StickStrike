@@ -1,0 +1,20 @@
+# Hệ điều hành / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-error.log*
+package-lock.json
+
+# Bản dựng / tạm
+dist/
+*.tmp
+*.log
+
+# File save cục bộ khi sao lưu tay
+stickstrike-save-*.json

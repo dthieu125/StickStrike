@@ -142,8 +142,11 @@ window.Level = {
   wrapDx(dx) {
     const W = this.pxW;
     if (!(W > 0)) return dx;
-    if (dx > W / 2) return dx - W;
-    if (dx < -W / 2) return dx + W;
+    /* 🔧 lấy modulo thay vì chỉ trừ 1 vòng: |dx| > W (toạ độ cũ sau khi map
+     * nới/thu, hoặc delta cộng dồn nhiều vòng) vẫn ra hướng NGẮN NHẤT đúng.
+     * Với mọi |dx| < W kết quả y hệt bản cũ nên không đổi hành vi. */
+    dx = ((dx % W) + W) % W;      // → [0, W)
+    if (dx > W / 2) dx -= W;      // → (-W/2, W/2]
     return dx;
   },
 

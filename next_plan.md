@@ -45,7 +45,7 @@
 | A4 | `server.js` phục vụ static + `package.json` + deploy | Hạ tầng | 0.5–1 buổi | ✅ |
 | A5 | Đưa test vào repo + `jsconfig.json` | Hạ tầng | 1 buổi | ✅ |
 | A6 | 🐢 Setting nhịp độ game (hệ số tốc độ toàn cục) | Quick win | 0.5 buổi | ✅ |
-| B1 | Lưu run + seed + thử thách hằng ngày | Meta | 1–2 buổi | ⬜ |
+| B1 | Lưu run + seed + thử thách hằng ngày | Meta | 1–2 buổi | ✅ |
 | B2 | Phòng tập + bảng DPS/TTK | Công cụ | 1 buổi | ⬜ |
 | B5 | Tối ưu render nền/tile + fixed timestep | Hiệu năng | 1–2 buổi | ⬜ |
 | C1 | Móc câu / jetpack + map dọc | Ý tưởng mới | 3–5 buổi | ⬜ |
@@ -845,6 +845,28 @@ ELITE_AFFIX: {
 - Menu có "TIẾP TỤC".
 - Daily challenge: seed theo ngày, bảng xếp hạng local, nút chia sẻ kết quả.
 - **Xong khi:** đóng tab mở lại vẫn tiếp tục đúng; daily giống nhau mọi máy.
+
+> ✅ **Trạng thái:** đã implement.
+>
+> **Đã có:**
+> - `js/engine/rng.js` (`window.Rng`): `mulberry32` chuyển từ `level.js` sang; `setSeed` / `randomSeed` / `next` / `int` / `range` / `pick` / `chance` / `shuffle` / `dailySeed()`. Gán seed 0 hoặc giá trị hỏng vẫn ra dãy hợp lệ (không NaN).
+> - `wave.js`: **mọi** `Math.random` ảnh hưởng tới trận đã chuyển sang `Rng` — bốc event, 3 modifier (kể cả nhánh boss hiếm), bản đồ đường đi, điểm trồi quái, affix elite, vàng ổ oasis, xáo trộn hàng đợi, tự chọn modifier khi hết giờ. `Math.random` chỉ còn cho thứ **chỉ để nhìn** (vị trí giọt mưa axit, lệch pha hazard). `Wave.start(seed)` → có seed thì tái lập, không thì seed mới.
+> - `js/game/runsave.js` (`window.RunSave`): checkpoint `ss_run` ghi **sau mỗi wave dọn sạch** — seed, wave, điểm, kill, vàng, máu, maxHp, súng đang có (băng + dự trữ, `-1` = ∞), `wi`, map, `lastRest`, `bossCleared`, `mods`, cả người 2 khi co-op. `load()` kiểm **kiểu** (nên `num = 0` — dọn wave đầu — vẫn hợp lệ), `label()`, `restore()` chuẩn hoá map lạ về `deck`. Gục → `clear()`. Trận mạng không lưu.
+> - `main.js`: `startWave(mapId, run, seed)` + `_applyRun(run)` khôi phục wave/súng/máu/vàng rồi mở lại bản đồ chọn đường; `Game.continueWave()`.
+> - Menu: nút **💾 TIẾP TỤC** (chỉ hiện khi có checkpoint, hiện "Wave N · điểm · map").
+> - `js/game/daily.js` (`window.Daily`): `today()` (seed theo ngày máy), `best()`, `submit()` (một trận tốt nhất: wave cao hơn, hoặc cùng wave mà điểm cao hơn), `prune()` (giữ 60 ngày), `shareText()`.
+> - Menu: nút **📅 THỬ THÁCH NGÀY** + dòng kỷ lục hôm nay; `Game.startDaily()` chạy SINH TỒN với seed của ngày (`startWave(..., null, seed)`).
+> - Màn kết thúc: tiêu đề riêng cho daily + kỷ lục ngày + chuỗi chia sẻ. Kỷ lục daily lưu **riêng** ở `ss_dailyBest`, trận thường không ghi vào.
+> - `Config.DAILY = { KEY, KEEP_DAYS }`.
+>
+> **Sửa kèm:**
+> - `RunSave.load()` trước đây kiểm tra truthy (`!d.num`) → checkpoint của lần dọn **wave đầu tiên** (`num = 0`) bị coi là hỏng, không "tiếp tục" được. Giờ kiểm tra kiểu số.
+>
+> **Đã kiểm chứng:** `npm test` → **51/51 pass**; `tsc -p jsconfig.json` sạch. Chrome headless qua CDP:
+> - Cùng seed → **y hệt** 3 modifier, bản đồ đường đi và hàng đợi quái; khác seed → khác.
+> - Lưu → về menu → nút TIẾP TỤC hiện "Wave 3 · 4321 điểm · Boong tàu"; bấm vào khôi phục đúng **wave 3 · 4321 điểm · 12 kill · 77 máu · 321 vàng · rifle 17/40 · wi 4 · cùng seed**; gục → checkpoint xoá, nút ẩn.
+> - Dọn wave thật (quái chết hết) → checkpoint tự sinh, nút TIẾP TỤC hiện ở menu.
+> - Daily: seed vào trận = seed của ngày, `Game._dailyKey = '2026-11-29'`; kết thúc ghi kỷ lục riêng; **trận thường không đụng** kỷ lục daily. 0 lỗi console.
 
 #### B2. Phòng tập + bảng DPS/TTK
 - Mode `training`: mở khóa mọi súng, đạn vô hạn, bia bất tử.

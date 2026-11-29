@@ -481,6 +481,11 @@ window.Wave = {
     const bestScore = Save.getNum('ss_bestScore', 0);
     if (this.num > bestWave) Save.set('ss_bestWave', this.num);
     if (this.score > bestScore) Save.set('ss_bestScore', this.score);
+    // 📅 trận THỬ THÁCH NGÀY → ghi vào bảng riêng (không lẫn kỷ lục thường)
+    if (window.Daily && window.Game && Game._dailyKey) {
+      const r = Daily.submit(this.num, this.score);
+      if (r.better) Save.set('ss_dailyBeat', Game._dailyKey);
+    }
     Menu.showGameOver(this.num, this.score, Math.max(bestWave, this.num) === this.num, Math.max(bestScore, this.score) === this.score);
   },
 };

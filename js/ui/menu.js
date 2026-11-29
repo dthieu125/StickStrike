@@ -26,6 +26,8 @@ window.Menu = {
     $('btnWave').onclick = () => { AudioFX.click(); this.game.startWave(this.maps[this.mapIndex]); };
     // 💾 TIẾP TỤC trận SINH TỒN đang dở (chỉ hiện khi có checkpoint)
     $('btnContinue').onclick = () => { AudioFX.click(); this.game.continueWave(); };
+    // 📅 THỬ THÁCH NGÀY — cùng seed mọi máy trong ngày
+    $('btnDaily').onclick = () => { AudioFX.click(); this.game.startDaily(this.maps[this.mapIndex]); };
     // 🤖 ĐẤU ĐỘI: bấm = MỞ/ĐÓNG panel thiết lập (số người · điểm thắng) — vào trận ở nút ▶ VÀO TRẬN
     $('btnDM').onclick = () => {
       AudioFX.click();
@@ -763,6 +765,15 @@ window.Menu = {
         if (info) info.textContent = RunSave.label();
       }
     }
+    // 📅 nút THỬ THÁCH NGÀY: hiện kỷ lục riêng của hôm nay
+    const dailyInfo = document.getElementById('dailyInfo');
+    if (dailyInfo && window.Daily) {
+      const t = Daily.today();
+      const b = Daily.best(t.key);
+      dailyInfo.textContent = b.wave > 0
+        ? ('Hôm nay: Wave ' + b.wave + ' · ' + b.score + ' điểm')
+        : ('Hôm nay: chưa chơi · ' + t.key);
+    }
   },
 
   show(panel) {
@@ -803,11 +814,19 @@ window.Menu = {
   },
 
   showGameOver(wave, score, waveRecord, scoreRecord) {
-    this.el.goTitle.textContent = '💀 BẠN ĐÃ GỤC';
+    const isDaily = !!(window.Game && Game._dailyKey);
+    this.el.goTitle.textContent = isDaily ? '📅 HẾT LƯỢT THỬ THÁCH NGÀY' : '💀 BẠN ĐÃ GỤC';
+    let dailyLine = '';
+    if (isDaily && window.Daily) {
+      const b = Daily.best(Game._dailyKey);
+      dailyLine = '<br><span class="record">📅 Thử thách ' + Game._dailyKey + ': kỷ lục Wave ' +
+        b.wave + ' · ' + b.score + ' điểm</span>' +
+        '<br><span class="market-note">Chia sẻ: ' + Daily.shareText(wave, score).replace(/\n/g, ' · ') + '</span>';
+    }
     this.el.goStats.innerHTML =
       `Sống sót đến <b>Wave ${wave}</b> · <b>${score} điểm</b>` +
       (waveRecord ? '<br><span class="record">🌟 KỶ LỤC WAVE MỚI!</span>' : '') +
-      (scoreRecord ? '<br><span class="record">🌟 KỶ LỤC ĐIỂM MỚI!</span>' : '');
+      (scoreRecord ? '<br><span class="record">🌟 KỶ LỤC ĐIỂM MỚI!</span>' : '') + dailyLine;
     // 📊 THỐNG KÊ CHI TIẾT + 🏆 thành tựu vừa mở trong trận
     const detail = document.getElementById('goDetail');
     if (detail) {

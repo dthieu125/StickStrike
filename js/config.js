@@ -316,6 +316,16 @@ window.Config = {
     KEY: 'ss_bossRush',       // localStorage
   },
 
+  /* ── 📅 THỬ THÁCH HẰNG NGÀY — cùng ngày = cùng seed trên MỌI máy ──
+   * Dùng seed theo ngày (Rng.dailySeed) nên bản đồ đường đi, event, modifier
+   * và thứ tự quái GIỐNG NHAU cho mọi người chơi trong cùng ngày.
+   * Kỷ lục lưu RIÊNG (không lẫn với kỷ lục thường). */
+  DAILY: {
+    KEY: 'ss_dailyBest',      // { '<YYYY-MM-DD>': { wave, score } }
+    KEEP_DAYS: 60,            // dọn kỷ lục cũ hơn chừng này ngày
+    READY: 3,                 // (dự phòng) giây đếm trước khi vào
+  },
+
   /* ── Chế độ 1 vs NHIỀU — MỘT mình bạn vs cả đội bot đỏ trên map ĐẤU TRƯỜNG rộng ── */
   SOLO: {
     ENEMIES: 6,        // số bot địch (đội B) — một mình bạn phải đỡ hết

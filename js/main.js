@@ -157,7 +157,7 @@
 
   /* ============ API cho menu (DOM) gọi vào ============ */
   window.Game = {
-    startWave(mapId, run) {
+    startWave(mapId, run, seed) {
       AudioFX.ensure();
       mode = 'wave'; paused = false;
       this._ffaMode = false; this._ggMode = false; this._bossRush = false;
@@ -165,6 +165,7 @@
       // 🗺️ SINH TỔN chọn map được như Đấu Đội — nhớ lại map để "ĐÁNH LẠI" đúng chỗ
       this._waveMap = (run && run.map) || mapId || this._waveMap || 'deck';
       mapDef = Maps[this._waveMap] || Maps.deck; // map lạ/không có → Boong tàu cho an toàn
+      if (!seed) this._dailyKey = null; // trận thường → không tính vào thử thách ngày
       _setupLevel(mapDef);
       Player.create(Level.spawn, 'P', false); // wave: chỉ có súng lục + lục lọi
       // 🌐 co-op LAN: máy host TẠO THÊM người 2 (máy guest gửi phím sang, host mô phỏng hộ)
@@ -186,7 +187,7 @@
       Wave.spawnPoints = (sp && sp.A)
         ? [...sp.A, ...sp.B].map((s) => [s[0] + Level.offsetX, s[1]]) // 🪟 dời theo map nới
         : Config.WAVE.SPAWNS;
-      Wave.start(run ? run.seed : undefined);
+      Wave.start(run ? run.seed : seed);
       if (run) _applyRun(run);           // 💾 TIẾP TỤC: áp tiến trình đã lưu
       Menu.hideAll();
       AudioFX.startMusic();
@@ -199,6 +200,15 @@
       const run = (window.RunSave) ? RunSave.restore() : null;
       if (!run) { showToast('❌ Không có trận nào đang dở để tiếp tục'); return false; }
       this.startWave(run.map, run);
+      return true;
+    },
+    /* 📅 THỬ THÁCH NGÀY: cùng seed cho mọi máy trong ngày → so kỷ lục */
+    startDaily(mapId) {
+      if (!window.Daily) { showToast('❌ Thiếu module Daily'); return false; }
+      const t = Daily.today();
+      this._dailyKey = t.key;
+      this.startWave(mapId || this._waveMap, null, t.seed); // seed-only (không phải checkpoint)
+      showToast('📅 THỬ THÁCH NGÀY ' + t.key + ' — mọi người cùng seed, so kỷ lục nhé!');
       return true;
     },
     startDM(mapId) {

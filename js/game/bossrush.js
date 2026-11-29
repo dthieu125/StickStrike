@@ -16,7 +16,7 @@ window.BossRush = {
   /* ── bảng xếp hạng local ── */
   load() {
     try {
-      const a = JSON.parse(localStorage.getItem(this.KEY) || '[]');
+      const a = Save.getJSON(this.KEY, []);
       if (Array.isArray(a)) {
         const list = a.filter((v) => typeof v === 'number' && isFinite(v) && v > 0);
         this._bestCache = list.length ? list[0] : null;
@@ -28,7 +28,7 @@ window.BossRush = {
   },
 
   save(list) {
-    try { localStorage.setItem(this.KEY, JSON.stringify(list)); } catch (e) { /* bỏ qua */ }
+    Save.setJSON(this.KEY, list);
     this._bestCache = list.length ? list[0] : null;
   },
 

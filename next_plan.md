@@ -40,7 +40,7 @@
 | 8 | Nâng cấp bot (dash, lựu đạn, alt-fire, chống kẹt, callout) | AI | 1–2 buổi | ✅ |
 | 9 | Boss archetype + elite affix | Nội dung | 2–3 buổi | ✅ |
 | A1 | Viewport + PWA + fullscreen | Quick win | 0.5 buổi | ✅ |
-| A2 | Settings mở rộng + module Save dùng chung | Quick win | 1 buổi | ⬜ |
+| A2 | Settings mở rộng + module Save dùng chung | Quick win | 1 buổi | ✅ |
 | A3 | Hitmarker, chỉ báo hướng bị bắn, kill feed, cảnh báo hết đạn | Quick win | 1 buổi | ⬜ |
 | A4 | `server.js` phục vụ static + `package.json` + deploy | Hạ tầng | 0.5–1 buổi | ⬜ |
 | A5 | Đưa test vào repo + `jsconfig.json` | Hạ tầng | 1 buổi | ⬜ |
@@ -720,6 +720,22 @@ ELITE_AFFIX: {
 - Thêm slider: nhạc nền / SFX / tổng; cường độ rung; mật độ hạt; hiện số damage; auto-reload; pause khi chuyển tab.
 - `AudioFX`: bus `master`, `music`, `sfx` thay vì hard-code 0.5.
 - **Xong khi:** reset tiến trình có xác nhận; export/import save chạy; mute không đè âm lượng.
+
+> ✅ **Trạng thái:** đã implement.
+>
+> **Đã có:**
+> - `js/engine/save.js` (`window.Save`): `get/getNum/getJSON/set/setJSON/remove`, `keys()`, `snapshot()`, `export()`, `import()` (chỉ nhận khoá `ss_*`, chặn file lạ), `resetAll()` (chỉ xoá khoá game), `migrate()` + `ss_saveVer`.
+> - `js/engine/settings.js` (`window.Settings`): một object `v` cho âm lượng tổng/nhạc/SFX, mật độ hạt, rung máy, rung màn hình, hiện số damage, tự nạp đạn, tự tạm dừng khi chuyển tab. Lưu ở `ss_settings`, kẹp giá trị hợp lệ khi nạp.
+> - `AudioFX`: tách 3 bus `master → (sfx, music)`; `applyVolumes()` đọc Settings; `toggleMute()` chỉ hạ master nên bật lại đúng mức đã chỉnh. Nhạc nền đi bus riêng.
+> - `Particles.density()`: mọi hàm phát hạt nhân theo mật độ; `Particles.text` bỏ chữ SỐ thuần khi tắt "hiện số damage" (chữ BOSS GỤC / +vàng vẫn hiện).
+> - `Camera.addShake`: nhân hệ số rung màn hình TẮT/NHẸ/MẠNH.
+> - `player.js`: tự nạp khi hết băng nếu bật.
+> - `main.js`: `visibilitychange` → mở màn TẠM DỪNG (bỏ qua khi đang ở màn kết quả), tắt được ở Cài đặt.
+> - ⚙️ CÀI ĐẶT → 🔊 ÂM THANH & HIỆU ỨNG: slider tổng/nhạc/SFX/hạt/rung máy + nút rung màn hình, số damage, tự nạp, chuyển tab. Sửa trực tiếp nghe thấy ngay, ✔ OK mới ghi, ✖ HUỶ trả lại ảnh chụp.
+> - ⚙️ CÀI ĐẶT → 💾 DỮ LIỆU & SAVE: 📤 xuất `.json`, 📥 nhập (tự tải lại trang), 🗑️ xoá hết có hộp thoại xác nhận.
+> - Nối `Save` vào các module cũ (giữ nguyên tên khoá): market (vàng/súng/gear), gunup, stats, achievements, bossrush, mapedit, mapeditor draft, input binds, mobile device, Config.AI, wave best, menu (aim/màu/mũ/kỷ lục).
+>
+> **Đã kiểm chứng:** Chrome headless qua CDP — mở hộp thoại, kéo slider, OK ghi `ss_settings`, HUỶ trả lại, export→import round-trip, import file rác bị chặn, nút xoá không chạy khi `confirm=false`, tắt số damage ẩn chữ `42`, chuyển tab tự pause, bus âm lượng đúng 0.25/0.5/0.75 và mute→0→unmute về 0.25 — không lỗi console.
 
 #### A3. Phản hồi khi bắn
 - Hitmarker ở tâm ngắm (đổi màu headshot/kill).

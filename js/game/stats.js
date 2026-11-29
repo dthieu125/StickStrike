@@ -35,7 +35,7 @@ window.Stats = {
   /* ─────────── LƯU / NẠP ─────────── */
   load() {
     try {
-      const s = JSON.parse(localStorage.getItem(this.KEY) || 'null');
+      const s = Save.getJSON(this.KEY, null);
       if (s && typeof s === 'object') {
         for (const k in this.lifetime) {
           if (typeof s[k] === 'number' && isFinite(s[k])) this.lifetime[k] = s[k];
@@ -45,7 +45,7 @@ window.Stats = {
   },
 
   save() {
-    try { localStorage.setItem(this.KEY, JSON.stringify(this.lifetime)); } catch (e) { /* bỏ qua */ }
+    Save.setJSON(this.KEY, this.lifetime);
   },
 
   /* ─────────── VÒNG ĐỜI 1 TRẬN ─────────── */

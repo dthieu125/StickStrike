@@ -11,7 +11,7 @@ window.GunUp = {
 
   load() {
     try {
-      const saved = JSON.parse(localStorage.getItem('ss_gunLv') || 'null');
+      const saved = Save.getJSON('ss_gunLv', null);
       if (saved) {
         for (const w of Weapons.list) {
           if (typeof saved[w.id] === 'number') {
@@ -22,7 +22,7 @@ window.GunUp = {
     } catch (e) { /* file lưu hỏng → bỏ qua */ }
   },
   save() {
-    try { localStorage.setItem('ss_gunLv', JSON.stringify(this.lv)); } catch (e) { /* Ignore */ }
+    Save.setJSON('ss_gunLv', this.lv);
   },
 
   lvl(id) { return this.lv[id] || 0; },

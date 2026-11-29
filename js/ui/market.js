@@ -13,12 +13,12 @@ window.Gold = {
   earned: 0,  // tổng vàng ĐÃ KIẾM được từ Sinh tồn (thống kê — không giảm khi tiêu)
 
   load() {
-    this.balance = +localStorage.getItem('ss_gold') || 0;
-    this.earned = +localStorage.getItem('ss_goldTotal') || 0;
+    this.balance = Save.getNum('ss_gold', 0);
+    this.earned = Save.getNum('ss_goldTotal', 0);
   },
   save() {
-    localStorage.setItem('ss_gold', this.balance);
-    localStorage.setItem('ss_goldTotal', this.earned);
+    Save.set('ss_gold', this.balance);
+    Save.set('ss_goldTotal', this.earned);
   },
   add(n) {
     if (!n || n <= 0) return;
@@ -47,14 +47,14 @@ window.MarketGuns = {
 
   load() {
     try {
-      const saved = JSON.parse(localStorage.getItem('ss_guns') || 'null');
+      const saved = Save.getJSON('ss_guns', null);
       if (Array.isArray(saved)) {
         this.ids = saved.filter((id) => window.Weapons && Weapons.list.some((w) => w.id === id));
       }
     } catch (e) { /* file lưu hỏng → bỏ qua */ }
   },
   save() {
-    try { localStorage.setItem('ss_guns', JSON.stringify(this.ids)); } catch (e) { /* Ignore */ }
+    Save.setJSON('ss_guns', this.ids);
   },
   has(id) { return this.ids.indexOf(id) !== -1; },
   count() { return this.ids.length; },
@@ -78,7 +78,7 @@ window.Gear = {
 
   load() {
     try {
-      const saved = JSON.parse(localStorage.getItem('ss_gear') || 'null');
+      const saved = Save.getJSON('ss_gear', null);
       if (saved) {
         for (const k in this.state) {
           if (saved[k] !== undefined) this.state[k] = saved[k];
@@ -86,7 +86,7 @@ window.Gear = {
       }
     } catch (e) { /* hỏng file save → bỏ qua, giữ mặc định */ }
   },
-  save() { localStorage.setItem('ss_gear', JSON.stringify(this.state)); },
+  save() { Save.setJSON('ss_gear', this.state); },
 
   owned(id) { return id === 'shield' ? this.state.shield > 0 : !!this.state[id]; },
 

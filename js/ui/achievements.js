@@ -45,7 +45,7 @@ window.Achievements = {
   /* ─────────── LƯU / NẠP ─────────── */
   load() {
     try {
-      const saved = JSON.parse(localStorage.getItem(this.KEY) || 'null');
+      const saved = Save.getJSON(this.KEY, null);
       if (saved && typeof saved === 'object') {
         for (const a of this.list) {
           const s = saved[a.id];
@@ -60,11 +60,9 @@ window.Achievements = {
   },
 
   save() {
-    try {
-      const data = {};
-      for (const a of this.list) data[a.id] = { current: a.current, unlocked: a.unlocked };
-      localStorage.setItem(this.KEY, JSON.stringify(data));
-    } catch (e) { /* bỏ qua */ }
+    const data = {};
+    for (const a of this.list) data[a.id] = { current: a.current, unlocked: a.unlocked };
+    Save.setJSON(this.KEY, data);
   },
 
   get(id) { return this.list.find((a) => a.id === id) || null; },
@@ -135,7 +133,7 @@ window.Achievements = {
   summaryHtml() {
     const L = (window.Stats && Stats.lifetime) || {};
     const acc = L.shots ? Math.min(100, Math.round((Math.min(L.hits, L.shots) / L.shots) * 100)) : 0;
-    const bw = +(localStorage.getItem('ss_bestWave') || 0);
+    const bw = Save.getNum('ss_bestWave', 0);
     const gold = (window.Gold && Gold.earned) || 0;
     const cell = (v, l) => '<div><b>' + v + '</b><span>' + l + '</span></div>';
     return '<div class="ach-sum">' +

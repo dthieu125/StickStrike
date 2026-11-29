@@ -100,6 +100,18 @@
     _refitTimer = setTimeout(_refitView, 130);
   });
 
+  /* ⏸ TỰ TẠM DỪNG khi chuyển tab / thu nhỏ cửa sổ (bật/tắt ở ⚙️ Cài đặt).
+   * Tránh cảnh quay lại thì đã chết vì bot/quái bắn trong lúc vắng mặt. */
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    if (window.Settings && Settings.v && !Settings.v.pauseHidden) return;
+    if (mode === 'menu' || paused) return;
+    const vis = (id) => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); };
+    if (vis('gameover') || vis('matchend') || vis('pause')) return; // đang ở màn kết quả
+    paused = true;
+    Menu.show('pause');
+  });
+
   /* ============ API cho menu (DOM) gọi vào ============ */
   window.Game = {
     startWave(mapId) {
@@ -1189,6 +1201,8 @@
   window.showToast = showToast; // shop.js dùng chung
 
   /* ── Khởi động ── */
+  if (window.Save) Save.migrate();          // 💾 đóng dấu phiên bản (khoá cũ giữ nguyên)
+  if (window.Settings) Settings.load();     // ⚙️ âm lượng / hạt / rung / tự nạp
   Market.init();              // nạp ví vàng + trang bị đã lưu (🏪 Market)
   if (window.Stats) Stats.load();                 // 📊 tổng thống kê dài hạn
   if (window.Achievements) {                      // 🏆 thành tựu đã mở

@@ -35,7 +35,7 @@
   /* Nạp phím người chơi ĐÃ ĐỔI (lưu localStorage 'ss_binds') — chưa lưu lần nào → dùng mặc định */
   const BINDS = JSON.parse(JSON.stringify(DEFAULT_BINDS));
   try {
-    const saved = JSON.parse(localStorage.getItem('ss_binds') || 'null');
+    const saved = Save.getJSON('ss_binds', null);
     if (saved) {
       for (const k in DEFAULT_BINDS) {
         if (Array.isArray(saved[k]) && saved[k].length) BINDS[k] = saved[k];
@@ -44,7 +44,7 @@
   } catch (e) { /* file lưu hỏng → bỏ qua, dùng mặc định */ }
 
   function saveBinds() {
-    try { localStorage.setItem('ss_binds', JSON.stringify(BINDS)); } catch (e) { /* Ignore */ }
+    Save.setJSON('ss_binds', BINDS);
   }
 
   function actionOf(code) {

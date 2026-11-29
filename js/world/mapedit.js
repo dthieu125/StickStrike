@@ -20,7 +20,7 @@ window.MapEdit = {
   loadAll() {
     this.list = [];
     try {
-      const arr = JSON.parse(localStorage.getItem(this.KEY) || '[]');
+      const arr = Save.getJSON(this.KEY, []);
       if (Array.isArray(arr)) {
         for (const raw of arr) {
           const r = this._norm(raw, raw && raw.id);
@@ -35,7 +35,7 @@ window.MapEdit = {
   has(id) { return this.list.some((m) => m.id === id); },
 
   save() {
-    try { localStorage.setItem(this.KEY, JSON.stringify(this.list)); } catch (e) { /* bỏ qua */ }
+    Save.setJSON(this.KEY, this.list);
   },
 
   /* ── thêm mới hoặc GHI ĐÈ map đã có (editor dùng) ──

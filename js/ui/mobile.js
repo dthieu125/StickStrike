@@ -49,7 +49,7 @@ window.Mobile = {
   /* Bật/tắt chế độ mobile (⚙️ Cài Đặt gọi vào). Lưu localStorage + dựng/gỡ DOM */
   setEnabled(on) {
     this.enabled = !!on;
-    try { localStorage.setItem('ss_device', on ? 'mobile' : 'pc'); } catch (e) { /* bỏ qua */ }
+    try { Save.set('ss_device', on ? 'mobile' : 'pc'); } catch (e) { /* bỏ qua */ }
     if (on && !this._root) this._build();
     this.setVisible(this.enabled && this._visible);
     if (!on) this._resetTouch();
@@ -58,7 +58,7 @@ window.Mobile = {
   /* Khởi động: đọc thiết bị đã lưu — chưa lưu lần nào mà là máy CẢM ỨNG → tự bật mobile */
   init() {
     let saved = null;
-    try { saved = localStorage.getItem('ss_device'); } catch (e) { /* bỏ qua */ }
+    try { saved = Save.get('ss_device', null); } catch (e) { /* bỏ qua */ }
     if (saved === 'mobile') this.setEnabled(true);
     else if (!saved && typeof window.ontouchstart !== 'undefined') this.setEnabled(true);
   },

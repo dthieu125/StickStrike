@@ -66,13 +66,17 @@ window.PWA = {
   },
 
   /* ── 📳 RUNG MÁY ──
-   * Tắt được bằng localStorage 'ss_haptic' = '0' (Cài đặt sẽ nối vào ở mục A2). */
+   * Cường độ lấy từ ⚙️ Cài đặt (Settings.v.haptic, 0 = tắt).
+   * Chưa nạp Settings (hiếm) thì đọc khoá cũ 'ss_haptic' cho tương thích. */
   haptic(pattern) {
     if (!navigator.vibrate) return;
-    let on = true;
-    try { if (localStorage.getItem('ss_haptic') === '0') on = false; } catch (e) { /* bỏ qua */ }
-    if (!on) return;
-    try { navigator.vibrate(pattern); } catch (e) { /* bỏ qua */ }
+    let lvl = 1;
+    if (window.Settings && Settings.v) lvl = Settings.v.haptic;
+    else { try { if (localStorage.getItem('ss_haptic') === '0') lvl = 0; } catch (e) { /* bỏ qua */ } }
+    if (!(lvl > 0)) return;
+    let p = pattern;
+    if (typeof p === 'number') p = Math.max(6, Math.round(p * lvl));
+    try { navigator.vibrate(p); } catch (e) { /* bỏ qua */ }
   },
 
   /* Nổ ở (x, y): chỉ rung khi người chơi đứng gần, càng gần càng mạnh */

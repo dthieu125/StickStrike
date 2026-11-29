@@ -155,9 +155,9 @@ window.Menu = {
 
     // ── 👕 Trang phục — chấm màu + mũ (chỉ LƯU khi bấm ✔ OK trong hộp thoại) ──
     // khôi phục tuỳ chọn đã lưu
-    const savedColor = localStorage.getItem('ss_color');
+    const savedColor = Save.get('ss_color', null);
     if (savedColor && Config.TEAM_COLORS.includes(savedColor)) Config.PLAYER.COLOR = savedColor;
-    const savedHat = localStorage.getItem('ss_hat');
+    const savedHat = Save.get('ss_hat', null);
     if (savedHat && Config.HATS.includes(savedHat)) Config.PLAYER.HAT = savedHat;
 
     const dots = $('colorDots');
@@ -190,7 +190,7 @@ window.Menu = {
 
     // ── 🎯 ĐƯỜNG NGẮM (⚙️ Cài Đặt) — khôi phục 'ss_aim'; chỉ LƯU khi bấm OK ──
     try {
-      const saved = JSON.parse(localStorage.getItem('ss_aim') || 'null');
+      const saved = Save.getJSON('ss_aim', null);
       if (saved) Object.assign(Config.AIM, saved);
     } catch (e) { /* hỏng file lưu thì dùng mặc định */ }
     const aim = Config.AIM;
@@ -258,12 +258,13 @@ window.Menu = {
      * Config (để thấy ngay hiệu ứng) nhưng KHÔNG ghi localStorage — chỉ khi OK mới
      * lưu; HUỶ/ESC thì khôi phục ảnh chụp. */
     const setModal = $('setModal');
-    const panes = { aim: 'paneAim', look: 'paneLook', ai: 'paneAi', device: 'paneDevice' };
+    const panes = { aim: 'paneAim', look: 'paneLook', ai: 'paneAi', device: 'paneDevice', juice: 'paneJuice' };
     const titles = {
       aim: '🎯 ĐƯỜNG NGẮM BẮN',
       look: '👕 TRANG PHỤC',
       ai: '🤖 ĐỘ CHÍNH XÁC CỦA NPC',
       device: '📱 THIẾT BỊ ĐIỀU KHIỂN',
+      juice: '🔊 ÂM THANH & HIỆU ỨNG',
     };
     let paneNow = null, snap = null;
     const openPane = (pane) => {
@@ -273,6 +274,7 @@ window.Menu = {
         hat: Config.PLAYER.HAT,
         ai: (window.Config && Config.AI) ? Config.AI.LEVEL : 1,
         mobile: !!(window.Mobile && Mobile.enabled),
+        settings: window.Settings ? Object.assign({}, Settings.v) : null,
       };
       paneNow = pane;
       const tt = $('setModalTitle');
@@ -286,24 +288,23 @@ window.Menu = {
       else if (pane === 'look') { renderLook(); this._lookPreview(); }
       else if (pane === 'ai') aiRender();
       else if (pane === 'device') devRender();
+      else if (pane === 'juice') juiceRender();
     };
     const closePane = () => { setModal.classList.add('hidden'); paneNow = null; };
     const applyPane = () => {
       if (paneNow === 'aim') {
-        try {
-          localStorage.setItem('ss_aim', JSON.stringify({
-            WIDTH: aim.WIDTH, ALPHA: aim.ALPHA, COLOR: aim.COLOR, DASH: aim.DASH,
-          }));
-        } catch (e) { /* bỏ qua */ }
+        Save.setJSON('ss_aim', {
+          WIDTH: aim.WIDTH, ALPHA: aim.ALPHA, COLOR: aim.COLOR, DASH: aim.DASH,
+        });
       } else if (paneNow === 'look') {
-        try {
-          localStorage.setItem('ss_color', Config.PLAYER.COLOR);
-          localStorage.setItem('ss_hat', Config.PLAYER.HAT);
-        } catch (e) { /* bỏ qua */ }
+        Save.set('ss_color', Config.PLAYER.COLOR);
+        Save.set('ss_hat', Config.PLAYER.HAT);
       } else if (paneNow === 'ai' && window.Config && Config.AI) {
         Config.AI.save();
         const lv = Config.AI.LEVELS[Config.AI.LEVEL] || Config.AI.LEVELS[1];
         if (window.showToast) window.showToast('🤖 NPC bắn trúng ~' + Math.round(lv.acc * 100) + '% — ' + lv.desc);
+      } else if (paneNow === 'juice' && window.Settings) {
+        Settings.save(); // giá trị đã áp dụng trực tiếp lúc kéo slider — OK chỉ ghi lại
       }
       this._setRefresh();
       closePane();
@@ -325,6 +326,10 @@ window.Menu = {
         } else if (paneNow === 'device' && window.Mobile) {
           Mobile.setEnabled(snap.mobile);
           devRender();
+        } else if (paneNow === 'juice' && window.Settings && snap.settings) {
+          Object.assign(Settings.v, snap.settings);
+          Settings.apply();
+          juiceRender();
         }
       }
       this._setRefresh();
@@ -334,6 +339,7 @@ window.Menu = {
     $('setLookRow').onclick = () => { AudioFX.click(); openPane('look'); };
     $('setAiRow').onclick = () => { AudioFX.click(); openPane('ai'); };
     $('setDeviceRow').onclick = () => { AudioFX.click(); openPane('device'); };
+    $('setJuiceRow').onclick = () => { AudioFX.click(); openPane('juice'); };
     $('btnSetOK').onclick = () => { AudioFX.click(); applyPane(); };
     $('btnSetCancel').onclick = () => { AudioFX.click(); cancelPane(); };
     if (setModal && setModal.addEventListener) {
@@ -408,6 +414,121 @@ window.Menu = {
       rd.onerror = () => setMapMsg('❌ Không đọc được file', true);
       rd.readAsText(file);
     };
+    // ── 🔊 ÂM THANH & HIỆU ỨNG — slider đổi TRỰC TIẾP (nghe thấy ngay),
+    //    chỉ ghi localStorage khi bấm ✔ OK; ✖ HUỶ trả lại ảnh chụp lúc mở.
+    let juiceRender = () => {};
+    if (window.Settings) {
+      Settings.load();
+      const S = Settings.v;
+      const bindRange = (id, labelId, key, pct) => {
+        const el = $(id), lb = $(labelId);
+        if (!el) return;
+        const fmt = (v) => Math.round(v * 100) + '%';
+        el.value = Math.round(S[key] * 100);
+        if (lb) lb.textContent = fmt(S[key]);
+        el.oninput = () => {
+          S[key] = (+el.value) / 100;
+          if (lb) lb.textContent = fmt(S[key]);
+          Settings.apply();
+        };
+      };
+      bindRange('optMaster', 'optMasterLabel', 'master');
+      bindRange('optMusic', 'optMusicLabel', 'music');
+      bindRange('optSfx', 'optSfxLabel', 'sfx');
+      bindRange('optParticle', 'optParticleLabel', 'particles');
+      bindRange('optHaptic', 'optHapticLabel', 'haptic');
+
+      const bindPick = (ids, key, toVal) => {
+        ids.forEach((id, i) => {
+          const b = $(id);
+          if (!b) return;
+          b.onclick = () => {
+            AudioFX.click();
+            S[key] = toVal(i);
+            Settings.apply();
+            juiceRender();
+          };
+        });
+      };
+      bindPick(['optShake0', 'optShake1', 'optShake2'], 'shake', (i) => i * 0.5); // TẮT / NHẸ / MẠNH
+      bindPick(['optDmg0', 'optDmg1'], 'dmgNum', (i) => i);
+      bindPick(['optAuto0', 'optAuto1'], 'autoReload', (i) => i);
+      bindPick(['optPause0', 'optPause1'], 'pauseHidden', (i) => i);
+
+      juiceRender = () => {
+        const set = (id, on) => { const b = $(id); if (b) b.classList.toggle('active', !!on); };
+        set('optShake0', S.shake === 0); set('optShake1', S.shake === 0.5); set('optShake2', S.shake >= 1);
+        set('optDmg0', !S.dmgNum); set('optDmg1', !!S.dmgNum);
+        set('optAuto0', !S.autoReload); set('optAuto1', !!S.autoReload);
+        set('optPause0', !S.pauseHidden); set('optPause1', !!S.pauseHidden);
+        // đồng bộ lại thanh trượt (sau khi HUỶ hoặc mở lại hộp thoại)
+        const sync = (id, labelId, key) => {
+          const el = $(id), lb = $(labelId);
+          if (el) el.value = Math.round(S[key] * 100);
+          if (lb) lb.textContent = Math.round(S[key] * 100) + '%';
+        };
+        sync('optMaster', 'optMasterLabel', 'master');
+        sync('optMusic', 'optMusicLabel', 'music');
+        sync('optSfx', 'optSfxLabel', 'sfx');
+        sync('optParticle', 'optParticleLabel', 'particles');
+        sync('optHaptic', 'optHapticLabel', 'haptic');
+      };
+      juiceRender();
+    }
+
+    /* ═══ 💾 DỮ LIỆU & SAVE — xuất / nhập / xoá tiến trình ═══ */
+    const saveMsg = (txt, bad) => {
+      const el = $('saveMsg');
+      if (!el) return;
+      el.textContent = txt || '';
+      el.style.color = bad ? '#f43f5e' : '#4ade80';
+    };
+    if (window.Save) {
+      $('btnSaveExport').onclick = () => {
+        AudioFX.click();
+        try {
+          const blob = new Blob([Save.export()], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'stickstrike-save-' + new Date().toISOString().slice(0, 10) + '.json';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            try { URL.revokeObjectURL(url); if (a.remove) a.remove(); } catch (e) { /* bỏ qua */ }
+          }, 800);
+          saveMsg('📤 Đã tải file save — cất kỹ nhé!');
+        } catch (e) { saveMsg('❌ Trình duyệt chặn tải file', true); }
+      };
+      $('btnSaveImport').onclick = () => {
+        AudioFX.click();
+        const f = $('saveFile');
+        if (f) { f.value = ''; f.click(); }
+      };
+      $('saveFile').onchange = (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          const r = Save.import(String(rd.result));
+          saveMsg(r.msg, !r.ok);
+          if (r.ok) setTimeout(() => location.reload(), 1200); // tải lại để mọi module nạp số mới
+        };
+        rd.onerror = () => saveMsg('❌ Không đọc được file', true);
+        rd.readAsText(file);
+      };
+      $('btnSaveReset').onclick = () => {
+        AudioFX.click();
+        const ok = confirm('XOÁ TOÀN BỘ tiến trình StickStrike trên máy này?\n\n' +
+          'Sẽ mất: vàng, súng đã mua, nâng cấp, thành tựu, map tự tạo, kỷ lục và cài đặt.\n' +
+          'Không hoàn tác được — nên bấm XUẤT SAVE trước nếu muốn giữ.');
+        if (!ok) return;
+        Save.resetAll();
+        saveMsg('🗑️ Đã xoá — đang tải lại...');
+        setTimeout(() => location.reload(), 700);
+      };
+    }
+
     $('mapFile').accept = '.json,application/json';
     // xoá thông báo cũ mỗi lần mở lại màn
     $('btnMaps').addEventListener('click', () => setMapMsg(''));
@@ -429,6 +550,10 @@ window.Menu = {
       $('aiCur').textContent = lv.name + ' · ' + Math.round(lv.acc * 100) + '%';
     }
     if ($('devCur')) $('devCur').textContent = (window.Mobile && Mobile.enabled) ? '📱 MOBILE' : '🖥️ MÁY TÍNH';
+    if ($('juiceCur') && window.Settings && Settings.v) {
+      const S = Settings.v;
+      $('juiceCur').textContent = '🔊 ' + Math.round(S.master * 100) + '% · ✨ ' + Math.round(S.particles * 100) + '%';
+    }
   },
 
   /* 🗺️ danh sách map tự tạo — mỗi dòng: tên + kích thước + nút CHƠI/XUẤT/XOÁ */
@@ -567,8 +692,8 @@ window.Menu = {
   },
 
   refreshScores() {
-    const bw = localStorage.getItem('ss_bestWave') || 0;
-    const bs = localStorage.getItem('ss_bestScore') || 0;
+    const bw = Save.getNum('ss_bestWave', 0);
+    const bs = Save.getNum('ss_bestScore', 0);
     let line = `🏆 Kỷ lục: Wave ${bw} · ${bs} điểm`;
     // thống kê VÀNG kiếm được từ Sinh tồn (yêu cầu người chơi)
     if (window.Gold) line += ` · 💰 đã kiếm tổng ${Gold.earned} vàng`;

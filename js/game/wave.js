@@ -473,10 +473,10 @@ window.Wave = {
     this.nextNodes = null;
     window.Nodes && Nodes.hide();
     // lưu kỷ lục
-    const bestWave = +localStorage.getItem('ss_bestWave') || 0;
-    const bestScore = +localStorage.getItem('ss_bestScore') || 0;
-    if (this.num > bestWave) localStorage.setItem('ss_bestWave', this.num);
-    if (this.score > bestScore) localStorage.setItem('ss_bestScore', this.score);
+    const bestWave = Save.getNum('ss_bestWave', 0);
+    const bestScore = Save.getNum('ss_bestScore', 0);
+    if (this.num > bestWave) Save.set('ss_bestWave', this.num);
+    if (this.score > bestScore) Save.set('ss_bestScore', this.score);
     Menu.showGameOver(this.num, this.score, Math.max(bestWave, this.num) === this.num, Math.max(bestScore, this.score) === this.score);
   },
 };

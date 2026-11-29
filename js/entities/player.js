@@ -407,6 +407,12 @@ window.Player = {
       }
     }
 
+    /* ⚙️ TỰ NẠP: hết băng là nạp luôn, khỏi phải bấm R (bật ở Cài đặt) */
+    if (window.Settings && Settings.v && Settings.v.autoReload
+      && p.mags[p.wi] <= 0 && p.reloading <= 0 && !p.dead && p.hp > 0) {
+      this.startReload(p, w);
+    }
+
     /* ── 7b. BẮN PHỤ (alt-fire): chuột phải hoặc phím E — mở ở nâng cấp súng cấp 3 ── */
     const wantAlt = !shopBlocks && window.GunUp && GunUp.altOpen(w)
       && w.alt && w.alt.delay > 0 // minigun là "giữ" — xử lý ở khối spin ở trên, không bắn

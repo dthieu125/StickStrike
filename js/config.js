@@ -354,14 +354,12 @@ window.Config = {
     },
     load() {
       let i = 1;
-      try {
-        const v = parseInt(localStorage.getItem('ss_aiLv'), 10);
-        if (v >= 0 && v < this.LEVELS.length) i = v;
-      } catch (e) { /* không có localStorage → mặc định VỪA */ }
+      const v = Save.getNum('ss_aiLv', 1);
+      if (v >= 0 && v < this.LEVELS.length) i = Math.floor(v);
       this.LEVEL = i;
     },
     save() {
-      try { localStorage.setItem('ss_aiLv', String(this.LEVEL)); } catch (e) { /* bỏ qua */ }
+      Save.set('ss_aiLv', this.LEVEL);
     },
   },
 };

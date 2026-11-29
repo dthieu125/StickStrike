@@ -8,7 +8,9 @@
  * ========================================================= */
 window.AudioFX = {
   ctx: null,
-  master: null,
+  master: null,   // 🔊 bus TỔNG — mọi tiếng đều đi qua đây
+  sfxBus: null,   // 💥 bus hiệu ứng (súng, nổ, UI...)
+  musicBus: null, // 🎵 bus nhạc nền — chỉnh riêng không đè SFX
   noiseBuf: null,
   muted: false,
 
@@ -19,8 +21,12 @@ window.AudioFX = {
       if (!AC) return;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = 0.5;
       this.master.connect(this.ctx.destination);
+      this.sfxBus = this.ctx.createGain();
+      this.sfxBus.connect(this.master);
+      this.musicBus = this.ctx.createGain();
+      this.musicBus.connect(this.master);
+      this.applyVolumes(); // ⚙️ lấy âm lượng người chơi đã chỉnh
       // tạo sẵn 1 giây nhiễu trắng, dùng lại cho mọi tiếng "nổ"
       const len = this.ctx.sampleRate;
       this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -30,10 +36,19 @@ window.AudioFX = {
     if (this.ctx.state === 'suspended') this.ctx.resume();
   },
 
+  /* ⚙️ đặt âm lượng theo Settings (master / music / sfx) — tắt tiếng chỉ hạ master,
+   * nên bật lại là các mức đã chỉnh vẫn nguyên (không bị "đè" về mặc định). */
+  applyVolumes() {
+    const S = (window.Settings && Settings.v) || {};
+    const pick = (x, def) => (typeof x === 'number' ? x : def);
+    if (this.master) this.master.gain.value = this.muted ? 0 : pick(S.master, 0.6);
+    if (this.sfxBus) this.sfxBus.gain.value = pick(S.sfx, 0.85);
+    if (this.musicBus) this.musicBus.gain.value = pick(S.music, 0.55);
+  },
+
   toggleMute() {
-    if (!this.master) return;
     this.muted = !this.muted;
-    this.master.gain.value = this.muted ? 0 : 0.5;
+    this.applyVolumes();
   },
 
   /* 🚦 CHỐNG LAG GĐ 23: súng liên thanh 36 phát/s = ~100 node WebAudio/giây →
@@ -48,7 +63,7 @@ window.AudioFX = {
   },
 
   /* hơi nhiễu trắng qua filter — dùng cho tiếng giật/nổ */
-  _noise(dur, freq, filterType, gain, delay) {
+  _noise(dur, freq, filterType, gain, delay, bus) {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime + (delay || 0);
     const src = this.ctx.createBufferSource();
@@ -60,12 +75,12 @@ window.AudioFX = {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(gain, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    src.connect(f); f.connect(g); g.connect(this.master);
+    src.connect(f); f.connect(g); g.connect(bus === 'music' ? this.musicBus : this.sfxBus);
     src.start(t); src.stop(t + dur + 0.02);
   },
 
   /* sóng âm trượt tần số f0 → f1 — dùng cho tiếng "thụp", zap */
-  _tone(f0, f1, dur, type, gain, delay) {
+  _tone(f0, f1, dur, type, gain, delay, bus) {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime + (delay || 0);
     const o = this.ctx.createOscillator();
@@ -75,7 +90,7 @@ window.AudioFX = {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(gain, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g); g.connect(this.master);
+    o.connect(g); g.connect(bus === 'music' ? this.musicBus : this.sfxBus);
     o.start(t); o.stop(t + dur + 0.02);
   },
 
@@ -194,7 +209,7 @@ window.AudioFX = {
     drone1.frequency.value = 55; drone2.frequency.value = 55.7; // lệch nhẹ → sóng đẹp
     drone1.type = 'sine'; drone2.type = 'triangle';
     dg.gain.value = 0.028;
-    drone1.connect(dg); drone2.connect(dg); dg.connect(this.master);
+    drone1.connect(dg); drone2.connect(dg); dg.connect(this.musicBus);
     drone1.start(); drone2.start();
     this._drones = [drone1, drone2];
 
@@ -205,8 +220,8 @@ window.AudioFX = {
       if (Math.random() < 0.82) {
         const n = NOTES[Math.floor(Math.random() * NOTES.length)];
         const oct = Math.random() < 0.25 ? 0.5 : 1;
-        this._tone(n * oct, n * oct * 0.995, 0.9, 'triangle', 0.03);
-        if (Math.random() < 0.3) this._tone(n * 2 * oct, n * 2 * oct, 0.5, 'sine', 0.015, 0.23); // bóng treo
+        this._tone(n * oct, n * oct * 0.995, 0.9, 'triangle', 0.03, 0, 'music');
+        if (Math.random() < 0.3) this._tone(n * 2 * oct, n * 2 * oct, 0.5, 'sine', 0.015, 0.23, 'music'); // bóng treo
       }
       this._musicTimer = setTimeout(beat, 460);
     };

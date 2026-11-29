@@ -7,6 +7,17 @@ window.Particles = {
 
   MAX: 450, // trần số hạt — quá trần thì xả hạt CŨ NHẤT (pooling-lite, giữ 60 FPS)
 
+  /* ⚙️ mật độ hạt theo Cài đặt (0.2..1) — máy yếu kéo xuống để giữ FPS */
+  density() {
+    const v = (window.Settings && Settings.v) ? Settings.v.particles : 1;
+    return (typeof v === 'number' && v > 0) ? v : 1;
+  },
+  _n(n) {
+    const d = this.density();
+    if (d >= 0.999) return n;
+    return Math.max(1, Math.round(n * d));
+  },
+
   add(p) {
     p.maxLife = p.life;
     this.list.push(p);
@@ -15,6 +26,7 @@ window.Particles = {
 
   /* tia lửa văng theo hướng dir */
   sparks(x, y, dir, n, color) {
+    n = this._n(n);
     for (let i = 0; i < n; i++) {
       const a = dir + (Math.random() - 0.5) * 1.6;
       const sp = 60 + Math.random() * 260;
@@ -28,6 +40,7 @@ window.Particles = {
   },
 
   smoke(x, y, n) {
+    n = this._n(n);
     for (let i = 0; i < n; i++) {
       this.add({
         type: 'smoke', x: x + (Math.random() - 0.5) * 6, y: y + (Math.random() - 0.5) * 6,
@@ -50,6 +63,9 @@ window.Particles = {
   },
 
   text(x, y, str, color, size, force) {
+    /* ⚙️ Cài đặt tắt "hiện số damage": chỉ ẩn chữ SỐ thuần (damage) —
+     * chữ quan trọng như BOSS GỤC, +vàng, HEADSHOT vẫn hiện. */
+    if (!force && window.Settings && Settings.v && !Settings.v.dmgNum && /^\d+$/.test(String(str))) return;
     /* 🚦 CHỐNG LAG GĐ 23: súng liên thanh 36 phát/s = 36 chữ số damage/giây chồng lên
      * nhau → màn hình nhiễu loá. Chỉ cho vẽ chữ mới cách chữ trước ≥30ms
      * (gọi với force=true nếu là chữ QUAN TRỌNG không được bỏ: boss, cứu đồng đội...) */
@@ -66,7 +82,8 @@ window.Particles = {
   explosion(x, y, r) {
     this.add({ type: 'flash', x, y, vx: 0, vy: 0, life: 0.14, size: r * 0.85 });
     this.add({ type: 'ring', x, y, vx: 0, vy: 0, life: 0.38, size: r * 1.25 });
-    for (let i = 0; i < 22; i++) {
+    const nFire = this._n(22);
+    for (let i = 0; i < nFire; i++) {
       const a = Math.random() * Math.PI * 2;
       const sp = 80 + Math.random() * 340;
       this.add({
@@ -81,6 +98,7 @@ window.Particles = {
 
   /* máu văng — màu tuỳ loại "thịt" (đỏ người, xanh lá quái...) */
   blood(x, y, dir, n, color) {
+    n = this._n(n);
     for (let i = 0; i < n; i++) {
       const a = dir + (Math.random() - 0.5) * 1.1;
       const sp = 40 + Math.random() * 220;
@@ -95,7 +113,8 @@ window.Particles = {
 
   /* bụi khói khi bia nổ hỏng */
   poof(x, y) {
-    for (let i = 0; i < 12; i++) {
+    const n = this._n(12);
+    for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const sp = 40 + Math.random() * 150;
       this.add({

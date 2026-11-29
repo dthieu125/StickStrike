@@ -220,6 +220,18 @@
         <div class="btn-row">
           <button id="btnSettingsBack" class="btn">‹ Về menu</button>
         </div>
+
+        <!-- 💾 DỮ LIỆU & SAVE — sao lưu / đổi máy / xoá tiến trình -->
+        <h3 class="mkt-h3">💾 DỮ LIỆU &amp; SAVE</h3>
+        <p class="market-note">Vàng, súng, nâng cấp, thành tựu, map tự tạo và cài đặt đều nằm trong
+        trình duyệt này. <b>XUẤT</b> ra file để sao lưu / chuyển máy, <b>NHẬP</b> để khôi phục.</p>
+        <div class="btn-row">
+          <button id="btnSaveExport" class="btn">📤 XUẤT SAVE</button>
+          <button id="btnSaveImport" class="btn">📥 NHẬP SAVE</button>
+          <button id="btnSaveReset" class="btn danger">🗑️ XOÁ HẾT</button>
+          <input id="saveFile" type="file" accept=".json,application/json" style="display:none" />
+        </div>
+        <p id="saveMsg" class="map-msg"></p>
       </div>
     </div>
 
@@ -278,14 +290,19 @@
           </div>
           <div id="paneJuice" class="set-pane hidden">
             <div class="set-row">
+              <label>Âm lượng tổng</label>
+              <input id="optMaster" type="range" min="0" max="100" step="5" />
+              <span id="optMasterLabel">60%</span>
+            </div>
+            <div class="set-row">
               <label>Nhạc nền</label>
               <input id="optMusic" type="range" min="0" max="100" step="5" />
-              <span id="optMusicLabel">60%</span>
+              <span id="optMusicLabel">55%</span>
             </div>
             <div class="set-row">
               <label>Hiệu ứng (SFX)</label>
               <input id="optSfx" type="range" min="0" max="100" step="5" />
-              <span id="optSfxLabel">100%</span>
+              <span id="optSfxLabel">85%</span>
             </div>
             <div class="set-row">
               <label>Mật độ hạt</label>
@@ -299,6 +316,32 @@
                 <button id="optShake0" class="btn small">TẮT<small>không rung</small></button>
                 <button id="optShake1" class="btn small">NHẸ<small>một nửa</small></button>
                 <button id="optShake2" class="btn small active">MẠNH<small>đã tay</small></button>
+              </div>
+            </div>
+            <div class="set-row">
+              <label>Rung máy (điện thoại)</label>
+              <input id="optHaptic" type="range" min="0" max="100" step="10" />
+              <span id="optHapticLabel">100%</span>
+            </div>
+            <div class="set-row">
+              <label>Hiện số damage</label>
+              <div class="dev-pick">
+                <button id="optDmg0" class="btn small">ẨN<small>đỡ rối mắt</small></button>
+                <button id="optDmg1" class="btn small active">HIỆN<small>thấy rõ dame</small></button>
+              </div>
+            </div>
+            <div class="set-row">
+              <label>Tự nạp đạn</label>
+              <div class="dev-pick">
+                <button id="optAuto0" class="btn small active">TẮT<small>tự bấm R</small></button>
+                <button id="optAuto1" class="btn small">BẬT<small>hết băng tự nạp</small></button>
+              </div>
+            </div>
+            <div class="set-row">
+              <label>Chuyển tab</label>
+              <div class="dev-pick">
+                <button id="optPause0" class="btn small">CHƠI TIẾP<small>không dừng</small></button>
+                <button id="optPause1" class="btn small active">TẠM DỪNG<small>an toàn</small></button>
               </div>
             </div>
           </div>
@@ -570,6 +613,8 @@
 
   <!-- Thứ tự nạp: config → engine → world → game → entities → ui → main -->
   <script src="js/config.js" defer></script>
+  <script src="js/engine/save.js" defer></script>
+  <script src="js/engine/settings.js" defer></script>
   <script src="js/engine/input.js" defer></script>
   <script src="js/engine/camera.js" defer></script>
   <script src="js/engine/gameLoop.js" defer></script>

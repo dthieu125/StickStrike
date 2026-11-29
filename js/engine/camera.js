@@ -31,7 +31,9 @@ window.Camera = {
   // 🚦 GĐ 23: trần 20 → 10 — súng liên thanh cộng dồn 36 phát/s làm rung max liên tục
   // (hình "nhiễu" loá mắt); nẹp 10 thì nổ lớn vẫn rung đã tay mà nhìn còn rõ đường.
   addShake(v) {
-    this.shake = Math.min(10, this.shake + v);
+    // ⚙️ Cài đặt: TẮT / NHẸ (một nửa) / MẠNH
+    const mul = (window.Settings && Settings.v && typeof Settings.v.shake === 'number') ? Settings.v.shake : 1;
+    this.shake = Math.min(10, this.shake + v * mul);
   },
 
   // Dịch canvas về toạ độ camera (+ độ rung ngẫu nhiên)

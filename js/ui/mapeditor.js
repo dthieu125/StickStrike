@@ -210,7 +210,7 @@ window.MapEditor = {
 
   _loadDraft() {
     try {
-      const o = JSON.parse(localStorage.getItem(this.DRAFT_KEY) || 'null');
+      const o = Save.getJSON(this.DRAFT_KEY, null);
       if (!o || !Array.isArray(o.grid) || !o.grid.length) return null;
       if (o.grid.length < MapEdit.MIN_ROWS || o.grid.length > MapEdit.MAX_ROWS) return null;
       const maxLen = Math.max(...o.grid.map((r) => String(r).length));
@@ -235,12 +235,12 @@ window.MapEditor = {
     this._draftT = setTimeout(() => {
       try {
         const d = this.draft;
-        localStorage.setItem(this.DRAFT_KEY, JSON.stringify({
+        Save.setJSON(this.DRAFT_KEY, {
           id: d.id, name: d.name,
           grid: d.grid.map((r) => r.join('')),
           spawnsA: d.spawnsA, spawnsB: d.spawnsB, playerSpawn: d.playerSpawn,
           hazards: d.hazards, trees: d.trees,
-        }));
+        });
       } catch (e) { /* bỏ qua */ }
     }, 250);
   },

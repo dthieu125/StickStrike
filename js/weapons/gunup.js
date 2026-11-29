@@ -14,8 +14,9 @@ window.GunUp = {
       const saved = Save.getJSON('ss_gunLv', null);
       if (saved) {
         for (const w of Weapons.list) {
-          if (typeof saved[w.id] === 'number') {
-            this.lv[w.id] = Math.max(0, Math.min(Config.UPGRADE.MAX_LV, Math.floor(saved[w.id])));
+          const v = parseFloat(saved[w.id]);
+          if (isFinite(v)) {
+            this.lv[w.id] = Math.max(0, Math.min(Config.UPGRADE.MAX_LV, Math.floor(v)));
           }
         }
       }

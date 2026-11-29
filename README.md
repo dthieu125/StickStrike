@@ -34,16 +34,35 @@ Trong game: 🌐 **2 NGƯỜI** → **VÀO PHÒNG** → gõ IP máy chủ.
 
 ```bash
 npm test                  # node --test tests/  (không cần cài gì)
+npm run test:watch        # chạy lại mỗi lần sửa file
+npm run typecheck         # tsc -p jsconfig.json  (cần TypeScript; kiểm tra // @ts-check)
 ```
 
-Kiểm tra `server.js`: phục vụ file tĩnh + MIME, chặn `../`, `/healthz`, `HEAD`/`405`,
-bắt tay WebSocket, chuyển tiếp tin nhắn 2 chiều, phòng đầy, ngắt kết nối → `bye`.
+`npm test` chạy **31 test**, không thư viện ngoài:
+
+| File | Nội dung |
+|------|----------|
+| `tests/server.test.js` | server tĩnh + MIME, chặn `../`, `/healthz`, `HEAD`/`405`, bắt tay WebSocket, relay 2 chiều, phòng đầy, ngắt → `bye` |
+| `tests/config.test.js` | tham số nâng cấp / 4 độ khó bot / 4 boss kind / affix / `kindForWave` |
+| `tests/weapons.test.js` | 11 khẩu hợp lệ, công thức nâng cấp, alt-fire + perk đúng cấp, giá, gatling |
+| `tests/level.test.js` | map vòng tròn (`wrapDx`), `tileAt`, nới map theo khung nhìn, dòng ngắn |
+| `tests/save-monster.test.js` | Save migrate/export/import/reset, `Monsters.spawn` opts cũ + mới |
+
+Test logic chạy **thẳng file `js/*.js`** qua `tests/helpers/load-game.js` (dựng
+`window`/`document`/canvas giả trong `vm`) — nên bắt được lỗi thật như quên field
+trong `Config`, sai công thức, hỏng dữ liệu save.
+
+> `jsconfig.json` + `js/globals.d.ts`: chỉ để VS Code gợi ý và bật `// @ts-check`
+> theo từng file. **Không** bật `checkJs` toàn cục (code dùng global `window.X`
+> + canvas 2D nên sẽ ra hàng nghìn cảnh báo vô nghĩa).
 
 ## Cấu trúc
 
 ```
 index.html            khung DOM: menu, cài đặt, chợ, HUD, các màn
 css/style.css
+jsconfig.json         cấu hình tsc / VS Code (không build)
+js/globals.d.ts       khai báo tên global cho // @ts-check
 js/
   config.js           MỌI số liệu cân bằng game
   engine/             save, settings, audio, input, camera, gameLoop, time

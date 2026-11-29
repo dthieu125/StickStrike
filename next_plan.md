@@ -43,7 +43,7 @@
 | A2 | Settings mở rộng + module Save dùng chung | Quick win | 1 buổi | ✅ |
 | A3 | Hitmarker, chỉ báo hướng bị bắn, kill feed, cảnh báo hết đạn | Quick win | 1 buổi | ✅ |
 | A4 | `server.js` phục vụ static + `package.json` + deploy | Hạ tầng | 0.5–1 buổi | ✅ |
-| A5 | Đưa test vào repo + `jsconfig.json` | Hạ tầng | 1 buổi | ⬜ |
+| A5 | Đưa test vào repo + `jsconfig.json` | Hạ tầng | 1 buổi | ✅ |
 | B1 | Lưu run + seed + thử thách hằng ngày | Meta | 1–2 buổi | ⬜ |
 | B2 | Phòng tập + bảng DPS/TTK | Công cụ | 1 buổi | ⬜ |
 | B5 | Tối ưu render nền/tile + fixed timestep | Hiệu năng | 1–2 buổi | ⬜ |
@@ -794,6 +794,25 @@ ELITE_AFFIX: {
 - `jsconfig.json` + `// @ts-check` dần.
 - **Xong khi:** `npm test` chạy, bắt được lỗi typo thuộc tính.
 
+> ✅ **Trạng thái:** đã implement.
+>
+> **Đã có:**
+> - `tests/helpers/load-game.js`: chạy **thẳng file `js/*.js`** trong `vm` với `window`/`document`/canvas 2D giả (localStorage trong RAM). Không cần trình duyệt, không thư viện ngoài. Có `mirror()` để soi global sau mỗi file (game đọc cả `Config` trần lẫn `window.Config`).
+> - 20 test logic mới, **tổng 31 test** (`npm test`):
+>   - `tests/config.test.js` — nâng cấp, 4 độ khó bot (DỄ không dash/lựu đạn/alt), 4 boss kind đủ trường `monster.js` đọc, `kindForWave` xoay vòng, affix.
+>   - `tests/weapons.test.js` — 11 khẩu (id không trùng, `short` ≤ 4 ký tự, súng `proj` phải có `projSpeed`/`explodeRadius`), công thức nâng cấp, alt-fire mở đúng `ALT_LV`, perk mở đúng `PERK_LV`, giá tăng dần, gatling bội số 8 + băng 100→500.
+>   - `tests/level.test.js` — `wrapDx` (map vòng tròn), `tileAt` vòng mép, `refit` trả dx đúng, mapDef dòng ngắn.
+>   - `tests/save-monster.test.js` — Save hỏng dữ liệu, `migrate`, export/import chặn khoá lạ, `resetAll` tha khoá ngoài `ss_*`; `Monsters.spawn` không opts = boss cannon y bản cũ, opts kind/affix, kind lạ không crash.
+> - `jsconfig.json`: `target ES2022`, `allowJs`, `checkJs: false`, `noEmit` — KHÔNG bật kiểm tra toàn cục (code global + canvas sẽ ra hàng nghìn cảnh báo vô nghĩa).
+> - `js/globals.d.ts`: khai báo tên 40+ global của game + `Window` interface + `drawStickman`/`showToast`. Nhờ vậy bật `// @ts-check` ở 1 file chỉ còn báo lỗi THẬT.
+> - `npm run typecheck` (`tsc -p jsconfig.json`) và `npm run test:watch`.
+>
+> **Sửa kèm (lỗi thật do test phát hiện):**
+> - `js/world/level.js` `wrapDx()` chỉ trừ **1 vòng** → với `|dx| ≥ pxW` trả số vượt phạm vi (vd map 1920px, `dx = 3840` → `3840` thay vì `0`). Đổi sang modulo: `dx = ((dx % W) + W) % W` rồi `if (dx > W/2) dx -= W`. Với mọi `|dx| < W` kết quả **y hệt bản cũ** nên không đổi cảm giác chơi.
+> - `js/weapons/gunup.js` `load()` chỉ nhận `typeof === 'number'` → cấp lưu dạng chuỗi (`"7"`, do JSON/hand-edit) bị bỏ qua, mất nâng cấp. Đổi sang `parseFloat` + `isFinite`.
+>
+> **Đã kiểm chứng:** `npm test` → **31/31 pass** (~14s). `tsc -p jsconfig.json` → **sạch, exit 0**. Chrome headless qua CDP: `wrapDx` đúng (`W`→0, `3W+10`→10, `-3W-10`→-10, nửa vòng→-950), `ss_gunLv` kiểu chuỗi nạp đúng (`rifle:"7"`→7, `smg:999`→10), SINH TỒN 6 giây ra quái, ĐẤU ĐỘI 9 bot chạy, về menu được — **0 lỗi console**.
+
 ---
 
 ### 4.2 Nhóm B — Dự án vừa
@@ -887,6 +906,9 @@ ELITE_AFFIX: {
 - [ ] Net: interpolation/prediction nếu muốn online thật (hiện snapshot ~20Hz).
 - [x] `.gitignore` + README ngắn.
 - [x] Commit menu redesign đang dở **trước khi** làm bất cứ mục nào.
+- [x] Test + `npm test` + `jsconfig.json` + `// @ts-check` (A5 — 31 test, tsc sạch).
+- [ ] Bật `// @ts-check` thêm vài file nữa (bắt đầu từ file nhỏ: `js/engine/*.js`).
+- [ ] Thêm test cho Bot AI / Monster AI (hiện mới test spawn + config).
 
 ---
 

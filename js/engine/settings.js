@@ -20,6 +20,10 @@ window.Settings = {
     dmgNum: 1,        // 🔢 hiện số damage
     autoReload: 1,    // 🔄 tự nạp khi hết băng (A3: mặc định BẬT)
     pauseHidden: 1,   // ⏸ tự tạm dừng khi chuyển tab
+    /* 🐢 NHỊP ĐỘ GAME — hệ số nhân vào dt của mọi thứ (Time.step).
+     * 0.5 = chậm một nửa · 1 = tốc độ gốc · 1.5 = nhanh.
+     * Mặc định 0.85: người chơi thấy nhịp gốc hơi ngộp khi mới vào. */
+    pace: 0.85,
   },
 
   v: null,
@@ -46,6 +50,7 @@ window.Settings = {
     v.dmgNum = v.dmgNum ? 1 : 0;
     v.autoReload = v.autoReload ? 1 : 0;
     v.pauseHidden = v.pauseHidden ? 1 : 0;
+    v.pace = num(v.pace, 0.5, 1.5, this.DEFAULTS.pace);
   },
 
   save() {

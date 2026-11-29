@@ -205,6 +205,12 @@
             <span id="juiceCur" class="si-cur">100% · 60%</span>
             <span class="si-arrow">›</span>
           </button>
+          <button id="setPaceRow" class="set-item">
+            <span class="si-ico">🐢</span>
+            <span class="si-txt"><b>Nhịp độ game</b><small>chậm lại cho dễ thở — tốc độ đi, bắn, quái đều đổi theo</small></span>
+            <span id="paceCur" class="si-cur">CHẬM NHẸ</span>
+            <span class="si-arrow">›</span>
+          </button>
           <button id="setDeviceRow" class="set-item">
             <span class="si-ico">📱</span>
             <span class="si-txt"><b>Thiết bị điều khiển</b><small>chuột + phím hay nút cảm ứng</small></span>
@@ -344,6 +350,18 @@
                 <button id="optPause1" class="btn small active">TẠM DỪNG<small>an toàn</small></button>
               </div>
             </div>
+          </div>
+          <div id="panePace" class="set-pane hidden">
+            <p class="market-note" style="margin:0 0 8px">Tốc độ của <b>mọi thứ</b>: chạy, nhảy, bắn, quái, đạn.
+            Máy yếu hoặc mới chơi nên để <b>CHẬM</b>. Đổi là áp dụng ngay.</p>
+            <div class="dev-pick pace-pick">
+              <button id="pace0" class="btn small">🐌 RẤT CHẬM<small>×0.6</small></button>
+              <button id="pace1" class="btn small">🐢 CHẬM<small>×0.75</small></button>
+              <button id="pace2" class="btn small">🐇 CHẬM NHẸ<small>×0.85</small></button>
+              <button id="pace3" class="btn small">⚡ BÌNH THƯỜNG<small>×1.0</small></button>
+              <button id="pace4" class="btn small">🔥 NHANH<small>×1.2</small></button>
+            </div>
+            <p class="market-note" id="paceNote" style="margin:10px 0 0"></p>
           </div>
         </div>
         <div class="set-modal-actions">

@@ -258,13 +258,14 @@ window.Menu = {
      * Config (để thấy ngay hiệu ứng) nhưng KHÔNG ghi localStorage — chỉ khi OK mới
      * lưu; HUỶ/ESC thì khôi phục ảnh chụp. */
     const setModal = $('setModal');
-    const panes = { aim: 'paneAim', look: 'paneLook', ai: 'paneAi', device: 'paneDevice', juice: 'paneJuice' };
+    const panes = { aim: 'paneAim', look: 'paneLook', ai: 'paneAi', device: 'paneDevice', juice: 'paneJuice', pace: 'panePace' };
     const titles = {
       aim: '🎯 ĐƯỜNG NGẮM BẮN',
       look: '👕 TRANG PHỤC',
       ai: '🤖 ĐỘ CHÍNH XÁC CỦA NPC',
       device: '📱 THIẾT BỊ ĐIỀU KHIỂN',
       juice: '🔊 ÂM THANH & HIỆU ỨNG',
+      pace: '🐢 NHỊP ĐỘ GAME',
     };
     let paneNow = null, snap = null;
     const openPane = (pane) => {
@@ -289,6 +290,7 @@ window.Menu = {
       else if (pane === 'ai') aiRender();
       else if (pane === 'device') devRender();
       else if (pane === 'juice') juiceRender();
+      else if (pane === 'pace') paceRender();
     };
     const closePane = () => { setModal.classList.add('hidden'); paneNow = null; };
     const applyPane = () => {
@@ -305,6 +307,8 @@ window.Menu = {
         if (window.showToast) window.showToast('🤖 NPC bắn trúng ~' + Math.round(lv.acc * 100) + '% — ' + lv.desc);
       } else if (paneNow === 'juice' && window.Settings) {
         Settings.save(); // giá trị đã áp dụng trực tiếp lúc kéo slider — OK chỉ ghi lại
+      } else if (paneNow === 'pace' && window.Settings) {
+        Settings.save(); // mức nhịp độ đã áp dụng ngay lúc bấm — OK chỉ ghi lại
       }
       this._setRefresh();
       closePane();
@@ -330,6 +334,10 @@ window.Menu = {
           Object.assign(Settings.v, snap.settings);
           Settings.apply();
           juiceRender();
+        } else if (paneNow === 'pace' && window.Settings && snap.settings) {
+          Object.assign(Settings.v, snap.settings);
+          Settings.apply();
+          paceRender();
         }
       }
       this._setRefresh();
@@ -340,6 +348,7 @@ window.Menu = {
     $('setAiRow').onclick = () => { AudioFX.click(); openPane('ai'); };
     $('setDeviceRow').onclick = () => { AudioFX.click(); openPane('device'); };
     $('setJuiceRow').onclick = () => { AudioFX.click(); openPane('juice'); };
+    $('setPaceRow').onclick = () => { AudioFX.click(); openPane('pace'); };
     $('btnSetOK').onclick = () => { AudioFX.click(); applyPane(); };
     $('btnSetCancel').onclick = () => { AudioFX.click(); cancelPane(); };
     if (setModal && setModal.addEventListener) {
@@ -476,6 +485,42 @@ window.Menu = {
       juiceRender();
     }
 
+    /* ── 🐢 NHỊP ĐỘ GAME — 5 mức, đổi là áp dụng NGAY (bấm nghe tiếng mẫu để
+     *    cảm nhận độ dài co giãn), chỉ ghi localStorage khi bấm ✔ OK. ── */
+    const PACE_STEPS = [0.6, 0.75, 0.85, 1, 1.2];
+    const PACE_NAMES = ['RẤT CHẬM', 'CHẬM', 'CHẬM NHẸ', 'BÌNH THƯỜNG', 'NHANH'];
+    const paceScaleNow = () => {
+      const i = PACE_STEPS.findIndex((v) => Math.abs(v - (Settings.v.pace || 1)) < 0.001);
+      return i === -1 ? 2 : i; // không khớp mức nào → coi như CHẬM NHẸ
+    };
+    let paceRender = () => {};
+    if (window.Settings) {
+      const S = Settings.v;
+      PACE_STEPS.forEach((val, i) => {
+        const b = $('pace' + i);
+        if (!b) return;
+        b.onclick = () => {
+          S.pace = val;
+          Settings.apply();
+          AudioFX.click();
+          paceRender();
+        };
+      });
+      paceRender = () => {
+        const cur = paceScaleNow();
+        PACE_STEPS.forEach((_, i) => {
+          const b = $('pace' + i);
+          if (b) b.classList.toggle('active', i === cur);
+        });
+        const note = $('paceNote');
+        if (note) {
+          note.textContent = 'Đang dùng: ' + PACE_NAMES[cur] + ' (×' + PACE_STEPS[cur].toFixed(2) +
+            ') — mọi thứ chạy ' + Math.round(PACE_STEPS[cur] * 100) + '% tốc độ bình thường.';
+        }
+      };
+      paceRender();
+    }
+
     /* ═══ 💾 DỮ LIỆU & SAVE — xuất / nhập / xoá tiến trình ═══ */
     const saveMsg = (txt, bad) => {
       const el = $('saveMsg');
@@ -553,6 +598,13 @@ window.Menu = {
     if ($('juiceCur') && window.Settings && Settings.v) {
       const S = Settings.v;
       $('juiceCur').textContent = '🔊 ' + Math.round(S.master * 100) + '% · ✨ ' + Math.round(S.particles * 100) + '%';
+    }
+    if ($('paceCur') && window.Settings && Settings.v) {
+      const PACE = [0.6, 0.75, 0.85, 1, 1.2];
+      const NAME = ['RẤT CHẬM', 'CHẬM', 'CHẬM NHẸ', 'BÌNH THƯỜNG', 'NHANH'];
+      let i = PACE.findIndex((v) => Math.abs(v - (Settings.v.pace || 1)) < 0.001);
+      if (i === -1) i = 2;
+      $('paceCur').textContent = NAME[i] + ' ×' + PACE[i].toFixed(2);
     }
   },
 

@@ -402,6 +402,13 @@ window.Net = {
       } else if (ev.k === 'hit') {
         Particles.blood(ev.x, ev.y, ev.a || 0, 5, ev.c || '#e23b3b');
         AudioFX._tone && AudioFX._tone(220, 90, 0.08, 'square', 0.06);
+      } else if (ev.k === 'mark' && window.Feedback) {
+        // 🎯 bạn 2 bắn trúng (host mô phỏng) → máy guest hiện hitmarker
+        Feedback.hit(ev.head, ev.kill);
+      } else if (ev.k === 'feed' && window.Feedback) {
+        Feedback.kill(ev.a, ev.b, ev.ca, ev.cb);
+      } else if (ev.k === 'dmgdir' && window.Feedback) {
+        Feedback.damageAngle(ev.a); // 🧭 cung đỏ chỉ hướng bị bắn
       }
     }
   },

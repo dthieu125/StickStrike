@@ -18,7 +18,7 @@ window.Settings = {
     haptic: 1,        // 📳 cường độ rung máy (0 = tắt)
     shake: 1,         // 🎥 rung màn hình (0 / 0.5 / 1)
     dmgNum: 1,        // 🔢 hiện số damage
-    autoReload: 0,    // 🔄 tự nạp khi hết băng
+    autoReload: 1,    // 🔄 tự nạp khi hết băng (A3: mặc định BẬT)
     pauseHidden: 1,   // ⏸ tự tạm dừng khi chuyển tab
   },
 

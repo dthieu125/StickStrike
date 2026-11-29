@@ -80,8 +80,24 @@ window.Bullets = {
           if (window.Net && Net.mode === 'host') Net.fx({ k: 'hit', x: cx, y: cy, a: angle, c: c.bloodColor });
 
           totalDmg += applied;
+          const isKill = !!(c.dead || c.hp <= 0);
+          if (isKill) killed = true;
           if (isHead) { anyHead = true; Time.hitstop(0.045); } // hitstop headshot!
           if (applied > 0) AudioFX.hitSurface('flesh'); // 🔊 tiếng trúng THỊT (bẹt máu)
+          // 🎯 HITMARKER + 🗞️ KILL FEED — chỉ cho NGƯỜI CHƠI (máy mình hoặc bạn 2 qua mạng)
+          if (window.Feedback && applied > 0 && window.Player
+            && (owner === Player.obj || Player.list.indexOf(owner) !== -1)) {
+            const mine = (owner === Player.obj);
+            if (mine) {
+              Feedback.hit(isHead, isKill);
+              if (isKill) Feedback.kill('BẠN', Feedback.nameOf(c), '#7df3ff', c.bloodColor || '#ff9d5c');
+            } else if (window.Net && Net.mode === 'host') {
+              // host mô phỏng đạn của bạn 2 → báo máy guest hiện hitmarker/feed
+              Net.fx({ k: 'mark', head: isHead, kill: isKill });
+              if (isKill) Net.fx({ k: 'feed', a: 'BẠN', b: Feedback.nameOf(c), ca: '#7df3ff', cb: c.bloodColor });
+              if (isKill) Feedback.kill('BẠN 2', Feedback.nameOf(c), '#ffd166', c.bloodColor || '#ff9d5c');
+            }
+          }
           if (applied > 0 && c.bloodColor) {
             Particles.blood(cx, cy, angle, isHead ? 12 : 6, c.bloodColor);
             Level.splatter(cx, cy, angle, isHead);
@@ -170,6 +186,19 @@ window.Bullets = {
         }
         const applied = c.hit(dmg, false, tx, ty, shooterTeam, owner, 'explode');
         appliedTotal += (applied || 0);
+        // 🎯 nổ cũng báo trúng (không headshot) — người chơi + bạn 2 qua mạng
+        if (window.Feedback && applied > 0 && window.Player
+          && (owner === Player.obj || Player.list.indexOf(owner) !== -1)) {
+          const isKill = !!(c.dead || c.hp <= 0);
+          if (owner === Player.obj) {
+            Feedback.hit(false, isKill);
+            if (isKill) Feedback.kill('BẠN', Feedback.nameOf(c), '#7df3ff', c.bloodColor || '#ff9d5c');
+          } else if (window.Net && Net.mode === 'host') {
+            Net.fx({ k: 'mark', head: false, kill: isKill });
+            if (isKill) Net.fx({ k: 'feed', a: 'BẠN', b: Feedback.nameOf(c), ca: '#7df3ff', cb: c.bloodColor });
+            if (isKill) Feedback.kill('BẠN 2', Feedback.nameOf(c), '#ffd166', c.bloodColor || '#ff9d5c');
+          }
+        }
         if (applied > 0) {
           Particles.text(tx, ty - 20, String(applied), '#ff9d5c', 14);
           if (c.bloodColor) {

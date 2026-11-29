@@ -82,10 +82,20 @@ window.Player = {
         }
         // 🎲 FFA/GunGame: nhớ AI bắn phát cuối để cộng điểm đúng người
         if (owner && owner !== this && owner.team) this.lastHitBy = owner;
-        this.takeDamage(dmg, hx, isHead);
+        this.takeDamage(dmg, hx, isHead, hy);
         // ⚔️ đấu đội: người hạ gục là AI BẮN (owner) → cộng vào thống kê của họ
         if (this.dead && window.Stats && shooterTeam && shooterTeam !== 'X' && shooterTeam !== this.team) {
           Stats.onPlayerKill(owner);
+        }
+        // 🗞️ kill feed: mình gục → "địch ⚔ BẠN" (bạn 2 gục thì host báo sang máy guest)
+        if (this.dead && window.Feedback && owner && owner !== this) {
+          const name = Feedback.nameOf(owner);
+          const ca = owner.bloodColor || '#ff5c5c';
+          if (this === Player.obj) Feedback.kill(name, 'BẠN', ca, '#7df3ff');
+          else if (window.Net && Net.mode === 'host' && this.idx === 1) {
+            Net.fx({ k: 'feed', a: name, b: 'BẠN', ca, cb: '#7df3ff' });
+            Feedback.kill(name, 'BẠN 2', ca, '#ffd166');
+          }
         }
         return dmg;
       },
@@ -96,7 +106,16 @@ window.Player = {
         if (window.Gear && g && g === Gear.state) { Gear.save(); return; }
         if (window.Net && Net.mode === 'host' && this.idx !== 0) Net.fx({ k: 'gear', shield: g ? g.shield : 0 });
       },
-      takeDamage(dmg, srcX, isHead) {
+      /* 🧭 báo HƯỚNG bị bắn — máy mình vẽ cung đỏ, bạn 2 thì host gửi góc sang */
+      _reportHitDir(srcX, srcY) {
+        if (!window.Feedback || srcX == null) return;
+        const cx = this.x + this.w / 2, cy = this.y + this.h / 2;
+        const ang = Math.atan2((srcY == null ? cy : srcY) - cy, srcX - cx);
+        if (this === Player.obj) Feedback.damageAngle(ang);
+        else if (window.Net && Net.mode === 'host' && this.idx === 1) Net.fx({ k: 'dmgdir', a: ang });
+      },
+      takeDamage(dmg, srcX, isHead, srcY) {
+        this._reportHitDir(srcX, srcY);
         /* ── TRANG BỊ của CHÍNH NGƯỜI BỊ ĐÁNH (🪖 co-op: mỗi máy 1 bộ Market): nón → giáp → khiên ──
          * người 1 (idx 0) đọc TRỰC TIẾP bộ gear máy mình; bạn 2 (host giữ hộ) dùng bộ gear máy guest gửi sang */
         const g = (this.idx && this.gear) ? this.gear : ((window.Gear && Gear.state) ? Gear.state : null);
@@ -221,6 +240,7 @@ window.Player = {
     if (!p.owned.has(Weapons.list[i].id)) { AudioFX.empty(); return; } // chưa mua!
     p.wi = i;
     p.reloading = 0;
+    p._ammoWarned = false;
     p.cooldown = Math.max(p.cooldown, 0.18);
     AudioFX.click();
   },
@@ -411,6 +431,15 @@ window.Player = {
     if (window.Settings && Settings.v && Settings.v.autoReload
       && p.mags[p.wi] <= 0 && p.reloading <= 0 && !p.dead && p.hp > 0) {
       this.startReload(p, w);
+    }
+
+    /* ⚠️ CẢNH BÁO ĐẠN THẤP — bíp 1 tiếng mỗi lần băng tụt xuống ≤25%
+     *    (chữ "ĐẠN THẤP" vẽ ở tâm ngắm trong main.js → drawCrosshair) */
+    const lowAt = Math.max(1, Math.ceil(magSize * 0.25));
+    if (p.mags[p.wi] > lowAt || p.reloading > 0) p._ammoWarned = false;
+    else if (p.mags[p.wi] > 0 && !p._ammoWarned) {
+      p._ammoWarned = true;
+      if (window.AudioFX && AudioFX.lowAmmo) AudioFX.lowAmmo();
     }
 
     /* ── 7b. BẮN PHỤ (alt-fire): chuột phải hoặc phím E — mở ở nâng cấp súng cấp 3 ── */

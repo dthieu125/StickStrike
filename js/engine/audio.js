@@ -188,6 +188,8 @@ window.AudioFX = {
   reloadEnd() { this._tone(700, 900, 0.05, 'square', 0.1); },
   heal() { this._tone(520, 780, 0.09, 'sine', 0.1); this._tone(780, 1040, 0.09, 'sine', 0.08, 0.09); }, // ❤️ chime dịu
   empty() { this._tone(320, 260, 0.05, 'square', 0.08); },
+  /* ⚠️ đạn thấp: 2 tiếng "tít tít" nhẹ, không chói */
+  lowAmmo() { this._tone(880, 880, 0.05, 'sine', 0.09); this._tone(880, 880, 0.05, 'sine', 0.09, 0.12); },
   click() { this._tone(1100, 850, 0.035, 'square', 0.06); },
   hurt() { this._tone(220, 90, 0.12, 'sawtooth', 0.16); },
 

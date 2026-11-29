@@ -14,6 +14,7 @@
   let fps = 60;
   let toastTimer = 0, toastText = '', errShown = false;
   let _alarmT = 0; // 🚨 đồng hồ CÒI BÁO ĐỘNG hazard (wave >= ALARM_AT)
+  let _fbMode = ''; // 🎯 đổi chế độ → xoá hitmarker/kill feed cũ
   let time = 0;
 
   /* ═════════ 🪟 KHUNG NHÌN CO GIÃN THEO CỬA SỔ ═════════
@@ -511,6 +512,10 @@
 
   function update(rawDt) {
     time += rawDt;
+    if (mode !== _fbMode) { // 🎯 vào/ra trận mới → dọn hitmarker + kill feed
+      _fbMode = mode;
+      if (window.Feedback) Feedback.reset();
+    }
     const dt = Time.step(rawDt); // hitstop làm chậm thời gian trong tích tắc
 
     if (fps > 0) fps += (1 / Math.max(rawDt, 0.0001) - fps) * 0.05;
@@ -599,6 +604,7 @@
     Bots.update(dt);
     Bullets.update(dt);
     Particles.update(dt);
+    if (window.Feedback) Feedback.update(dt); // 🎯 hitmarker / cung hướng bị bắn / kill feed
 
     Pickups.update(dt); // súng rải trên map (cả wave lẫn DM) + túi máu (DM)
     Trees.update(dt);   // cây rung lắc (map rừng)
@@ -748,6 +754,7 @@
       if (Player.obj && Player.obj.hp > 0 && !Shop.open) drawCrosshair();
       drawVignette();
       drawFog(); // 🎲 sương mù che ngoài tầm nhìn (vẽ cuối để phủ lên hết)
+      if (window.Feedback) Feedback.draw(ctx, viewW, viewH); // 🎯 hitmarker + kill feed
       updateWeaponBar();
     }
 
@@ -872,6 +879,22 @@
       ctx.beginPath();
       ctx.arc(m.x, m.y, gap + 12, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2);
       ctx.stroke();
+    } else {
+      /* ⚠️ CẢNH BÁO ĐẠN THẤP — chữ nhấp nháy ngay dưới tâm ngắm */
+      const wc = Weapons.list[Player.obj.wi];
+      const magMax = window.GunUp ? GunUp.mag(wc) : wc.mag;
+      const mag = Player.obj.mags[Player.obj.wi];
+      const lowAt = Math.max(1, Math.ceil(magMax * 0.25));
+      if (magMax > 0 && mag <= lowAt) {
+        const pulse = 0.55 + 0.45 * Math.sin(time * 12);
+        ctx.save();
+        ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = 'rgba(255,80,80,' + pulse.toFixed(2) + ')';
+        ctx.fillText(mag <= 0 ? '⚠ HẾT ĐẠN — BẤM R' : '⚠ ĐẠN THẤP', m.x, m.y + gap + 22);
+        ctx.restore();
+      }
     }
   }
 

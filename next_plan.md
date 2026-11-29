@@ -41,7 +41,7 @@
 | 9 | Boss archetype + elite affix | Nội dung | 2–3 buổi | ✅ |
 | A1 | Viewport + PWA + fullscreen | Quick win | 0.5 buổi | ✅ |
 | A2 | Settings mở rộng + module Save dùng chung | Quick win | 1 buổi | ✅ |
-| A3 | Hitmarker, chỉ báo hướng bị bắn, kill feed, cảnh báo hết đạn | Quick win | 1 buổi | ⬜ |
+| A3 | Hitmarker, chỉ báo hướng bị bắn, kill feed, cảnh báo hết đạn | Quick win | 1 buổi | ✅ |
 | A4 | `server.js` phục vụ static + `package.json` + deploy | Hạ tầng | 0.5–1 buổi | ⬜ |
 | A5 | Đưa test vào repo + `jsconfig.json` | Hạ tầng | 1 buổi | ⬜ |
 | B1 | Lưu run + seed + thử thách hằng ngày | Meta | 1–2 buổi | ⬜ |
@@ -743,6 +743,18 @@ ELITE_AFFIX: {
 - Kill feed góc phải.
 - Cảnh báo hết đạn + auto-reload.
 - **Xong khi:** cảm giác bắn "đã tay" hơn rõ rệt, không rối HUD.
+
+> ✅ **Trạng thái:** đã implement.
+>
+> - `js/ui/feedback.js` (`window.Feedback`): hàng đợi hitmarker / hướng bị bắn / kill feed, tự hết hạn theo thời gian, `reset()` khi đổi chế độ.
+> - **Hitmarker:** 4 vạch chéo ở tâm ngắm (chuột PC hoặc joystick ngắm mobile), trắng = trúng, vàng = headshot, đỏ + đậm hơn = hạ gục.
+> - **Hướng bị bắn:** cung đỏ + mũi nhọn quanh nhân vật, xoay đúng góc từ nguồn sát thương, mờ dần ~1,15s. Hiện cả khi khiên hấp thụ hết đòn.
+> - **Kill feed:** góc phải trên, tối đa 4 dòng "BẠN ⚔ Quái bò", màu theo bên; tự trôi sau 4,5s.
+> - **Đạn thấp:** chữ "⚠ ĐẠN THẤP" / "⚠ HẾT ĐẠN — BẤM R" nhấp nháy dưới tâm ngắm khi băng ≤25%; bíp nhẹ 1 lần mỗi lần tụt ngưỡng. `Settings.DEFAULTS.autoReload` đổi mặc định sang **BẬT** (vẫn tắt được trong Cài đặt).
+> - **Co-op:** host mô phỏng đạn của bạn 2 → gửi `Net.fx` (`mark`, `feed`, `dmgdir`) để máy guest cũng thấy hitmarker / feed / hướng bị bắn; host thấy nhãn "BẠN 2".
+> - Sửa lỗi cũ: `killed` trong `fireHitscan` chưa bao giờ được gán → giờ bật đúng khi mục tiêu gục.
+>
+> **Đã kiểm chứng:** Chrome headless qua CDP — `Feedback` nạp đúng, `nameOf` ra tên quái/boss, hit/head/kill vào hàng đợi và tự hết hạn, bắn thật vào quái sinh hitmarker + kill feed "BẠN>Quái bò", `takeDamage` từ bên phải cho góc 0.00, `draw()` không lỗi, băng 0 → auto-reload chạy, không lỗi console.
 
 #### A4. `server.js` static + `package.json`
 - `server.js` phục vụ file tĩnh + WebSocket trên cùng port.

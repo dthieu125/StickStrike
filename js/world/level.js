@@ -217,7 +217,7 @@ window.Level = {
       { n: 70, fx: 0.70, fy: 0.35, col: '255, 235, 210' }, // sao gần hơn ánh ấm
     ];
     for (const L of layers) {
-      const r2 = mulberry32(Math.round(L.fx * 1000));
+      const r2 = Rng.mulberry32(Math.round(L.fx * 1000));
       for (let i = 0; i < L.n; i++) {
         const sx = r2() * 2200, sy = r2() * 1300;
         const size = r2() < 0.8 ? 1 : 1.6;

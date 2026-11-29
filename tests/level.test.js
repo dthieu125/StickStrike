@@ -73,6 +73,42 @@ test('Level: refit trả dx đúng để main.js dời thế giới, spawn bám 
   assert.strictEqual(Level.spawn.x, spawnX, 'về khung nhìn cũ → spawn về chỗ cũ');
 });
 
+test('Level: nền sao dùng Rng.mulberry32 (không còn gọi hàm trần đã xoá)', () => {
+  const { Level, Maps } = loadGame();
+  Level.load(Maps.deck, 1280);
+  const G = loadGame();
+  const ctx = G.document.createElement('canvas').getContext('2d');
+  // vẽ nền 2 lớp sao: đây chính là chỗ từng ném "mulberry32 is not defined"
+  assert.doesNotThrow(() => G.Level.drawBackground(ctx, 1280, 720, 1.5),
+    'drawBackground phải chạy được — mulberry32 đã chuyển sang Rng.mulberry32');
+});
+
+test('Toàn bộ js/: không gọi hàm trần mulberry32 (chỉ Rng.mulberry32)', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const ROOT = path.resolve(__dirname, '..');
+  const bad = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { walk(p); continue; }
+      if (!e.name.endsWith('.js')) continue;
+      const src = fs.readFileSync(p, 'utf8');
+      src.split('\n').forEach((line, i) => {
+        // bỏ comment rồi mới soi
+        const code = line.replace(/\/\/.*$/, '').replace(/^\s*\*.*$/, '');
+        if (/(?<![.\w])mulberry32\s*\(/.test(code)
+          && !/function\s+mulberry32/.test(code)
+          && !/^\s*mulberry32\s*\(/.test(code)) {   // bỏ qua ĐỊNH NGHĨA method trong object
+          bad.push(path.relative(ROOT, p) + ':' + (i + 1) + ' → ' + line.trim());
+        }
+      });
+    }
+  };
+  walk(path.join(ROOT, 'js'));
+  assert.deepStrictEqual(bad, [], 'phải dùng Rng.mulberry32, không gọi trần:\n' + bad.join('\n'));
+});
+
 test('Level: dòng ngắn trong mapDef được đắp cho đủ (không crash khi tileAt)', () => {
   const { Level } = loadGame();
   // map cố tình lệch độ dài: hàng 2 ngắn hơn hàng 1

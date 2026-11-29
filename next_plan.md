@@ -44,6 +44,7 @@
 | A3 | Hitmarker, chỉ báo hướng bị bắn, kill feed, cảnh báo hết đạn | Quick win | 1 buổi | ✅ |
 | A4 | `server.js` phục vụ static + `package.json` + deploy | Hạ tầng | 0.5–1 buổi | ✅ |
 | A5 | Đưa test vào repo + `jsconfig.json` | Hạ tầng | 1 buổi | ✅ |
+| A6 | 🐢 Setting nhịp độ game (hệ số tốc độ toàn cục) | Quick win | 0.5 buổi | ✅ |
 | B1 | Lưu run + seed + thử thách hằng ngày | Meta | 1–2 buổi | ⬜ |
 | B2 | Phòng tập + bảng DPS/TTK | Công cụ | 1 buổi | ⬜ |
 | B5 | Tối ưu render nền/tile + fixed timestep | Hiệu năng | 1–2 buổi | ⬜ |
@@ -55,7 +56,7 @@
 | C6 | Ghost race / replay | Ý tưởng mới | 2–4 buổi | ⬜ |
 | C7 | Map editor trong game | Công cụ | 3–5 buổi | ✅ |
 
-**Thứ tự làm đề xuất:** `8 → 9 → A1 → A2 → A3 → A4 → A5 → B1 → B2 → B5 → C4 → C5 → C1 → C3 → C2 → C7 → C6`.
+**Thứ tự làm đề xuất:** `8 → 9 → A1 → A2 → A3 → A4 → A5 → A6 → B1 → B2 → B5 → C4 → C5 → C1 → C3 → C2 → C7 → C6`.
 
 ---
 
@@ -814,6 +815,26 @@ ELITE_AFFIX: {
 > **Đã kiểm chứng:** `npm test` → **31/31 pass** (~14s). `tsc -p jsconfig.json` → **sạch, exit 0**. Chrome headless qua CDP: `wrapDx` đúng (`W`→0, `3W+10`→10, `-3W-10`→-10, nửa vòng→-950), `ss_gunLv` kiểu chuỗi nạp đúng (`rifle:"7"`→7, `smg:999`→10), SINH TỒN 6 giây ra quái, ĐẤU ĐỘI 9 bot chạy, về menu được — **0 lỗi console**.
 
 ---
+
+#### A6. 🐢 Nhịp độ game (setting)
+- Người chơi thấy nhịp gốc (đi + bắn + quái) hơi ngộp khi mới vào.
+- Cần một hệ số tốc độ chỉnh được, áp dụng cho **toàn bộ mô phỏng**.
+- **Xong khi:** đổi mức là thấy khác ngay; không lệch vật lý; lưu lại sau khi OK.
+
+> ✅ **Trạng thái:** đã implement.
+>
+> **Đã có:**
+> - `js/engine/time.js`: thêm `Time.scale`, đọc từ `Settings.v.pace` trong `Time.step()`. Vì `main.js` lấy `dt` từ đây rồi truyền cho **mọi** update (người, quái, bot, đạn, hạt, hazard, wave) nên **một chỗ** là đổi cả game. Hệ số nhân ĐỀU → va chạm/tầm bắn/vật lý vẫn khớp tuyệt đối, không lệch. `hitstop` cũng nhân theo.
+> - Kẹp `0.5 … 1.5` trong `Time._syncScale()` **và** `Settings._clamp()` → dữ liệu hỏng (`0`, `99`, `'abc'`) không làm đóng băng/phình game.
+> - `Settings.DEFAULTS.pace = 0.85` (CHẬM NHẸ) → vào game là đã dễ thở hơn nhịp gốc.
+> - ⚙️ CÀI ĐẶT → **🐢 NHỊP ĐỘ GAME** (`#setPaceRow` / `#panePace`): 5 mức bấm-là-đổi-ngay — 🐌 RẤT CHẬM ×0.6 · 🐢 CHẬM ×0.75 · 🐇 CHẬM NHẸ ×0.85 · ⚡ BÌNH THƯỜNG ×1.0 · 🔥 NHANH ×1.2, kèm dòng giải thích "% tốc độ bình thường". Dòng tóm tắt ngoài menu hiện mức hiện tại. Theo đúng quy ước hộp thoại: đổi trực tiếp, **✔ OK mới ghi** `ss_settings`, **✖ HUỶ trả lại** ảnh chụp.
+> - `css/style.css`: `.pace-pick` cho 5 nút vừa 1 hàng (desktop) và tự xuống dòng (mobile).
+> - `tests/pace.test.js` (6 test): mặc định 0.85, nhân đúng hệ số cho cả 5 mức, kẹp giá trị hỏng, 1 giây thực → 0.6 giây mô phỏng, hitstop vẫn chạy, `save`/`load` round-trip.
+>
+> **Đã kiểm chứng:** `npm test` → **37/37 pass**; `tsc -p jsconfig.json` sạch. Chrome headless qua CDP:
+> - Đo **thời gian mô phỏng thật** bằng cách cộng mọi `dt` mà `Time.step` trả ra trong 1,5 giây: pace 0.6 → tỉ lệ **0.621**, pace 1.0 → **0.903**, pace 1.2 → **1.200** (khớp tuyệt đối sau khi trừ phần nhiễu frame).
+> - Đổi mức áp dụng ngay, `notStoredYet = true` trước khi OK, ✖ HUỶ trả lại 0.85, ✔ OK ghi `ss_settings.pace = 0.75`.
+> - `pace = 0` → kẹp 0.5, `pace = 99` → kẹp 1.5 (`dt` vẫn > 0). 0 lỗi console.
 
 ### 4.2 Nhóm B — Dự án vừa
 

@@ -777,7 +777,7 @@ ELITE_AFFIX: {
 > - `package.json`: `npm start` = `node server.js`, `npm test` = `node --test tests/`, `engines.node >= 18`.
 > - `tests/server.test.js` (11 test, không thư viện ngoài): `/` trả index, MIME js/css/manifest/icon, nosniff+no-cache, `/healthz`, HEAD, chặn path traversal, 404, 405, bắt tay WS + relay 2 chiều (tiếng Việt, payload > 125 byte), người thứ 3 bị báo phòng đầy, guest thoát → host nhận `bye`, thiếu `Sec-WebSocket-Key` → huỷ.
 > - `js/net/net.js`: `Net.defaultPort()` lấy **đúng cổng trang đang mở** (thay vì cứng `:7331`) → đổi `PORT`, chạy sau reverse-proxy/tunnel HTTPS (`wss://`) vẫn nối đúng; mở `file://` thì quay về 7331 như cũ. `host()` tự chọn `wss://` khi trang là https.
-> - `.gitignore` (node_modules, log, .vscode, file save tay…) + `README` ghi cách chạy ở dưới.
+> - `.gitignore` (node_modules, log, .vscode, file save tay…) + `README.md` ghi cách chạy, cách test, cấu trúc thư mục và quy ước code.
 >
 > **Sửa kèm (lỗi có sẵn, phát hiện khi test):**
 > - `js/world/hazards.js`: hazard chia theo `e.team` nên gọi `e.takeDamage()` cho cả **bot** (team 'A'/'B') — nhưng bot chỉ có `hit()` → `TypeError: e.takeDamage is not a function` đỏ console mỗi lần bot đứng trong mây độc/tia điện, và hazard **không trừ máu bot**. Giờ ưu tiên `takeDamage` nếu có, không thì `hit(..., 'M')` → đúng cho người, quái, bot.

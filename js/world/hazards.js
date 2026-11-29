@@ -75,6 +75,16 @@ window.Hazards = {
   update(dt) {
     const G = Config.HAZARD.GAS, Z = Config.HAZARD.ZAP;
     const targets = this._targets();
+    /* 🔧 Trước đây hazard chia theo e.team: 'P'/'A'/'B' → e.takeDamage(...), còn lại
+     * e.hit(...). Nhưng BOT cũng mang team 'A'/'B' mà bot KHÔNG có takeDamage()
+     * → ném TypeError "e.takeDamage is not a function" mỗi lần bot đứng trong
+     * mây độc / tia điện (lỗi đỏ console, hazard không trừ máu). Giờ: ai có
+     * takeDamage thì dùng, không thì gọi hit() — đúng cho cả người, quái, bot. */
+    const hurt = (e, dmg, hx, cy) => {
+      if (typeof e.takeDamage === 'function') e.takeDamage(dmg, hx);
+      else if (typeof e.hit === 'function') e.hit(dmg, false, hx, cy, 'M'); // team 'M' → không ai được điểm
+      return false;
+    };
     for (const h of this.list) {
       if (h.kind === 'gas') {
         /* chu kỳ: NGHỈ → PHÓNG mây (EMIT giây) → nghỉ... */
@@ -90,13 +100,7 @@ window.Hazards = {
           for (const e of targets) {
             const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
             const dy = (h.y - cy) * 0.55;
-            if (Math.hypot(h.x - cx, dy) < G.RADIUS) {
-              if (e.team === 'P' || e.team === 'A' || e.team === 'B') {
-                e.takeDamage(dmgTick, h.x);
-              } else if (e.hit) {
-                e.hit(dmgTick, false, cx, cy, 'M'); // team 'M' → không ai được điểm
-              }
-            }
+            if (Math.hypot(h.x - cx, dy) < G.RADIUS) hurt(e, dmgTick, h.x, cy);
           }
         }
       } else if (h.kind === 'zap') {
@@ -116,11 +120,7 @@ window.Hazards = {
           for (const e of targets) {
             const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
             if (cx > lo - 10 && cx < hi + 10 && Math.abs(cy - beamY) < Z.BEAM_HALF + e.h / 2) {
-              if (e.team === 'P' || e.team === 'A' || e.team === 'B') {
-                e.takeDamage(Z.DMG, (h.x1 + h.x2) / 2);
-              } else if (e.hit) {
-                e.hit(Z.DMG, false, cx, cy, 'M');
-              }
+              hurt(e, Z.DMG, (h.x1 + h.x2) / 2, cy);
             }
           }
         }

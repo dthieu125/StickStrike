@@ -298,6 +298,14 @@ canvas#game {
 }
 .mode-grid .btn.big small { font-size: 11px; line-height: 1.3; }
 .span2 { grid-column: 1 / -1; }
+/* 💾 TIẾP TỤC — nút nổi bật ngay dưới lưới chế độ chơi */
+.continue-btn {
+  width: 100%; margin-top: 7px; align-items: center; text-align: center;
+  border-color: #4ade80; background: rgba(74, 222, 128, 0.14);
+  box-shadow: 0 0 14px rgba(74, 222, 128, 0.22);
+}
+.continue-btn:hover { background: rgba(74, 222, 128, 0.24); }
+.continue-btn small { color: rgba(190, 240, 205, 0.85); }
 
 /* xem trước nhân vật nhỏ lại cho gọn */
 #preview { width: 120px; height: 132px; background: rgba(4, 8, 16, 0.7); border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); }

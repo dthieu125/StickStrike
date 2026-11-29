@@ -24,6 +24,8 @@ window.Menu = {
     // nút menu chính
     // 🗺️ map chọn 1 lần — SINH TỔN lẫn ĐẤU ĐỘI đều chơi trên map đang chọn
     $('btnWave').onclick = () => { AudioFX.click(); this.game.startWave(this.maps[this.mapIndex]); };
+    // 💾 TIẾP TỤC trận SINH TỒN đang dở (chỉ hiện khi có checkpoint)
+    $('btnContinue').onclick = () => { AudioFX.click(); this.game.continueWave(); };
     // 🤖 ĐẤU ĐỘI: bấm = MỞ/ĐÓNG panel thiết lập (số người · điểm thắng) — vào trận ở nút ▶ VÀO TRẬN
     $('btnDM').onclick = () => {
       AudioFX.click();
@@ -750,6 +752,17 @@ window.Menu = {
     // thống kê VÀNG kiếm được từ Sinh tồn (yêu cầu người chơi)
     if (window.Gold) line += ` · 💰 đã kiếm tổng ${Gold.earned} vàng`;
     this.el.records.textContent = line;
+
+    // 💾 nút TIẾP TỤC: chỉ hiện khi có checkpoint hợp lệ của trận chơi đơn
+    const cont = document.getElementById('btnContinue');
+    if (cont && window.RunSave) {
+      const has = RunSave.has();
+      cont.classList.toggle('hidden', !has);
+      if (has) {
+        const info = document.getElementById('continueInfo');
+        if (info) info.textContent = RunSave.label();
+      }
+    }
   },
 
   show(panel) {

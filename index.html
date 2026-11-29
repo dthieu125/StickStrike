@@ -59,6 +59,9 @@
               <button id="btnNet" class="btn big">🌐 2 NGƯỜI LAN<small>Co-op qua mạng</small></button>
             </div>
 
+            <!-- 💾 TIẾP TỤC trận SINH TỒN đang dở (chỉ hiện khi có checkpoint) -->
+            <button id="btnContinue" class="btn big continue-btn hidden">💾 TIẾP TỤC<small id="continueInfo">Wave 0</small></button>
+
             <div id="dmSetup" class="dm-setup hidden">
               <div class="dm-row">
                 <div class="map-pick">
@@ -653,6 +656,7 @@
   <script src="js/game/wave.js" defer></script>
   <script src="js/game/match.js" defer></script>
   <script src="js/game/bossrush.js" defer></script>
+<script src="js/game/runsave.js" defer></script>
   <script src="js/game/stats.js" defer></script>
   <script src="js/game/pickups.js" defer></script>
   <script src="js/game/trees.js" defer></script>

@@ -123,6 +123,10 @@ function loadGame(files) {
     'js/entities/monster.js',
   ];
   for (const f of list) { runFile(sandbox, f); sandbox.mirror(); }
+  /* Test cần "giả lập" global của game (Player, Wave, Game...) thì phải gán
+   * TRONG context của vm — gán lên object trả về là không thấy được. */
+  win.setGlobal = (name, val) => { sandbox[name] = val; win[name] = val; return val; };
+  win.evalInGame = (code) => vm.runInContext(code, sandbox.context);
   return win;
 }
 

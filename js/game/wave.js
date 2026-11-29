@@ -428,6 +428,8 @@ window.Wave = {
           window.Nodes && Nodes.show();
           window.showToast && showToast('🗺️ Dọn sạch! Chọn đường đi tiếp — bấm 1/2/3 hoặc click thẻ');
           this._rollEvent();   // 🎲 30% bốc 1 event bất ngờ cho wave tới
+          // 💾 lưu checkpoint để có thể TIẾP TỤC sau (chỉ chơi đơn — trận mạng không lưu)
+          if (window.RunSave && !(window.Net && Net.mode !== 'off')) RunSave.save();
           AudioFX.reloadEnd(); // tiếng "hoành thành" tạm
         }
         break;
@@ -472,6 +474,8 @@ window.Wave = {
     this.nodeOpen = false; this.resting = false;
     this.nextNodes = null;
     window.Nodes && Nodes.hide();
+    // 💀 gục = hết lượt → xoá checkpoint (không cho "tiếp tục" trận đã thua)
+    if (window.RunSave) RunSave.clear();
     // lưu kỷ lục
     const bestWave = Save.getNum('ss_bestWave', 0);
     const bestScore = Save.getNum('ss_bestScore', 0);

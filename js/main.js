@@ -113,15 +113,57 @@
     Menu.show('pause');
   });
 
+  /* 💾 ÁP checkpoint vào trận vừa dựng (gọi từ startWave khi run != null).
+   * Thứ tự quan trọng: wave trước (num/seed/mods) rồi tới người (máu/súng). */
+  function _applyRun(run) {
+    Wave.num = run.num;
+    Wave.score = run.score;
+    Wave.kills = run.kills || 0;
+    Wave.nodeType = run.nodeType || null;
+    Wave.lastRest = !!run.lastRest;
+    Wave.bossCleared = !!run.bossCleared;
+    Wave.mods = Object.assign({}, run.mods || {});
+    // trạng thái về CHỌN ĐƯỜNG như lúc rời đi (người chơi tự chọn trận kế tiếp)
+    Wave.state = 'intermission';
+    Wave.timer = Config.WAVE.INTERMISSION;
+    Wave.nodeOpen = false;
+    Wave.resting = false;
+    Wave.over = false;
+    Wave.bossCleared = !!run.bossCleared;
+    Wave._buildNodes();
+    if (window.Nodes) Nodes.show();
+
+    const apply = (p, d) => {
+      if (!p || !d) return;
+      if (Number.isFinite(d.maxHp)) p.maxHp = d.maxHp;
+      if (Number.isFinite(d.hp)) p.hp = Math.max(1, Math.min(p.maxHp, d.hp));
+      if (Number.isFinite(d.money)) p.money = d.money;
+    };
+    apply(Player.list[0], run);
+    apply(Player.list[1], run.p2);
+
+    // 🔫 súng: mở khoá đúng những khẩu đã có + băng/đạn dự trữ
+    for (const item of (run.weapons || [])) {
+      const i = Weapons.list.findIndex((w) => w.id === item.id);
+      if (i < 0) continue;
+      const p = Player.list[0];
+      p.owned.add(item.id);
+      if (Number.isFinite(item.mag)) p.mags[i] = item.mag;
+      if (Number.isFinite(item.spare)) p.spare[i] = item.spare < 0 ? Infinity : item.spare;
+    }
+    if (Number.isFinite(run.wi)) Player.obj.wi = Math.max(0, Math.min(Weapons.list.length - 1, run.wi));
+    if (window.Feedback) Feedback.reset();
+  }
+
   /* ============ API cho menu (DOM) gọi vào ============ */
   window.Game = {
-    startWave(mapId) {
+    startWave(mapId, run) {
       AudioFX.ensure();
       mode = 'wave'; paused = false;
       this._ffaMode = false; this._ggMode = false; this._bossRush = false;
       this._soloMode = false;
       // 🗺️ SINH TỔN chọn map được như Đấu Đội — nhớ lại map để "ĐÁNH LẠI" đúng chỗ
-      this._waveMap = mapId || this._waveMap || 'deck';
+      this._waveMap = (run && run.map) || mapId || this._waveMap || 'deck';
       mapDef = Maps[this._waveMap] || Maps.deck; // map lạ/không có → Boong tàu cho an toàn
       _setupLevel(mapDef);
       Player.create(Level.spawn, 'P', false); // wave: chỉ có súng lục + lục lọi
@@ -144,10 +186,20 @@
       Wave.spawnPoints = (sp && sp.A)
         ? [...sp.A, ...sp.B].map((s) => [s[0] + Level.offsetX, s[1]]) // 🪟 dời theo map nới
         : Config.WAVE.SPAWNS;
-      Wave.start();
+      Wave.start(run ? run.seed : undefined);
+      if (run) _applyRun(run);           // 💾 TIẾP TỤC: áp tiến trình đã lưu
       Menu.hideAll();
       AudioFX.startMusic();
-      showToast('🌊 ' + mapDef.name + ' — Sống sót hết chồng quái nhé! Súng rải trên map — lụm bằng ' + Input.boundKey('pickup'));
+      showToast(run
+        ? ('💾 TIẾP TỤC — Wave ' + Wave.num + ' · ' + Wave.score + ' điểm')
+        : ('🌊 ' + mapDef.name + ' — Sống sót hết chồng quái nhé! Súng rải trên map — lụm bằng ' + Input.boundKey('pickup')));
+    },
+    /* 💾 TIẾP TỤC trận SINH TỒN đang dở (nút ở menu chính) */
+    continueWave() {
+      const run = (window.RunSave) ? RunSave.restore() : null;
+      if (!run) { showToast('❌ Không có trận nào đang dở để tiếp tục'); return false; }
+      this.startWave(run.map, run);
+      return true;
     },
     startDM(mapId) {
       AudioFX.ensure();

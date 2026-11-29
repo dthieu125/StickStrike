@@ -42,7 +42,7 @@
 | A1 | Viewport + PWA + fullscreen | Quick win | 0.5 buổi | ✅ |
 | A2 | Settings mở rộng + module Save dùng chung | Quick win | 1 buổi | ✅ |
 | A3 | Hitmarker, chỉ báo hướng bị bắn, kill feed, cảnh báo hết đạn | Quick win | 1 buổi | ✅ |
-| A4 | `server.js` phục vụ static + `package.json` + deploy | Hạ tầng | 0.5–1 buổi | ⬜ |
+| A4 | `server.js` phục vụ static + `package.json` + deploy | Hạ tầng | 0.5–1 buổi | ✅ |
 | A5 | Đưa test vào repo + `jsconfig.json` | Hạ tầng | 1 buổi | ⬜ |
 | B1 | Lưu run + seed + thử thách hằng ngày | Meta | 1–2 buổi | ⬜ |
 | B2 | Phòng tập + bảng DPS/TTK | Công cụ | 1 buổi | ⬜ |
@@ -736,6 +736,8 @@ ELITE_AFFIX: {
 > - Nối `Save` vào các module cũ (giữ nguyên tên khoá): market (vàng/súng/gear), gunup, stats, achievements, bossrush, mapedit, mapeditor draft, input binds, mobile device, Config.AI, wave best, menu (aim/màu/mũ/kỷ lục).
 >
 > **Đã kiểm chứng:** Chrome headless qua CDP — mở hộp thoại, kéo slider, OK ghi `ss_settings`, HUỶ trả lại, export→import round-trip, import file rác bị chặn, nút xoá không chạy khi `confirm=false`, tắt số damage ẩn chữ `42`, chuyển tab tự pause, bus âm lượng đúng 0.25/0.5/0.75 và mute→0→unmute về 0.25 — không lỗi console.
+>
+> **Kiểm chứng lại (29/11):** chạy lại trên bản hiện tại bằng CDP — slider kéo là nghe thấy ngay + **chưa** ghi `ss_settings`, ✖ HUỶ trả đúng giá trị cũ, ✔ OK ghi `master/autoReload/shake/dmgNum` và cập nhật dòng tóm tắt, 3 bus `master/sfx/music` đúng 0.6/0.85/0.55, mute hạ master về 0 rồi bật lại về đúng 0.45 (không bị đè mặc định), `Camera.addShake` × 0 khi TẮT rung, `Particles.density()` = 0.2, `Save.export/import/resetAll` round-trip đúng và không đụng khoá ngoài `ss_*` — 0 lỗi console. Không thấy thiếu sót → giữ nguyên code.
 
 #### A3. Phản hồi khi bắn
 - Hitmarker ở tâm ngắm (đổi màu headshot/kill).
@@ -761,6 +763,31 @@ ELITE_AFFIX: {
 - `package.json` với `npm start`, `npm test`.
 - (Tùy chọn) room code nhiều phòng.
 - **Xong khi:** máy 2 mở `http://IP:7331` là chơi, không cần copy thư mục.
+
+> ✅ **Trạng thái:** đã implement.
+>
+> **Đã có:**
+> - `server.js` làm 2 việc trên **cùng 1 cổng**: HTTP trả file tĩnh của game + WebSocket relay 2 người.
+>   - MIME đầy đủ (html/js/css/json/webmanifest/png/woff/mp3…), `Content-Length`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-cache` (sửa file là máy 2 thấy ngay).
+>   - `/` → `index.html`, `/healthz` → `ok` (kiểm tra server sống), chỉ nhận `GET`/`HEAD` (còn lại 405).
+>   - **Chặn path traversal**: `../`, `..%2f`, `js/../../` đều 403/404, không lộ file ngoài thư mục game.
+>   - `PORT` đọc từ biến môi trường (mặc định 7331), `PORT=0` → hệ điều hành tự chọn (dùng cho test); banner in đúng cổng THẬT + IP LAN dạng `http://IP:PORT`.
+>   - Tách `start(port, cb)` + `require.main === module` → `require('./server.js')` từ test không chiếm cổng.
+> - **Sửa lỗi relay thật:** máy kia đóng tab / rút mạng (gửi FIN) → server không đáp FIN nên socket treo tới 90s: phòng bị "đầy" ảo (người mới không vào được) và máy còn lại không nhận `bye`. Giờ `end` → `sock.end()`, dọn slot đúng 1 lần, `bye` tới ngay.
+> - `package.json`: `npm start` = `node server.js`, `npm test` = `node --test tests/`, `engines.node >= 18`.
+> - `tests/server.test.js` (11 test, không thư viện ngoài): `/` trả index, MIME js/css/manifest/icon, nosniff+no-cache, `/healthz`, HEAD, chặn path traversal, 404, 405, bắt tay WS + relay 2 chiều (tiếng Việt, payload > 125 byte), người thứ 3 bị báo phòng đầy, guest thoát → host nhận `bye`, thiếu `Sec-WebSocket-Key` → huỷ.
+> - `js/net/net.js`: `Net.defaultPort()` lấy **đúng cổng trang đang mở** (thay vì cứng `:7331`) → đổi `PORT`, chạy sau reverse-proxy/tunnel HTTPS (`wss://`) vẫn nối đúng; mở `file://` thì quay về 7331 như cũ. `host()` tự chọn `wss://` khi trang là https.
+> - `.gitignore` (node_modules, log, .vscode, file save tay…) + `README` ghi cách chạy ở dưới.
+>
+> **Sửa kèm (lỗi có sẵn, phát hiện khi test):**
+> - `js/world/hazards.js`: hazard chia theo `e.team` nên gọi `e.takeDamage()` cho cả **bot** (team 'A'/'B') — nhưng bot chỉ có `hit()` → `TypeError: e.takeDamage is not a function` đỏ console mỗi lần bot đứng trong mây độc/tia điện, và hazard **không trừ máu bot**. Giờ ưu tiên `takeDamage` nếu có, không thì `hit(..., 'M')` → đúng cho người, quái, bot.
+>
+> **Đã kiểm chứng:** `npm test` → **11/11 pass**. Chrome headless qua CDP:
+> - `http://127.0.0.1:7331/`: service worker đăng ký 1, manifest + icon 200, vào SINH TỒN / ĐẤU ĐỘI / về menu bình thường, **0 lỗi console**.
+> - Hazard: bot mất 21 máu (mây độc) và 18 máu (tia điện), người chơi mất 21 — không ném lỗi.
+> - `PORT=8099`: `Net.defaultPort()` = 8099, bắt tay WebSocket nhận `role: host` ("✅ Phòng đã mở"), 0 lỗi console.
+>
+> **Cách dùng:** máy chủ `npm start` → máy 2 mở `http://IP:7331` là chơi (không phải copy thư mục); trong game 🌐 2 NGƯỜI → VÀO PHÒNG gõ IP máy chủ.
 
 #### A5. Test + `jsconfig.json`
 - Tạo `tests/` + runner Node cho logic thuần (config, weapons, level wrap, save migrate, affix).
@@ -854,12 +881,12 @@ ELITE_AFFIX: {
 
 ### 4.4 Nhóm D — Nợ kỹ thuật
 - [ ] Overlay debug `?debug`: FPS, số entity, hitbox.
-- [ ] Audio bus riêng cho nhạc/SFX (A2).
-- [ ] localStorage có version + migrate + reset (A2).
-- [ ] `server.js` nhiều phòng + room code (A4).
+- [x] Audio bus riêng cho nhạc/SFX (A2).
+- [x] localStorage có version + migrate + reset (A2).
+- [ ] `server.js` nhiều phòng + room code (A4 — hiện 1 phòng, tối đa 2 người).
 - [ ] Net: interpolation/prediction nếu muốn online thật (hiện snapshot ~20Hz).
-- [ ] `.gitignore` + README ngắn.
-- [ ] Commit menu redesign đang dở **trước khi** làm bất cứ mục nào.
+- [x] `.gitignore` + README ngắn.
+- [x] Commit menu redesign đang dở **trước khi** làm bất cứ mục nào.
 
 ---
 

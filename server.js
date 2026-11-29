@@ -1,14 +1,17 @@
 /* =========================================================
- * SERVER.JS — máy CHỦ PHÒNG chạy file này để 2 máy nối mạng LAN
- *   > node server.js
- * Server chỉ là BỘ CHUYẾN TIẾP (relay): máy host chạy game thật,
- * máy guest gửi phím + nhận "ảnh chụp" thế giới. Không cần cài gì thêm.
+ * SERVER.JS — vừa phục vụ GAME (file tĩnh) vừa làm relay 2 người
+ *   > node server.js        (hoặc: npm start)
+ * Máy 2 chỉ cần mở http://IP:7331 là chơi — không phải copy thư mục.
+ * Cùng port 7331: HTTP trả file tĩnh, WebSocket chuyển tiếp phím/snapshot.
  * ========================================================= */
 'use strict';
 const http = require('http');
 const crypto = require('crypto');
 const os = require('os');
-const PORT = 7331;
+const fs = require('fs');
+const path = require('path');
+const PORT = Number(process.env.PORT) || 7331;
+const ROOT = __dirname;
 
 /* ── in ra các IP LAN để máy 2 gõ vào ô "VÀO PHÒNG" ── */
 function lanIPs() {
@@ -22,10 +25,70 @@ function lanIPs() {
   return out;
 }
 
-/* ── HTTP nhỏ để kiểm tra server sống + nhận nâng cấp WebSocket ── */
+/* ── MIME cho file tĩnh (đủ dùng cho game, không cần thư viện) ── */
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.txt': 'text/plain; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+};
+
+/* ── HTTP: phục vụ file tĩnh của game (máy 2 mở thẳng http://IP:7331) ── */
 const server = http.createServer((req, res) => {
-  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-  res.end('StickStrike relay đang chạy — mở game ở máy 2 và gõ IP này vào ô VÀO PHÒNG.');
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { Allow: 'GET, HEAD' });
+    return res.end('Method Not Allowed');
+  }
+
+  let urlPath;
+  try { urlPath = decodeURIComponent((req.url || '/').split('?')[0]); }
+  catch (e) { res.writeHead(400); return res.end('Bad Request'); }
+
+  if (urlPath === '/') urlPath = '/index.html';
+  if (urlPath === '/healthz') {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('ok');
+  }
+
+  // chặn ../ thoát khỏi thư mục game
+  const filePath = path.resolve(ROOT, '.' + path.sep + urlPath.replace(/^[/\\]+/, ''));
+  const rootWithSep = ROOT.toLowerCase() + path.sep;
+  if (filePath.toLowerCase() !== ROOT.toLowerCase()
+    && !filePath.toLowerCase().startsWith(rootWithSep)) {
+    res.writeHead(403);
+    return res.end('Forbidden');
+  }
+
+  fs.stat(filePath, (err, st) => {
+    if (err || !st.isFile()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('404 — không tìm thấy file');
+    }
+    const type = MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
+    res.writeHead(200, {
+      'Content-Type': type,
+      'Content-Length': st.size,
+      // dev: không cache để sửa file là máy 2 thấy ngay; SW vẫn tự cập nhật
+      'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    if (req.method === 'HEAD') return res.end();
+    fs.createReadStream(filePath).on('error', () => res.end()).pipe(res);
+  });
 });
 server.on('upgrade', onUpgrade);
 
@@ -46,6 +109,12 @@ function onUpgrade(req, sock) {
     'Sec-WebSocket-Accept: ' + accept + '\r\n\r\n'
   );
   sock.setNoDelay(true);
+  sock.setKeepAlive(true, 15000);
+  // máy ngủ / rút mạng không gửi FIN → tự dọn slot sau 90s im lặng
+  sock.setTimeout(90000, () => {
+    console.log('[' + new Date().toLocaleTimeString() + '] timeout — ngắt kết nối treo');
+    sock.destroy();
+  });
 
   /* chặn phòng quá đông (2 người là tối đa) */
   if (host && guest) {
@@ -77,6 +146,9 @@ function onUpgrade(req, sock) {
   });
 
   sock.on('close', () => {
+    // 🔧 chỉ dọn 1 lần (error → close có thể bắn 2 lần)
+    if (me.gone) return;
+    me.gone = true;
     const other = me.role === 'host' ? guest : host;
     if (me.role === 'host') host = null; else guest = null;
     console.log('[' + new Date().toLocaleTimeString() + '] ' + me.role.toUpperCase() + ' đã ngắt kết nối');
@@ -84,7 +156,11 @@ function onUpgrade(req, sock) {
       wsSend(other.sock, JSON.stringify({ t: 'bye' }));
     }
   });
-  sock.on('error', () => { /* im lặng — onclose lo phần dọn dẹp */ });
+  /* 🔧 máy kia đóng tab / rút mạng (gửi FIN) → PHẢI đáp lại FIN thì socket mới
+   * 'close' thật: trả phòng trống cho người khác vào, báo 'bye' cho máy còn lại
+   * và server.close() mới kết thúc (trước đây treo tới 90s → "phòng đầy" ảo). */
+  sock.on('end', () => { try { sock.end(); } catch (e) { /* bỏ qua */ } });
+  sock.on('error', () => { try { sock.destroy(); } catch (e) { /* bỏ qua */ } });
 }
 
 /* ── đọc 1 frame TEXT từ buffer (trả về chuỗi hoặc null nếu chưa đủ) ── */
@@ -136,14 +212,35 @@ function wsSend(sock, str, opcode) {
   sock.write(Buffer.concat([head, data]));
 }
 
-server.listen(PORT, () => {
+/* Chạy trực tiếp (`node server.js` / `npm start`) mới mở cổng —
+ * `require('./server.js')` từ tests chỉ lấy server ra, không chiếm cổng. */
+function start(portWanted, cb) {
+  host = null;      // phòng luôn bắt đầu TRỐNG (tests mở/đóng server nhiều lần)
+  guest = null;
+  server.listen(portWanted === undefined ? PORT : portWanted, () => {
+    const port = server.address().port;
+    banner(port);
+    if (cb) cb(port);
+  });
+  return server;
+}
+
+/* PORT=0 → hệ điều hành tự chọn cổng trống (tests dùng) → đọc lại cổng THẬT */
+function banner(port) {
   console.log('');
   console.log('  ╔══════════════════════════════════════════════════╗');
-  console.log('  ║   STICKSTRIKE — MÁY CHỦ LAN (relay 2 người)       ║');
+  console.log('  ║   STICKSTRIKE — SERVER GAME + RELAY 2 NGƯỜI       ║');
   console.log('  ╠══════════════════════════════════════════════════╣');
-  console.log('  ║  Máy 2 mở game → 🌐 2 NGƯỜI → VÀO PHÒNG, gõ IP:  ║');
-  for (const ip of lanIPs()) console.log('  ║    ▸ ' + ip.padEnd(42, ' ') + ' ║');
+  console.log('  ║  Máy 2 mở TRÌNH DUYỆT, vào địa chỉ:              ║');
+  for (const ip of lanIPs()) console.log('  ║    ▸ http://' + (ip + ':' + port).padEnd(37, ' ') + ' ║');
+  console.log('  ║  rồi 🌐 2 NGƯỜI → VÀO PHÒNG, gõ IP trên          ║');
   console.log('  ║  (không tắt cửa sổ này trong lúc chơi!)          ║');
   console.log('  ╚══════════════════════════════════════════════════╝');
+  console.log('  ▸ đang chạy tại http://localhost:' + port + '  (cổng ' + port + ')');
   console.log('');
-});
+}
+
+module.exports = { server, start, PORT, ROOT, lanIPs, MIME };
+
+/* chạy trực tiếp mới mở cổng (require từ tests thì không) */
+if (require.main === module) start();

@@ -1,0 +1,15 @@
+{
+  "name": "stickstrike",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StickStrike — game bắn súng người que: wave, boss rush, đấu đội, co-op LAN",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}

@@ -20,9 +20,17 @@ window.Net = {
   },
 
   /* ═══ KẾT NỐI ═══ */
+  /* Cổng mặc định: dùng đúng cổng trang đang mở (server.js phục vụ game + relay
+   * cùng 1 cổng) — nhờ vậy đổi PORT hay chạy qua tunnel HTTPS vẫn nối đúng.
+   * Mở thẳng file:// thì quay về 7331 như cũ. */
+  defaultPort() {
+    return (location.port && +location.port > 0) ? +location.port : 7331;
+  },
   host() {
     this._reset('host');
-    return this._open('ws://' + (location.hostname || 'localhost') + ':7331', 'host');
+    const secure = location.protocol === 'https:';
+    const scheme = secure ? 'wss://' : 'ws://';
+    return this._open(scheme + (location.hostname || 'localhost') + ':' + this.defaultPort(), 'host');
   },
   join(ip) {
     this._reset('guest');
@@ -32,7 +40,7 @@ window.Net = {
     // gõ sẵn ws:// hay wss:// (tunnel HTTPS) thì GIỮ NGUYÊN giao thức đó
     const scheme = /^wss:\/\//.test(ip.trim()) ? 'wss://' : 'ws://';
     const addr = ip.trim().replace(/^wss?:\/\//, '');
-    const url = /:\d+$/.test(addr) ? scheme + addr : scheme + addr + ':7331';
+    const url = /:\d+$/.test(addr) ? scheme + addr : scheme + addr + ':' + this.defaultPort();
     return this._open(url, 'guest');
   },
   _reset(mode) {

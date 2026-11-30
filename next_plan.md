@@ -46,7 +46,7 @@
 | A5 | Đưa test vào repo + `jsconfig.json` | Hạ tầng | 1 buổi | ✅ |
 | A6 | 🐢 Setting nhịp độ game (hệ số tốc độ toàn cục) | Quick win | 0.5 buổi | ✅ |
 | B1 | Lưu run + seed + thử thách hằng ngày | Meta | 1–2 buổi | ✅ |
-| B2 | Phòng tập + bảng DPS/TTK | Công cụ | 1 buổi | ⬜ |
+| B2 | Phòng tập + bảng DPS/TTK | Công cụ | 1 buổi | ✅ |
 | B5 | Tối ưu render nền/tile + fixed timestep | Hiệu năng | 1–2 buổi | ⬜ |
 | C1 | Móc câu / jetpack + map dọc | Ý tưởng mới | 3–5 buổi | ⬜ |
 | C2 | Tường phá được + phòng không trọng lực | Ý tưởng mới | 3–5 buổi | ⬜ |
@@ -872,6 +872,28 @@ ELITE_AFFIX: {
 - Mode `training`: mở khóa mọi súng, đạn vô hạn, bia bất tử.
 - Hiện DPS / TTK / số phát trúng realtime.
 - **Xong khi:** cân bằng súng có số liệu, không cần đoán.
+
+> ✅ **Trạng thái:** đã implement.
+>
+> **Đã có:**
+> - `js/game/training.js` (`window.Training`): bia **bất tử** (nhận sát thương, không bao giờ chết) rộng 90px đặt cách 320px; đo bằng cách gọi **thật** `Bullets.fireHitscan` → số đo khớp trong trận (có kiểm tra tường, tầm bắn, nhiều viên của shotgun).
+> - Chỉ số mỗi khẩu: **DPS** (sát thương ÷ thời gian đang bắn), **TTK** (giây hạ mục tiêu 100 máu, **đã tính nạp đạn**), **DPS thực tế** (gồm cả nạp), số phát, số trúng, tỉ lệ trúng, dame, băng, thời gian nạp, sát thương cả băng.
+> - **Tự dò vùng trống cả X lẫn Y** để đặt bia — cần thiết vì map nới theo khung nhìn (viewport hẹp thì "giữa màn hình" có thể là trong tường/sàn). Không tìm được chỗ → báo `skipped: 'nomap'` chứ không trả DPS 0 gây hiểu nhầm.
+> - Rocket/plasma (`kind: 'proj'`) báo `skipped: 'proj'` + ghi chú, vì đạn phải bay rồi mới nổ — DPS phụ thuộc khoảng cách, không đo bằng hitscan được.
+> - Menu chính → 🛠️ TIỆN ÍCH → **🎯 PHÒNG TẬP · DPS**: bảng 8 cột xếp hạng **theo DPS giảm dần**, tô vàng hạng 1 / đỏ hạng cuối, nút **▶ ĐO LẠI TẤT CẢ**, ghi rõ "súng GỐC" hay "đang tính cả nâng cấp bạn đã mua".
+> - Tự nạp map nếu mở từ menu (chưa vào trận) → bảng luôn có số.
+> - `css/style.css`: `.train-table` (grid 8 cột, số canh phải, `tabular-nums`), gọn lại ở màn < 620px.
+> - `tests/training.test.js` (5 test): DPS = damage ÷ fireDelay, TTK đúng số phát (shotgun 1 phát = 8 viên × 9 → 2 phát ≈ 1.7s), `dpsReal < dps`, xếp hạng giảm dần cho cả 11 khẩu, dọn bia khỏi `Combatants` (không rò rỉ).
+>
+> **Sửa kèm (bug thật do test bắt được):**
+> - `measure()` gọi `fireHitscan` **1 lần/phát** trong khi game thật gọi **1 lần/viên** (`Player.fire` lặp `w.pellets`) → shotgun bị đo DPS 10.6 thay vì 84.7 (thiếu 8×). Giờ lặp đúng số viên.
+> - Tỉ lệ trúng chia cho số phát chứ không chia số viên → shotgun ra 12.5% thay vì 100%. Giờ chia theo `shots × pellets`.
+>
+> **Đã kiểm chứng:** `npm test` → **58/58 pass**; `tsc -p jsconfig.json` sạch. Chrome headless qua CDP (1280×720 **và** 420×820):
+> - Số đo khớp lý thuyết: PST 72.7 (= 16/0.22) · SG 84.7 (= 72/0.85) · AK 200 · SMG 120 · SNP 82.6 · GAT 214.3 (= 6/0.028).
+> - Bảng 9 hàng hit-scan xếp giảm dần; GAT/AK/MNG đầu bảng, PST/SG cuối; rocket+plasma có dòng "bỏ đo" riêng.
+> - Nâng rifle lên cấp 10 → DPS 200 → **304.3** (đúng +50% dame + nạp nhanh).
+> - Đo xong game vẫn chạy bình thường, `Combatants` không rò rỉ bia. **0 lỗi console**.
 
 #### B5. Tối ưu render
 - Pre-render nền sao/tinh vân + tilemap ra offscreen canvas.

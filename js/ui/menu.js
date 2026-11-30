@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * MENU — giao diện DOM (menu chính, pause, game over, kết thúc trận)
  * Hiệu ứng CSS thuần (không phụ thuộc thư viện ngoài — chơi offline vẫn ổn);
  * muốn "xa xỉ" hơn sau này có thể cắm Anime.js v4 animate các panel này.
@@ -14,7 +14,7 @@ window.Menu = {
     this.game = game;
     const $ = (id) => document.getElementById(id);
     this.el = {
-      menu: $('menu'), pause: $('pause'), gameover: $('gameover'), matchend: $('matchend'), tips: $('tips'), market: $('market'), keys: $('keys'), net: $('net'), settings: $('settings'), mymaps: $('mymaps'), mapeditor: $('mapeditor'), setModal: $('setModal'), achievements: $('achievements'),
+      menu: $('menu'), pause: $('pause'), gameover: $('gameover'), matchend: $('matchend'), tips: $('tips'), market: $('market'), keys: $('keys'), net: $('net'), settings: $('settings'), mymaps: $('mymaps'), mapeditor: $('mapeditor'), setModal: $('setModal'), achievements: $('achievements'), training: $('training'),
       mapName: $('mapName'), records: $('records'), hatBtn: $('hatBtn'),
       goTitle: $('goTitle'), goStats: $('goStats'),
       meTitle: $('meTitle'), meStats: $('meStats'),
@@ -93,6 +93,10 @@ window.Menu = {
     };
     $('btnAchBack').onclick = () => { AudioFX.click(); this.show('menu'); };
     $('btnTips').onclick = () => { AudioFX.click(); this.show('tips'); };
+    // 🎯 PHÒNG TẬP · DPS — đo mọi súng rồi hiện bảng
+    $('btnTraining').onclick = () => { AudioFX.click(); this.show('training'); this.trainingRender(); };
+    $('btnTrainRun').onclick = () => { AudioFX.click(); this.trainingRender(); };
+    $('btnTrainBack').onclick = () => { AudioFX.click(); this.show('menu'); };
     $('btnTipsBack').onclick = () => { AudioFX.click(); this.show('menu'); };
     // ⚙️ CÀI ĐẶT — mỗi mục 1 DÒNG, bấm mở hộp thoại riêng (✔ OK lưu · ✖ HUỶ bỏ)
     $('btnSettings').onclick = () => { AudioFX.click(); this.show('settings'); this._setRefresh(); };
@@ -776,19 +780,64 @@ window.Menu = {
     }
   },
 
+  /* 🎯 PHÒNG TẬP · DPS — đo rồi vẽ bảng xếp hạng theo DPS giảm dần */
+  trainingRender() {
+    const $ = (id) => document.getElementById(id);
+    const note = $('trainNote');
+    const box = $('trainTable');
+    if (!box) return;
+    if (!window.Training) { if (note) note.textContent = '❌ Thiếu module Training'; return; }
+
+    // đo (đồng bộ, rất nhanh — chỉ gọi hàm, không chạy game)
+    const all = Training.measureAll();
+    const rank = Training.ranked();
+    const skipped = all.filter((r) => r.skipped);
+
+    if (note) {
+      const upg = (window.GunUp && Object.keys(GunUp.lv).length > 0)
+        ? ' · <b>đang tính cả nâng cấp</b> bạn đã mua' : ' · súng GỐC (chưa nâng cấp)';
+      note.innerHTML = '✅ Đo xong ' + rank.length + ' khẩu hit-scan' + upg +
+        (skipped.length ? ' · bỏ qua ' + skipped.length + ' khẩu đạn bay (rocket/plasma)' : '');
+    }
+
+    let html = '<div class="tr-head">' +
+      '<span>#</span><span>SÚNG</span><span>DPS</span><span>TTK</span>' +
+      '<span>DAME</span><span>BĂNG</span><span>NẠP</span><span>×BĂNG</span></div>';
+
+    rank.forEach((r, i) => {
+      const cls = i === 0 ? ' top' : (i === rank.length - 1 ? ' bottom' : '');
+      html += '<div class="tr-row' + cls + '">' +
+        '<span class="tr-rank">' + (i + 1) + '</span>' +
+        '<span class="tr-name" title="' + r.name + '">' + r.short + '</span>' +
+        '<span class="tr-dps">' + r.dps + '</span>' +
+        '<span>' + (r.ttk === null ? '—' : r.ttk + 's') + '</span>' +
+        '<span>' + r.damage + (r.pellets > 1 ? '×' + r.pellets : '') + '</span>' +
+        '<span>' + r.mag + '</span>' +
+        '<span>' + r.reload + 's</span>' +
+        '<span>' + r.magDmg + '</span></div>';
+    });
+
+    if (skipped.length) {
+      html += '<p class="tr-skip">🚀 Bỏ đo: ' + skipped.map((r) =>
+        r.short + ' (' + r.damage + ' dame nổ diện rộng)').join(' · ') +
+        ' — đạn bay rồi mới nổ, số DPS phụ thuộc khoảng cách.</p>';
+    }
+    box.innerHTML = html;
+  },
+
   show(panel) {
     Market.hide(); KeySettings.hide(); // rời chợ / bảng phím nếu đang mở
     // rời màn 🛠️ THIẾT KẾ MAP (sang màn khác) → đóng editor cho khỏi vẽ ngầm
     if (panel !== 'mapeditor' && window.MapEditor && MapEditor.isOpen) MapEditor.close();
     // đóng hộp thoại Cài Đặt nếu đang mở (đổi màn hình = bỏ chỉnh dở)
     if (this.el.setModal) this.el.setModal.classList.add('hidden');
-    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements'].forEach((id) => {
+    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training'].forEach((id) => {
       this.el[id].classList.toggle('hidden', id !== panel);
     });
   },
   hideAll() {
     if (this.el.setModal) this.el.setModal.classList.add('hidden');
-    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements'].forEach((id) => this.el[id].classList.add('hidden'));
+    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training'].forEach((id) => this.el[id].classList.add('hidden'));
     // 🛠️ rời màn editor (vào trận / về menu) → dừng vòng vẽ + lưu bản nháp
     if (window.MapEditor && MapEditor.isOpen) MapEditor.close();
   },

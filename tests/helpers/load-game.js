@@ -122,6 +122,7 @@ function loadGame(files) {
     'js/game/combatants.js',
     'js/game/runsave.js',
     'js/game/daily.js',
+    'js/game/training.js',
     'js/entities/monster.js',
   ];
   for (const f of list) { runFile(sandbox, f); sandbox.mirror(); }

@@ -835,6 +835,44 @@ canvas#game {
   padding: 12px 16px 10px;
   display: flex;
   flex-direction: column;
+/* 🎯 PHÒNG TẬP — bảng DPS/TTK (8 cột, chia đều, số canh phải) */
+.train-table { margin-top: 6px; font-variant-numeric: tabular-nums; }
+.train-table .tr-head,
+.train-table .tr-row {
+  display: grid;
+  grid-template-columns: 34px 1fr 74px 62px 72px 54px 58px 62px;
+  align-items: center; gap: 4px;
+  padding: 6px 8px; border-radius: 6px;
+}
+.train-table .tr-head {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+  color: rgba(150, 175, 215, 0.85); text-transform: uppercase;
+  border-bottom: 1px solid rgba(90, 120, 170, 0.3);
+}
+.train-table .tr-row {
+  font-size: 13px; border-bottom: 1px solid rgba(90, 120, 170, 0.12);
+}
+.train-table .tr-row:nth-child(even) { background: rgba(30, 45, 75, 0.35); }
+.train-table .tr-row.top {
+  background: rgba(250, 204, 21, 0.16); border-left: 3px solid #facc15;
+}
+.train-table .tr-row.bottom {
+  background: rgba(244, 63, 94, 0.14); border-left: 3px solid #f43f5e;
+}
+.train-table .tr-rank { font-weight: 700; color: rgba(150, 175, 215, 0.8); text-align: right; }
+.train-table .tr-name { font-weight: 700; color: #9fc0ff; }
+.train-table .tr-dps { font-weight: 700; color: #4ade80; }
+.train-table .tr-head span:not(:nth-child(2)) { text-align: right; }
+.train-table .tr-row span:nth-child(n+3) { text-align: right; }
+.train-table .tr-skip {
+  margin: 10px 0 0; font-size: 12px; color: rgba(190, 220, 240, 0.7);
+  border-left: 3px solid rgba(167, 139, 250, 0.5); padding-left: 8px;
+}
+@media (max-width: 620px) {
+  .train-table .tr-head,
+  .train-table .tr-row { grid-template-columns: 26px 1fr 62px 52px 46px 44px 46px 50px; font-size: 12px; padding: 5px 5px; }
+}
+
   gap: 8px;
   text-align: left;
   overflow-y: auto;   /* màn thấp: cuộn để không cắt nút, canvas vẫn co giãn */

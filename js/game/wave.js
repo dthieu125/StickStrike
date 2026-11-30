@@ -344,7 +344,17 @@ window.Wave = {
           }
           if (this.offers && this.timer <= 2) this.chooseOffer(Rng.int(this.offers.length));
         }
+        // 🎯 PERK ĐẦU RUN: chọn bằng 1/2/3 trong lúc đếm ngược; hết giờ tự bốc
+        if (window.RunPerk && RunPerk.offers) {
+          const pin = (window.Mobile && Mobile.active()) ? Mobile.input : window.Input;
+          if (pin) {
+            if (pin.wasPressed('slot0')) RunPerk.choose(0);
+            else if (pin.wasPressed('slot1')) RunPerk.choose(1);
+            else if (pin.wasPressed('slot2')) RunPerk.choose(2);
+          }
+        }
         if (this.timer <= 0) {
+          if (window.RunPerk && RunPerk.offers) RunPerk.choose(Rng.int(RunPerk.offers.length));
           this._buildQueue();
           this.state = 'active';
           this._activateEvent(); // 🎲 event bốc từ lần nghỉ trước (nếu có)

@@ -51,7 +51,7 @@
 | C1 | Móc câu / jetpack + map dọc | Ý tưởng mới | 3–5 buổi | ⬜ |
 | C2 | Tường phá được + phòng không trọng lực | Ý tưởng mới | 3–5 buổi | ⬜ |
 | C3 | Gadget đặt được + mode giữ lõi | Ý tưởng mới | 3–5 buổi | ⬜ |
-| C4 | Tiến hóa súng cấp 10 + perk đầu run | Chiều sâu | 2–3 buổi | ⬜ |
+| C4 | Tiến hóa súng cấp 10 + perk đầu run | Chiều sâu | 2–3 buổi | ✅ |
 | C5 | Cosmetics + nhiệm vụ ngày | Meta | 2–3 buổi | ⬜ |
 | C6 | Ghost race / replay | Ý tưởng mới | 2–4 buổi | ⬜ |
 | C7 | Map editor trong game | Công cụ | 3–5 buổi | ✅ |
@@ -947,6 +947,27 @@ ELITE_AFFIX: {
 - Cấp 10 chọn hướng tiến hóa (shotgun → đạn cháy, rail → sét xích, plasma → hút).
 - Đầu run chọn 1 trong 3 perk (2 dash, hồi máu khi headshot, đạn nảy).
 - **File:** `weapons.js`, `gunup.js`, `market.js`, `wave.js`.
+
+> ✅ **Trạng thái:** đã implement.
+>
+> **Tiến hóa cấp 10 (`js/weapons/weapons.js`, `js/weapons/gunup.js`, `js/ui/market.js`):**
+> - Mỗi khẩu trong 3 khẩu chủ lực có **2 hướng** (kế hoạch ghi 1, làm 2 cho có lựa chọn):
+>   - `shotgun`: 🔥 **ĐẠN CHÁY** (thiêu đốt 35% dame/giây trong 3s) · 🎯 **ĐẠN CHÙM XUYÊN** (+2 viên, xuyên 2 bia, tản −30%).
+>   - `rail`: ⚡ **SÉT XÍCH** (nhảy sang 2 mục tiêu gần, 60% dame) · 🔋 **QUÁ TẢI** (+2 xuyên, +25% dame).
+>   - `plasma`: 🌀 **HỐ ĐEN** (vụ nổ HÚT quái vào tâm trước khi gây dame) · ☀️ **NOVA** (bán kính +60%, dame +10%).
+> - Chọn/đổi hướng **miễn phí** ngay trong cửa hàng khi khẩu đã cấp 10 — 2 nút thay chỗ nút "MAX"; lưu vĩnh viễn ở khoá mới `ss_gunEvo` (không đụng `ss_gunLv`/save cũ).
+> - `GunUp.stats()` gắn cờ hiệu ứng (`ignite` / `chain` / `pull` / `pierceBase`…) để `bullet.js` đọc, **không** nhân đôi sát thương.
+> - Hiệu ứng runtime: `bullet.js` (gắn `burnT/burnDps` khi trúng, `chainLightning()` vẽ tia chớp nối nạn nhân, `explode()` kéo quái từng bước nhỏ có kiểm tra tường), `monster.js` (cháy trừ máu gom lẻ mỗi frame, không gọi `hit()` 60 lần/giây).
+>
+> **Perk đầu run (`js/game/runperk.js` — file mới, nạp sau `wave.js`):**
+> - 🏃 **DASH KÉP** (2 lượt lướt dồn, hết lượt mới hồi chiêu chung — `Player.tryDash` đếm `dashCharge`) · 🩸 **HÚT MÁU** (headshot hồi 4 máu) · ⤴️ **ĐẠN NẢY** (tia trúng tường dội tia phụ 50% dame, đoán mặt tường bằng ô kề bên).
+> - Bảng 1/2/3 hiện ở màn đếm ngược wave 1 (giữa màn hình, có viền hover + đếm ngược "tự bốc"); hết giờ tự chọn ngẫu nhiên → không bao giờ vào trận tay trắng.
+> - Co-op: host bốc hộ, guest bấm 1/2/3 gửi `{t:'perk'}`; trạng thái `perk` / `dashMax` / `dashCharge` đi kèm snapshot người chơi, `RunPerk.offers` gửi riêng để guest thấy bảng.
+> - Checkpoint `ss_run` lưu thêm `perk` → **TIẾP TỤC** đúng perk đang chơi; save cũ không có `perk` thì mở lại bảng chọn.
+> - HUD góc dưới trái hiện perk đang dùng; phím 1/2/3 tạm không đổi súng khi bảng perk còn mở.
+> - `tests/evolution.test.js` (7 test): chặn chọn tiến hóa khi chưa cấp 10, stats từng hướng, lưu/nạp `ss_gunEvo`, id lạ bị từ chối, RunPerk mở đúng 3 lựa chọn và áp cho **mọi** người chơi, TIẾP TỤC áp lại perk đã lưu.
+>
+> **Đã kiểm tra thật (Chrome headless + CDP):** tiến hóa shotgun cho `ignite 4.72`; bảng perk hiện đúng 3 thẻ; bấm 1 → `dash2` áp cho người chơi; 2 lần dash liền được, lần 3 bị chặn tới khi hồi; vào wave 1 quái trồi bình thường; bắn bia giả: burn 3s/4.72 dps, sét xích gây 68 dame cho bia phụ, hố đen kéo bia 12px; mobile 420px và về menu không lỗi console.
 
 #### C5. Cosmetics + nhiệm vụ ngày
 - Vệt chạy, màu loé nòng, hiệu ứng chết, mũ, skin súng vẽ bằng code.

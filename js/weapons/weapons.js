@@ -54,6 +54,11 @@ window.Weapons = {
       sound: 'shotgun', tracerColor: '#ffc46b', tracerWidth: 1.6,
       alt: { name: 'SLUG XUYÊN', desc: '1 viên đặc 45 dame XUYÊN mọi bia (cự ly xa hơn)', delay: 1.0 },
       perk: { name: 'Nạp thêm viên', desc: 'Mỗi phát +1 viên bi' },
+      /* 🧬 TIẾN HÓA CẤP 10 — chọn 1 hướng (miễn phí, lưu vĩnh viễn) */
+      evolutions: [
+        { id: 'dragon', icon: '🔥', name: 'ĐẠN CHÁY', desc: 'Đạn thiêu đốt: +35% sát thương/giây trong 3s (bắn dồn càng cháy)' },
+        { id: 'flechette', icon: '🎯', name: 'ĐẠN CHÙM XUYÊN', desc: '+2 viên bi · xuyên 2 bia · tản đạn −30%' },
+      ],
     },
     {
       id: 'rifle', name: 'Súng trường AK', short: 'AK', price: 150,
@@ -95,6 +100,11 @@ window.Weapons = {
       sound: 'rail', tracerColor: '#54e0ff', tracerWidth: 3.5, tracerLife: 0.3,
       alt: { name: 'ĐÔI TIA', desc: '2 tia điện song song, mỗi tia 70% dame', delay: 1.2 },
       perk: { name: 'Cuộn siêu dẫn', desc: 'Nạp đạn nhanh hơn thêm 20%' },
+      /* 🧬 TIẾN HÓA CẤP 10 */
+      evolutions: [
+        { id: 'storm', icon: '⚡', name: 'SÉT XÍCH', desc: 'Tia điện nhảy sang 2 mục tiêu gần nhất (60% sát thương)' },
+        { id: 'overload', icon: '🔋', name: 'QUÁ TẢI', desc: '+2 xuyên bia · sát thương +25%' },
+      ],
     },
     {
       id: 'rocket', name: 'Phóng tên lửa', short: 'RKT', price: 450,
@@ -115,6 +125,11 @@ window.Weapons = {
       sound: 'plasma',
       alt: { name: 'CẦU NẢY', desc: 'Cầu plasma NẢY tường tới 3 lần rồi mới nổ', delay: 0.4 },
       perk: { name: 'Lõi ổn định', desc: 'Vùng nổ rộng hơn +15%' },
+      /* 🧬 TIẾN HÓA CẤP 10 */
+      evolutions: [
+        { id: 'singularity', icon: '🌀', name: 'HỐ ĐEN', desc: 'Vụ nổ HÚT quái quanh tâm vào giữa trước khi gây sát thương' },
+        { id: 'nova', icon: '☀️', name: 'NOVA', desc: 'Bán kính nổ +60% · sát thương +10%' },
+      ],
     },
     {
       /* ── 🔫 GATLING — khẩu ĐỘC QUYỀN chỉ bán ở 🏪 MARKET (8888 vàng tích luỹ) ──

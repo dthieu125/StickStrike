@@ -61,6 +61,9 @@ window.Player = {
       dashT: 0,       // 🏃 thời gian lướt còn lại
       dashCd: 0,      // hồi chiêu dash
       dashDir: 1,     // hướng lướt
+      dashMax: 1,     // số lần lướt dồn được (perk DASH KÉP → 2)
+      dashCharge: 1,  // số lần lướt còn lại trước khi hồi chiêu
+      perk: null,     // 🎯 perk đầu run: 'dash2' | 'leech' | 'bounce'
       iframe: 0,      // giây bất tử (dash né đạn)
       grenCd: 0,      // 💣 hồi chiêu lựu đạn
       gunKick: 0,
@@ -271,10 +274,13 @@ window.Player = {
    * Tách hàm riêng để test logic được (update cần mô phỏng phím). */
   tryDash(p, dir) {
     const D = Config.DASH;
-    if (p.dashCd > 0 || p.hp <= 0) return false;
+    if (p.hp <= 0) return false;
+    // 🎯 perk DASH KÉP: 2 lần lướt liền; hết lượt mới vào hồi chiêu chung
+    if ((p.dashCharge || 0) <= 0) return false;
+    p.dashCharge--;
+    if (p.dashCharge <= 0) p.dashCd = D.CD;
     p.dashDir = dir || p.facing || 1;
     p.dashT = D.TIME;
-    p.dashCd = D.CD;
     p.iframe = D.IFRAME;
     p.vy = Math.min(p.vy, -40); // nhấc nhẹ lên — lướt "trên không" tí cho đã
     AudioFX.dash();
@@ -314,6 +320,7 @@ window.Player = {
 
     /* 🏃 DASH: hồi chiêu + đang lướt thì đè tốc độ thường */
     p.dashCd = Math.max(0, p.dashCd - dt);
+    if (p.dashCd <= 0) p.dashCharge = p.dashMax || 1; // hồi đầy lượt lướt
     p.iframe = Math.max(0, p.iframe - dt);
     if (inp.wasPressed('dash') && !shopBlocks) this.tryDash(p, dir);
     if (p.dashT > 0) {
@@ -389,8 +396,8 @@ window.Player = {
 
     /* ── 5. Đổi súng ── */
     // đang có bảng chọn (modifier 1/2/3 hoặc 🗺️ CHỌN ĐƯỜNG) → các phím số dành cho CHỌN
-    const offersActive = window.Wave && Wave.state === 'intermission'
-      && (Wave.offers || Wave.nodeOpen);
+    const offersActive = (window.Wave && Wave.state === 'intermission' && (Wave.offers || Wave.nodeOpen))
+      || (window.Wave && Wave.state === 'countdown' && window.RunPerk && RunPerk.offers);
     if (!offersActive) {
       for (let i = 0; i < 10; i++) {
         if (inp.wasPressed('slot' + i)) this.selectWeapon(p, i);
@@ -534,7 +541,15 @@ window.Player = {
       }
       if (totalDmg > 0) {
         Particles.text(tx, ty - 10, String(totalDmg), anyHead ? '#ffe066' : '#ffffff', anyHead ? 16 : 12);
-        if (anyHead) Particles.text(tx, ty - 28, 'HEADSHOT!', '#ffe066', 12);
+        if (anyHead) {
+          Particles.text(tx, ty - 28, 'HEADSHOT!', '#ffe066', 12);
+          // 🎯 PERK ĐẦU RUN "HÚT MÁU": headshot hồi 4 máu
+          if (p.perk === 'leech' && p.hp > 0 && p.hp < p.maxHp) {
+            const heal = Math.min(4, p.maxHp - p.hp);
+            p.hp += heal;
+            if (heal >= 1) Particles.text(p.x + p.w / 2, p.y - 14, '+' + Math.round(heal) + '❤️', '#7ef27a', 11);
+          }
+        }
       }
     }
 

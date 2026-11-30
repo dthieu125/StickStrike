@@ -7,7 +7,8 @@
  * áp dụng ngay cho mọi chế độ (wave + deathmatch). Bot KHÔNG được nâng cấp.
  * ========================================================= */
 window.GunUp = {
-  lv: {}, // id khẩu súng → cấp 0..5
+  lv: {},  // id khẩu súng → cấp 0..10
+  evo: {}, // id khẩu súng → id hướng tiến hóa cấp 10 (ss_gunEvo)
 
   load() {
     try {
@@ -20,13 +21,39 @@ window.GunUp = {
           }
         }
       }
+      const evo = Save.getJSON('ss_gunEvo', null);
+      if (evo) {
+        for (const w of Weapons.list) {
+          const id = evo[w.id];
+          if (id && (w.evolutions || []).some((e) => e.id === id)) this.evo[w.id] = id;
+        }
+      }
     } catch (e) { /* file lưu hỏng → bỏ qua */ }
   },
   save() {
     Save.setJSON('ss_gunLv', this.lv);
+    Save.setJSON('ss_gunEvo', this.evo);
   },
 
   lvl(id) { return this.lv[id] || 0; },
+
+  /* 🧬 TIẾN HÓA CẤP 10: danh sách hướng của khẩu (rỗng = khẩu chưa có tiến hóa) */
+  evolutions(w) { return (w && w.evolutions) || []; },
+  evoOf(id) { return this.evo[id] || null; },
+  evoDef(id) {
+    const w = Weapons.list.find((x) => x.id === id);
+    if (!w) return null;
+    return this.evolutions(w).find((e) => e.id === this.evoOf(id)) || null;
+  },
+  /* chọn hướng tiến hóa — CHỈ khi đã cấp 10; đổi hướng được (không mất vàng) */
+  chooseEvo(id, evoId) {
+    const w = Weapons.list.find((x) => x.id === id);
+    if (!w || this.lvl(id) < Config.UPGRADE.MAX_LV) return false;
+    if (!this.evolutions(w).some((e) => e.id === evoId)) return false;
+    this.evo[id] = evoId;
+    this.save();
+    return true;
+  },
 
   /* Giá lên CẤP KẾ tiếp — càng lên càng đắt (lv0→1 rẻ nhất, lv4→5 đắt nhất)
    * 🔫 súng ĐỘC QUYỀN chợ (Gatling): đắt GẤP ĐÔI khẩu đắt nhất + làm tròn
@@ -83,6 +110,19 @@ window.GunUp = {
         case 'rail':    s.reload *= 0.8; break;               // cuộn siêu dẫn
         case 'rocket':  s.explodeRadius = Math.round(s.explodeRadius * 1.2); break;
         case 'plasma':  s.explodeRadius = Math.round(s.explodeRadius * 1.15); break;
+      }
+    }
+    /* 🧬 TIẾN HÓA CẤP 10 — hiệu ứng thật đọc bởi bullet.js/player.js qua s.evo */
+    const evo = (lv >= Config.UPGRADE.MAX_LV) ? this.evoOf(w.id) : null;
+    if (evo) {
+      s.evo = evo;
+      switch (evo) {
+        case 'dragon':     s.ignite = Math.max(1, s.damage * 0.35); break; // đạn cháy (dps)
+        case 'flechette':  s.pellets += 2; s.pierceBase = (s.pierceBase || 0) + 2; s.spread *= 0.7; break;
+        case 'storm':      s.chain = { n: 2, radius: 240, mul: 0.6 }; break; // sét xích
+        case 'overload':   s.pierceBase = (s.pierceBase || 0) + 2; s.damage *= 1.25; break;
+        case 'singularity': s.pull = 1; break;                              // hố đen hút
+        case 'nova':       s.explodeRadius = Math.round(s.explodeRadius * 1.6); s.damage *= 1.1; break;
       }
     }
     s.reload = Math.max(0.2, s.reload); // nạp không thể nhanh hơn 0.2s

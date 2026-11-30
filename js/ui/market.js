@@ -219,6 +219,13 @@ window.Market = {
       else if (it.lv === Config.UPGRADE.ALT_LV - 1) out.push('⓶ Lên tiếp cấp 3 mở ALT-FIRE: ' + (w.alt ? w.alt.name : ''));
       if (it.lv >= Config.UPGRADE.PERK_LV && w.perk) out.push('⭐ ĐÃ MỞ PERK: ' + w.perk.desc);
       else if (it.lv === Config.UPGRADE.PERK_LV - 1 && w.perk) out.push('⭐ Lên tiếp mở PERK: ' + w.perk.desc);
+      const evos = GunUp.evolutions(w);
+      if (evos.length) {
+        const cur = GunUp.evoDef(w.id);
+        if (cur) out.push('🧬 ĐÃ TIẾN HÓA: ' + cur.name + ' — ' + cur.desc);
+        else if (it.maxed) out.push('🧬 CẤP 10 — chọn 1 hướng tiến hóa (miễn phí, đổi được)');
+        else out.push('🧬 Cấp 10 mở 2 hướng tiến hóa: ' + evos.map((e) => e.name).join(' / '));
+      }
       out.push('💾 Cấp độ lưu VĨNH VIỄN — dùng cho mọi trận (bot không được nâng cấp)');
     } else {
       const def = Config.MARKET[it.gid];
@@ -232,8 +239,13 @@ window.Market = {
   /* trạng thái món (dòng trước nút MUA) */
   _statusOf(it) {
     if (it.kind === 'mgun') return it.owned ? '✅ ĐÃ SỞ HỮU VĨNH VIỄN' : '❌ CHƯA SỞ HỮU';
-    if (it.kind === 'up') return it.maxed ? '⭐ CẤP TỐI ĐA ' + Config.UPGRADE.MAX_LV + '/' + Config.UPGRADE.MAX_LV
-      : '🔧 CẤP ' + it.lv + '/' + Config.UPGRADE.MAX_LV;
+    if (it.kind === 'up') {
+      if (!it.maxed) return '🔧 CẤP ' + it.lv + '/' + Config.UPGRADE.MAX_LV;
+      const cur = GunUp.evoDef(it.w.id);
+      if (cur) return '🧬 ĐÃ TIẾN HÓA: ' + cur.name;
+      if (GunUp.evolutions(it.w).length) return '⭐ CẤP TỐI ĐA — CHỌN HƯỚNG TIẾN HÓA';
+      return '⭐ CẤP TỐI ĐA ' + Config.UPGRADE.MAX_LV + '/' + Config.UPGRADE.MAX_LV;
+    }
     const def = Config.MARKET[it.gid];
     if (def.kind === 'use') return '🧪 TIÊU HAO — bền ' + Gear.state.shield + '/100';
     return it.owned ? '✅ ĐÃ TRANG BỊ (VĨNH VIỄN)' : '❌ CHƯA CÓ';
@@ -274,6 +286,9 @@ window.Market = {
       window.showToast && showToast('🔧 ' + it.w.name + ' lên cấp ' + lv + '!');
       if (lv === Config.UPGRADE.ALT_LV && it.w.alt) showToast('⓶ Mở ALT-FIRE: ' + it.w.alt.name + ' (chuột phải / E)');
       if (lv === Config.UPGRADE.PERK_LV && it.w.perk) showToast('⭐ PERK: ' + it.w.perk.desc);
+      if (lv === Config.UPGRADE.MAX_LV && GunUp.evolutions(it.w).length) {
+        showToast('🧬 ĐẠT CẤP 10 — chọn hướng TIẾN HÓA cho ' + it.w.name + ' ở 2 nút bên dưới!');
+      }
     } else {
       window.showToast && showToast('🛍️ Đã mua ' + Config.MARKET[it.gid].name + '!');
     }
@@ -447,29 +462,57 @@ window.Market = {
         }
       }
 
+      const evos = (it.kind === 'up' && it.maxed) ? GunUp.evolutions(it.w) : [];
+
       // trạng thái
       ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
       ctx.fillStyle = it.owned ? '#4ade80' : '#f0abfc';
-      ctx.fillText(this._statusOf(it), DX + 12, DY + DH - 60);
+      ctx.fillText(this._statusOf(it), DX + 12, DY + DH - (evos.length ? 76 : 60));
 
-      // nút MUA / NÂNG
-      const btn = { x: DX + 12, y: DY + DH - 42, w: DW - 24, h: 32 };
-      const canBuy = this._canBuy(it);
-      this.rows.push({ ...btn, action: 'buy' });
-      const hoverB = mouse.x >= btn.x && mouse.x <= btn.x + btn.w && mouse.y >= btn.y && mouse.y <= btn.y + btn.h;
-      ctx.fillStyle = canBuy ? (hoverB ? 'rgba(255,209,64,0.45)' : 'rgba(255,209,64,0.22)')
-        : 'rgba(255,255,255,0.08)';
-      ctx.fillRect(btn.x, btn.y, btn.w, btn.h);
-      ctx.strokeStyle = canBuy ? '#ffd943' : 'rgba(255,255,255,0.15)';
-      ctx.strokeRect(btn.x, btn.y, btn.w, btn.h);
-      ctx.textAlign = 'center';
-      ctx.font = '700 14px "Segoe UI", system-ui, sans-serif';
-      ctx.fillStyle = canBuy ? '#fff6dd' : 'rgba(200,215,235,0.45)';
-      const verb = it.kind === 'up' ? '⬆ NÂNG' : '🛒 MUA';
-      const buyLabel = it.owned ? (it.maxed ? '⭐ MAX' : '✔️ ĐÃ CÓ RỒI')
-        : canBuy ? verb + ' — ' + this._priceOf(it) + ' 💰' : '💸 THIẾU VÀNG';
-      ctx.fillText(buyLabel, btn.x + btn.w / 2, btn.y + 7);
-      ctx.textAlign = 'left';
+      if (evos.length) {
+        /* 🧬 TIẾN HÓA CẤP 10 — 2 nút cạnh nhau, bấm để chọn/đổi hướng */
+        const chosen = GunUp.evoOf(it.w.id);
+        const bw = (DW - 24 - 8) / 2;
+        evos.forEach((e, k) => {
+          const b = { x: DX + 12 + k * (bw + 8), y: DY + DH - 52, w: bw, h: 40 };
+          this.rows.push({ ...b, action: 'evo:' + it.w.id + ':' + e.id });
+          const on = chosen === e.id;
+          const hov = mouse.x >= b.x && mouse.x <= b.x + b.w && mouse.y >= b.y && mouse.y <= b.y + b.h;
+          ctx.fillStyle = on ? 'rgba(74,222,128,0.30)'
+            : hov ? 'rgba(240,171,252,0.25)' : 'rgba(240,171,252,0.10)';
+          ctx.fillRect(b.x, b.y, b.w, b.h);
+          ctx.strokeStyle = on ? '#4ade80' : 'rgba(240,171,252,0.65)';
+          ctx.lineWidth = on ? 2 : 1;
+          ctx.strokeRect(b.x, b.y, b.w, b.h);
+          ctx.textAlign = 'center';
+          ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
+          ctx.fillStyle = on ? '#b9ffd0' : '#ffe6ff';
+          ctx.fillText(e.icon + ' ' + e.name, b.x + b.w / 2, b.y + 5);
+          ctx.font = '500 10px "Segoe UI", system-ui, sans-serif';
+          ctx.fillStyle = 'rgba(230,235,245,0.7)';
+          ctx.fillText(e.desc.length > 34 ? e.desc.slice(0, 33) + '…' : e.desc, b.x + b.w / 2, b.y + 22);
+          ctx.textAlign = 'left';
+        });
+      } else {
+        // nút MUA / NÂNG
+        const btn = { x: DX + 12, y: DY + DH - 42, w: DW - 24, h: 32 };
+        const canBuy = this._canBuy(it);
+        this.rows.push({ ...btn, action: 'buy' });
+        const hoverB = mouse.x >= btn.x && mouse.x <= btn.x + btn.w && mouse.y >= btn.y && mouse.y <= btn.y + btn.h;
+        ctx.fillStyle = canBuy ? (hoverB ? 'rgba(255,209,64,0.45)' : 'rgba(255,209,64,0.22)')
+          : 'rgba(255,255,255,0.08)';
+        ctx.fillRect(btn.x, btn.y, btn.w, btn.h);
+        ctx.strokeStyle = canBuy ? '#ffd943' : 'rgba(255,255,255,0.15)';
+        ctx.strokeRect(btn.x, btn.y, btn.w, btn.h);
+        ctx.textAlign = 'center';
+        ctx.font = '700 14px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = canBuy ? '#fff6dd' : 'rgba(200,215,235,0.45)';
+        const verb = it.kind === 'up' ? '⬆ NÂNG' : '🛒 MUA';
+        const buyLabel = it.owned ? (it.maxed ? '⭐ MAX' : '✔️ ĐÃ CÓ RỒI')
+          : canBuy ? verb + ' — ' + this._priceOf(it) + ' 💰' : '💸 THIẾU VÀNG';
+        ctx.fillText(buyLabel, btn.x + btn.w / 2, btn.y + 7);
+        ctx.textAlign = 'left';
+      }
     }
 
     /* ── ÔNG GIÀ CHỦ TIỆM (dùng chung bộ máy Keeper + hình vẽ của Shop) ── */
@@ -503,7 +546,18 @@ window.Market = {
       if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) {
         if (r.action === 'close') this.hide();
         else if (r.action === 'buy') this._tryBuy();
-        else if (String(r.action).startsWith('tab:')) {
+        else if (String(r.action).startsWith('evo:')) {
+          const [, wid, eid] = String(r.action).split(':');
+          if (GunUp.chooseEvo(wid, eid)) {
+            const w = Weapons.list.find((x) => x.id === wid);
+            const e = GunUp.evoDef(wid);
+            AudioFX.reloadEnd();
+            this._bought = true;
+            this.keeper = Keeper.new('happy');
+            window.showToast && showToast('🧬 ' + (w ? w.name : wid) + ' TIẾN HÓA: ' + (e ? e.name : eid) + '!');
+            this._refreshSel();
+          } else AudioFX.empty();
+        } else if (String(r.action).startsWith('tab:')) {
           this.tab = r.action.slice(4);
           this._refreshSel();
           AudioFX.click();

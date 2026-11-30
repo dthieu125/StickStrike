@@ -152,6 +152,12 @@
       if (Number.isFinite(item.spare)) p.spare[i] = item.spare < 0 ? Infinity : item.spare;
     }
     if (Number.isFinite(run.wi)) Player.obj.wi = Math.max(0, Math.min(Weapons.list.length - 1, run.wi));
+    // 🎯 perk đầu run đã lưu trong checkpoint — áp lại cho cả 2 người
+    if (window.RunPerk && run.perk) {
+      RunPerk.picked = run.perk;
+      RunPerk.offers = null;
+      RunPerk.applyAll();
+    }
     if (window.Feedback) Feedback.reset();
   }
 
@@ -179,6 +185,8 @@
         Player.obj = Player.list[0];
         Net.send({ t: 'start', mapId: mapDef.id, vw: viewW }); // gửi đúng map + khung nhìn đang chọn
       }
+      // 🎯 PERK ĐẦU RUN: run mới mở 3 lựa chọn; TIẾP TỤC thì áp lại perk đã chọn
+      if (window.RunPerk) RunPerk.start(run ? run.perk : null);
       Pickups.spawnForMap(mapDef, false); // rải SÚNG cả map wave — lụm bằng G như DM (không rải túi máu, máu mua ở cửa hàng)
       Props.spawnForMap(mapDef); // 🛢️ vật thể phá được — chỉ chế độ Sinh tồn (vàng rơi chỉ nghiêng về wave)
       if (window.Hazards) Hazards.spawnForMap(mapDef); // ☠️ ống ga / cột điện — đọc từ mapDef
@@ -399,6 +407,7 @@
     Player.create({ x: Level.spawn.x + 46, y: Level.spawn.y }, 'P', false, 1);
     Player.list[1].color = '#ffb347'; // người 2 màu CAM
     Player.obj = Player.list[1]; // 🔧 máy guest = NGƯỜI 2 (chắc chắn đúng, không phụ thuộc create)
+    if (window.RunPerk) RunPerk.reset(); // 🎯 chờ snapshot host gửi perk/offers
     Wave.start();            // trạng thái ban đầu (snapshot máy host sẽ đè lên ngay)
     Net._monMap = {};        // dựng lại bảng ghép quái
     if (window.Hazards) Hazards.spawnForMap(mapDef); // ☠️ hazard CHỈ ĐỂ VẼ (host mô phỏng damage — guest không tự trừ máu!)
@@ -462,6 +471,12 @@
       else if (inp.wasPressed('slot1')) Net.send({ t: 'offer', i: 1 });
       else if (inp.wasPressed('slot2')) Net.send({ t: 'offer', i: 2 });
     }
+    // 🎯 perk đầu run (host bốc hộ — 2 người dùng chung 1 perk)
+    if (window.RunPerk && RunPerk.offers && Wave.state === 'countdown') {
+      if (inp.wasPressed('slot0')) Net.send({ t: 'perk', i: 0 });
+      else if (inp.wasPressed('slot1')) Net.send({ t: 'perk', i: 1 });
+      else if (inp.wasPressed('slot2')) Net.send({ t: 'perk', i: 2 });
+    }
     // 🏪 tiệm: phím B + CLICK (nuốt click → gửi yêu cầu MUA sang host)
     // 🎨 GĐ 23: bấm Ô grid = CHỌN XEM (đổi sel, không gửi gì); bấm nút MUA = gửi {t:'buy'}
     if (Wave.state === 'intermission') {
@@ -504,6 +519,7 @@
         case 'in': Net.applyRemoteInput(m); break;   // phím + chuột của bạn 2
         case 'node': Wave.chooseNode(m.i); break;    // bạn 2 chọn lá 🗺️
         case 'offer': Wave.chooseOffer(m.i); break;  // bạn 2 chọn modifier ⚡
+        case 'perk': if (window.RunPerk) RunPerk.choose(m.i); break; // bạn 2 chọn perk 🎯
         case 'shop': // bạn 2 bấm B / nút đóng tiệm
           if (Wave.state === 'intermission') {
             if (Wave.resting) Shop.setOpen(false);
@@ -1002,6 +1018,13 @@
       ctx.font = '600 16px "Segoe UI", system-ui, sans-serif';
       ctx.fillStyle = '#ffe066';
       ctx.fillText('💰 ' + p.money, 16, viewH - 104);
+      // 🎯 perk đầu run đang dùng
+      const pd = window.RunPerk ? RunPerk.def(p.perk) : null;
+      if (pd) {
+        ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = '#f0abfc';
+        ctx.fillText(pd.icon + ' ' + pd.name, 16, viewH - 88);
+      }
 
       // 🤝 co-op: thanh máu ĐỒNG ĐỘI + tiến độ đang CỨU (gục = chạy tới cứu!)
       if (Player.list.length > 1) {
@@ -1047,6 +1070,47 @@
       ctx.font = '600 14px "Segoe UI", system-ui, sans-serif';
       ctx.fillStyle = 'rgba(160,200,240,0.8)';
       ctx.fillText(sub + '   ·   Điểm: ' + Wave.score, viewW / 2, 42);
+
+      /* 🎯 PERK ĐẦU RUN — hiện ở màn đếm ngược wave 1, chọn 1/2/3 */
+      if (window.RunPerk && RunPerk.offers && Wave.state === 'countdown') {
+        const midY = viewH / 2;
+        ctx.textAlign = 'center';
+        ctx.font = '700 15px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = '#f0abfc';
+        ctx.fillText('🎯 PERK ĐẦU RUN — CHỌN 1 TRONG 3 (phím 1 / 2 / 3)', viewW / 2, midY - 84);
+
+        const cw = 300, ch = 62, gap = 16;
+        const total = RunPerk.offers.length * cw + (RunPerk.offers.length - 1) * gap;
+        ctx.textAlign = 'left';
+        RunPerk.offers.forEach((o, i) => {
+          const x = (viewW - total) / 2 + i * (cw + gap);
+          const y = midY - 58;
+          const hov = Input.mouse.x >= x && Input.mouse.x <= x + cw && Input.mouse.y >= y && Input.mouse.y <= y + ch;
+          ctx.fillStyle = hov ? 'rgba(240,171,252,0.18)' : 'rgba(24,12,34,0.88)';
+          ctx.fillRect(x, y, cw, ch);
+          ctx.strokeStyle = hov ? '#f0abfc' : 'rgba(240,171,252,0.45)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, y, cw, ch);
+          ctx.fillStyle = '#f0abfc';
+          ctx.fillRect(x + 10, y + 10, 22, 22);
+          ctx.font = '700 15px Consolas, monospace';
+          ctx.fillStyle = '#2a0a33';
+          ctx.fillText(String(i + 1), x + 15, y + 14);
+          ctx.font = '700 15px "Segoe UI", system-ui, sans-serif';
+          ctx.fillStyle = '#ffe066';
+          ctx.fillText(o.icon + ' ' + o.name, x + 42, y + 11);
+          ctx.font = '400 12px "Segoe UI", system-ui, sans-serif';
+          ctx.fillStyle = 'rgba(235,220,245,0.85)';
+          ctx.fillText(o.desc, x + 42, y + 34);
+        });
+        if (Wave.timer <= 6) {
+          ctx.textAlign = 'center';
+          ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+          ctx.fillStyle = 'rgba(255,180,120,0.85)';
+          ctx.fillText('Tự bốc ngẫu nhiên sau ' + Math.max(0, Math.ceil(Wave.timer)) + 's', viewW / 2, midY + 16);
+        }
+        ctx.textAlign = 'left';
+      }
 
       /* ── bảng chọn 1/3 modifier cho trận NÀY — hiện trong lúc chọn lá xong (countdown)
        *    hoặc giữa 2 wave (intermission). Đặt GIỮA MÀN HÌNH (góp ý người chơi:

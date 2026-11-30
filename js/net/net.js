@@ -169,6 +169,7 @@ window.Net = {
       event: Wave.event ? Wave.event.id : null,
       nodes: Wave.nextNodes ? Wave.nextNodes.map((n) => ({ ...n })) : null,
       offers: Wave.offers ? Wave.offers.map((o) => ({ ...o })) : null,
+      perks: (window.RunPerk && RunPerk.offers) ? RunPerk.offers.map((p) => ({ ...p })) : null,
       shopOpen: !!(window.Shop && Shop.open),
       players: Player.list.map((p) => this._snapObj(p)),
       monsters: Monsters.list.map((m) => {
@@ -225,7 +226,8 @@ window.Net = {
       const inp = (window.Mobile && Mobile.active()) ? Mobile.input : Input;
       // 🔫 đổi súng: số 1-0 / lăn chuột → GỬI YÊU CẦU (host đổi hộ, view theo snapshot)
       //   đang chọn lá 🗺️ / modifier ⚡ (phím 1/2/3 cho việc khác) thì KHÔNG đổi súng
-      const slotBusy = window.Wave && Wave.state === 'intermission' && (Wave.offers || Wave.nodeOpen);
+      const slotBusy = (window.Wave && Wave.state === 'intermission' && (Wave.offers || Wave.nodeOpen))
+        || (window.RunPerk && RunPerk.offers);
       if (!slotBusy) {
         for (let i = 0; i < 10; i++) if (inp.wasPressed('slot' + i)) this.send({ t: 'wi', i });
         if (inp.mouse.wheel !== 0) this.send({ t: 'wiw', d: inp.mouse.wheel > 0 ? 1 : -1 });
@@ -270,6 +272,7 @@ window.Net = {
     W.event = s.event ? W.EVENTS.find((e) => e.id === s.event) || null : null;
     W.nextNodes = s.nodes || null;
     W.offers = s.offers || null;
+    if (window.RunPerk && s.perks !== undefined) RunPerk.offers = s.perks || null;
     if (window.Shop) Shop.open = !!s.shopOpen;
 
     /* ── quái: map theo id — mới thì tạo, mất thì gỡ ── */

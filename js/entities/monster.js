@@ -192,6 +192,25 @@ window.Monsters = {
       m.spawnFade = Math.min(1, m.spawnFade + dt * 2);
       m.biteCd -= dt; m.spitCd -= dt; m.jumpCd -= dt; m.leapCd = (m.leapCd || 0) - dt;
 
+      /* 🔥 ĐẠN CHÁY (shotgun tiến hóa): trừ máu theo giây, gom lẻ rồi mới trừ
+       * để không gọi hit() 60 lần/giây (mỗi lần đều phát sinh hiệu ứng/âm thanh). */
+      if (m.burnT > 0) {
+        m.burnT -= dt;
+        m.burnAcc = (m.burnAcc || 0) + (m.burnDps || 0) * dt;
+        if (m.burnAcc >= 1) {
+          const burn = Math.floor(m.burnAcc);
+          m.burnAcc -= burn;
+          m.hit(burn, false, m.x + m.w / 2, m.y + m.h * 0.4, 'P', m.burnOwner, 'burn');
+          m.flash = 0.08;
+        }
+        m.burnFx = (m.burnFx || 0) - dt;
+        if (m.burnFx <= 0) {
+          m.burnFx = 0.28;
+          Particles.sparks(m.x + m.w / 2 + (Math.random() - 0.5) * m.w, m.y + m.h * 0.35, -Math.PI / 2, 3, '#ff8a3c');
+        }
+        if (m.dead) continue; // cháy chết → xác xử lý ở frame sau (kamikaze vẫn nổ)
+      }
+
       const dx = Level.wrapDx(p.x + p.w / 2 - (m.x + m.w / 2)); // map vòng tròn: đuổi theo qua mép map
       const dist = Math.abs(dx);
       m.facing = dx >= 0 ? 1 : -1;

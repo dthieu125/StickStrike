@@ -32,7 +32,7 @@ window.Bullets = {
 
   /* Bắn 1 tia. Trả về { dmg, head, kill, x, y } */
   fireHitscan(x, y, angle, w, shooterTeam, owner) {
-    if (window.Stats) Stats.onShot(owner, w); // 📊 đếm phát bắn của NGƯỜI CHƠI
+    if (window.Stats && !w._ricochet) Stats.onShot(owner, w); // 📊 đếm phát bắn (tia nảy không tính thêm)
     const step = 5;
     const dx = Math.cos(angle) * step, dy = Math.sin(angle) * step;
     let cx = x, cy = y;
@@ -65,6 +65,19 @@ window.Bullets = {
         endX = cx; endY = cy;
         // 🔊 tiếng trúng theo BỀ MẶT — nhưng cây/thùng prop để hitAt dưới lo (1 tiếng duy nhất)
         if (this.surfaceAt(cx, cy) === 'metal') AudioFX.hitSurface('metal');
+        /* 🎯 PERK ĐẦU RUN "ĐẠN NẢY": tia trúng tường dội 1 tia phụ 50% sát thương.
+         * Đoán mặt tường bằng ô bên cạnh: chặn ngang → đổi dấu sin; chặn đứng → đổi dấu cos. */
+        if (owner && owner.perk === 'bounce' && !w._ricochet && shooterTeam === 'P') {
+          const px = cx - dx, py = cy - dy;
+          const side = Level.blocksShotAt(cx, py);   // tường ĐỨNG cạnh điểm chạm
+          const flat = Level.blocksShotAt(px, cy);   // sàn/trần cạnh điểm chạm
+          const na = (flat && !side) ? -angle : (Math.PI - angle);
+          Particles.sparks(cx, cy, na, 6, '#7df3ff');
+          this.fireHitscan(cx, cy, na, {
+            ...w, damage: (w.damage || 0) * 0.5, _ricochet: true,
+            tracerColor: '#7df3ff', tracerWidth: 1.2, tracerLife: 0.06,
+          }, shooterTeam, owner);
+        }
         break;
       }
       // trúng ai không?
@@ -102,6 +115,15 @@ window.Bullets = {
             Particles.blood(cx, cy, angle, isHead ? 12 : 6, c.bloodColor);
             Level.splatter(cx, cy, angle, isHead);
           }
+          /* 🧬 SHOTGUN TIẾN HÓA "ĐẠN CHÁY": gắn thiêu đốt (dps lấy từ GunUp.stats) */
+          if (w.ignite && !c.dead && applied > 0) {
+            c.burnT = Math.max(c.burnT || 0, 3);
+            c.burnDps = Math.max(c.burnDps || 0, w.ignite);
+            c.burnOwner = owner;
+            Particles.sparks(cx, cy, 0, 5, '#ff7a2f');
+          }
+          /* 🧬 RAIL TIẾN HÓA "SÉT XÍCH": tia điện nhảy sang mục tiêu gần */
+          if (w.chain && !c.dead) this.chainLightning(cx, cy, w, shooterTeam, owner, c);
           endX = cx; endY = cy;
           if (!w.pierceTargets) {
             if (pierceLeft > 0) pierceLeft--; // modifier xuyên: tiếp tục bay
@@ -127,6 +149,38 @@ window.Bullets = {
     // 📊 1 phát trúng (tính 1 lần dù xuyên nhiều bia) — accuracy + damage + headshot
     if (window.Stats && totalDmg > 0) Stats.onHit(owner, w, totalDmg, anyHead);
     return { dmg: totalDmg, head: anyHead, kill: killed, x: endX, y: endY };
+  },
+
+  /* 🧬 RAIL "SÉT XÍCH" — nhảy sang N mục tiêu gần nhất trong bán kính,
+   * mỗi bước 60% sát thương gốc, vẽ tia chớp nối các nạn nhân. Không đệ quy. */
+  chainLightning(x, y, w, shooterTeam, owner, primary) {
+    const ch = w.chain;
+    if (!ch || !(ch.n > 0)) return;
+    const hit = new Set();
+    if (primary) hit.add(primary);
+    let fx = x, fy = y;
+    for (let i = 0; i < ch.n; i++) {
+      let best = null, bd = ch.radius;
+      for (const c of Combatants.hostiles(shooterTeam)) {
+        if (c === primary || c.dead || c.untargetable || hit.has(c)) continue;
+        const tx = c.x + c.w / 2, ty = c.y + c.h / 2;
+        const d = Math.hypot(tx - fx, ty - fy);
+        if (d < bd) { bd = d; best = c; }
+      }
+      if (!best) break;
+      hit.add(best);
+      const tx = best.x + best.w / 2, ty = best.y + best.h / 2;
+      this._pushTracer({
+        x1: fx, y1: fy, x2: tx, y2: ty,
+        life: 0.14, maxLife: 0.14, color: '#9ff3ff', width: 2.4,
+      });
+      const dmg = Math.round(w.damage * (ch.mul || 0.6));
+      const applied = best.hit(dmg, false, tx, ty, shooterTeam, owner, 'chain');
+      Particles.sparks(tx, ty, 0, 6, '#9ff3ff');
+      if (window.Net && Net.mode === 'host') Net.fx({ k: 'hit', x: tx, y: ty, a: 0, c: best.bloodColor });
+      if (applied > 0 && best.bloodColor) Particles.blood(tx, ty, 0, 3, best.bloodColor);
+      fx = tx; fy = ty;
+    }
   },
 
   fireProjectile(x, y, angle, w, shooterTeam, owner) {
@@ -168,6 +222,26 @@ window.Bullets = {
    *   (đạn không xuyên sàn nhưng rung sập sàn — đúng góp ý "bazoka phóng lựu") */
   explode(x, y, w, shooterTeam, owner) {
     let appliedTotal = 0; // 📊 tổng sát thương vụ nổ gây ra cho NGƯỜI CHƠI này
+    /* 🧬 PLASMA "HỐ ĐEN": hút quái quanh tâm vào giữa TRƯỚC khi tính sát thương.
+     * Kéo từng bước nhỏ + kiểm tra tường → không nhét quái vào trong tường. */
+    if (w.pull) {
+      const R = w.explodeRadius * 2.2;
+      for (const c of Combatants.hostiles(shooterTeam)) {
+        if (c.dead || c.untargetable) continue;
+        const tx = c.x + c.w / 2, ty = c.y + c.h / 2;
+        const d = Math.hypot(tx - x, ty - y);
+        if (d <= 1 || d >= R) continue;
+        const k = (1 - d / R) * (c.type === 'boss' ? 10 : 26);
+        const nx = c.x + (x - tx) / d * k;
+        const ny = c.y + (y - ty) / d * k;
+        if (!Level.rectOverlapsSolid(nx, c.y, c.w, c.h)) c.x = nx;
+        if (!Level.rectOverlapsSolid(c.x, ny, c.w, c.h)) c.y = ny;
+        c.vx = (c.vx || 0) + (x - tx) / d * k * 8;
+        c.vy = (c.vy || 0) + (y - ty) / d * k * 8;
+        Particles.add({ type: 'dot', x: tx, y: ty, vx: (x - tx) / d * 80, vy: (y - ty) / d * 80,
+          life: 0.25, size: 2.2, color: '#c084fc', gravity: 0 });
+      }
+    }
     for (const c of Combatants.hostiles(shooterTeam)) {
       if (c.untargetable) continue; // 🪱 giun đang lặn — miễn nhiễm
       const tx = c.x + c.w / 2, ty = c.y + c.h / 2;

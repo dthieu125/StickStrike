@@ -28,6 +28,7 @@ window.RunSave = {
       lastRest: !!wave.lastRest,
       bossCleared: !!wave.bossCleared,
       mods: Object.assign({}, wave.mods),
+      perk: (window.RunPerk ? RunPerk.picked : null), // 🎯 perk đầu run đang dùng
       // súng: id + băng hiện tại + đạn dự trữ của từng khẩu đang có
       weapons: Weapons.list.map((w, i) => ({
         id: w.id,
@@ -95,6 +96,7 @@ window.RunSave = {
       lastRest: !!d.lastRest,
       bossCleared: !!d.bossCleared,
       mods: d.mods || {},
+      perk: d.perk || null,
       weapons: Array.isArray(d.weapons) ? d.weapons : [],
       wi: d.wi || 0,
       hp: d.hp,

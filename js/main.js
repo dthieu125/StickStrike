@@ -580,7 +580,7 @@
     }
     const dt = Time.step(rawDt); // hitstop làm chậm thời gian trong tích tắc
 
-    if (fps > 0) fps += (1 / Math.max(rawDt, 0.0001) - fps) * 0.05;
+    if (fps > 0) fps += (1 / Math.max(window.GameLoop && GameLoop.frameDt, 0.0001) - fps) * 0.05;
 
     if (mode === 'menu') {
       // 🏪 CỬA HÀNG (canvas) — bấm chuột/tap + ESC đóng tiệm
@@ -827,6 +827,7 @@
   }
 
   /* viền đỏ khi bị đánh / máu thấp */
+  let _vigCache = { key: '', grad: null }; // ⚡ B5: gradient viền tạo lại chỉ khi đổi màu/độ đậm/cỡ
   function drawVignette() {
     const p = Player.obj;
     if (!p) return;
@@ -847,24 +848,37 @@
       color = 'rgba(255,0,30,';
     }
     if (a <= 0.01) return;
-    const g2 = ctx.createRadialGradient(viewW / 2, viewH / 2, viewH * 0.35, viewW / 2, viewH / 2, viewH * 0.75);
-    g2.addColorStop(0, color + '0)');
-    g2.addColorStop(1, color + a.toFixed(2) + ')');
-    ctx.fillStyle = g2;
+    // ⚡ B5: a đổi mỗi frame nhưng chỉ cần làm tròn 2 số → cache gradient theo khoá
+    const key = color + a.toFixed(2) + '|' + viewW + 'x' + viewH;
+    if (_vigCache.key !== key) {
+      const g2 = ctx.createRadialGradient(viewW / 2, viewH / 2, viewH * 0.35, viewW / 2, viewH / 2, viewH * 0.75);
+      g2.addColorStop(0, color + '0)');
+      g2.addColorStop(1, color + a.toFixed(2) + ')');
+      _vigCache = { key, grad: g2 };
+    }
+    ctx.fillStyle = _vigCache.grad;
     ctx.fillRect(0, 0, viewW, viewH);
   }
 
   /* 🎲 event SƯƠNG MÙ: phủ lớp sương mờ ngoài tầm nhìn 300px quanh người chơi */
+  let _fogGrad = null, _fogR = 0; // ⚡ B5: gradient sương tạo 1 lần, translate theo người chơi
   function drawFog() {
     if (!(mode === 'wave' && Wave.state === 'active' && Wave.event && Wave.event.id === 'fog')) return;
     const p = Player.obj;
     if (!p) return;
     const cx = p.x + p.w / 2 - Camera.x, cy = p.y + p.h / 2 - Camera.y;
-    const g = ctx.createRadialGradient(cx, cy, Config.EVENT.FOG_RANGE * 0.55, cx, cy, Config.EVENT.FOG_RANGE * 1.25);
-    g.addColorStop(0, 'rgba(190,205,220,0)');
-    g.addColorStop(1, 'rgba(190,205,220,0.88)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, viewW, viewH);
+    const R = Config.EVENT.FOG_RANGE;
+    if (!_fogGrad || _fogR !== R) {
+      _fogGrad = ctx.createRadialGradient(0, 0, R * 0.55, 0, 0, R * 1.25);
+      _fogGrad.addColorStop(0, 'rgba(190,205,220,0)');
+      _fogGrad.addColorStop(1, 'rgba(190,205,220,0.88)');
+      _fogR = R;
+    }
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = _fogGrad;
+    ctx.fillRect(-cx, -cy, viewW, viewH);
+    ctx.restore();
   }
 
   function drawAimGuide(p) {
@@ -891,6 +905,7 @@
     ctx.restore();
   }
 
+  const _muzzleGrads = Object.create(null); // ⚡ B5: gradient chớp nòng theo cỡ súng — tạo 1 lần
   function drawMuzzleFlash(p) {
     if (p.muzzleTimer <= 0) return;
     const w = Weapons.list[p.wi];
@@ -899,10 +914,15 @@
     ctx.save();
     ctx.translate(m.x, m.y);
     ctx.rotate(p.aimAngle);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 16 * s);
-    g.addColorStop(0, 'rgba(255,255,230,0.95)');
-    g.addColorStop(0.4, 'rgba(255,200,80,0.75)');
-    g.addColorStop(1, 'rgba(255,150,40,0)');
+    const key = String(s);
+    let g = _muzzleGrads[key];
+    if (!g) {
+      g = ctx.createRadialGradient(0, 0, 0, 0, 0, 16 * s);
+      g.addColorStop(0, 'rgba(255,255,230,0.95)');
+      g.addColorStop(0.4, 'rgba(255,200,80,0.75)');
+      g.addColorStop(1, 'rgba(255,150,40,0)');
+      _muzzleGrads[key] = g;
+    }
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(0, 0, 16 * s, 0, Math.PI * 2);

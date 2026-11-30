@@ -10,25 +10,30 @@
 window.GameLoop = {
   error: null, // lỗi gần nhất (main.js đọc để hiện toast)
 
+  /* ⚡ B5 — BƯỚC MÔ PHỎNG CỐ ĐỊNH (fixed timestep):
+   * Mỗi frame thực được chia thành các bước 1/60 giây, cộng dồn phần dư.
+   * Lợi ích: máy 30Hz hay 144Hz đều mô phỏng CÙNG một nhịp → vật lý/va chạm
+   * ổn định, frame dài (lag, chuyển tab) không làm xuyên tường.
+   * Chọn 1/60 (không phải 1/120): toàn bộ AI/quái được cân bằng theo 60 nhịp/giây;
+   * bước 1/120 sẽ khiến quyết định ngẫu nhiên của bot chạy gấp đôi và tốn CPU gấp đôi.
+   * Cạnh phím (wasPressed) được XOÁ giữa các bước → 1 lần bấm không chạy 2 lần. */
+  FIXED_STEP: 1 / 60,
+  MAX_STEPS: 3,      // trần 50ms/frame — khớp mức chặn dt cũ (1/20)
+  _acc: 0,           // phần thời gian dư chưa mô phỏng
+  frameDt: 1 / 60,   // thời gian frame THẬT (giây) — main.js đo FPS bằng số này
+
   start(update, render) {
     let last = performance.now();
 
     const tick = (now) => {
-      let dt = (now - last) / 1000; // giây
+      const frame = (now - last) / 1000; // giây thực của frame này
       last = now;
-
-      // Chặn dt quá lớn (mở tab khác quay lại) → tránh "xuyên tường"
-      if (dt > 1 / 20) dt = 1 / 20;
 
       // Đăng ký frame kế tiếp TRƯỚC — bug cũng không làm đứng vòng lặp
       requestAnimationFrame(tick);
 
       try {
-        update(dt);
-        render();
-        // 📱 mobile: dồn input ẢO (cạnh của Input thật còn nguyên) — phải TRƯỚC Input.endFrame
-        if (window.Mobile) Mobile.endFrame();
-        window.Input.endFrame();
+        this.advance(frame, update, render);
       } catch (err) {
         // chỉ "đập" lỗi 1 lần/giây thay vì 60 lần/giây cho đỡspam console
         if (!this.error || now - this.errorTime > 1000) {
@@ -41,6 +46,36 @@ window.GameLoop = {
     };
 
     requestAnimationFrame(tick);
+  },
+
+  /* Một frame: chia frameDt thành bước cố định → update từng bước → render 1 lần.
+   * Tách khỏi requestAnimationFrame để test được (tests/render.test.js). */
+  advance(frameDt, update, render) {
+    this.frameDt = frameDt;
+    if (!isFinite(frameDt) || frameDt < 0) frameDt = this.FIXED_STEP;
+    if (frameDt > 0.25) frameDt = 0.25; // thủng frame cực dài → khỏi "đuổi kịp" vô hạn
+    const step = this.FIXED_STEP;
+    this._acc += frameDt;
+
+    let n = 0;
+    while (this._acc >= step && n < this.MAX_STEPS) {
+      this._acc -= step;
+      n++;
+      update(step);
+      // còn bước nữa trong frame này → xoá cạnh phím ảo + thật
+      if (this._acc >= step && n < this.MAX_STEPS) {
+        if (window.Mobile) Mobile.endFrame();
+        window.Input.endFrame();
+        if (window.Mobile && Mobile.clearPressed) Mobile.clearPressed();
+      }
+    }
+    // frame quá dài (lag nặng) → bỏ phần dư, không dồn vô hạn
+    if (n >= this.MAX_STEPS) this._acc = 0;
+
+    render();
+    // 📱 mobile: dồn input ẢO (cạnh của Input thật còn nguyên) — phải TRƯỚC Input.endFrame
+    if (window.Mobile) Mobile.endFrame();
+    window.Input.endFrame();
   },
 
   /* Vẽ dải báo lỗi đỏ lên canvas — người chơi thấy ngay khi có bug */

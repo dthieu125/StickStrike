@@ -12,6 +12,13 @@ window.Level = {
   spawn: { x: 100, y: 100 },
   glows: [],
   stains: null,        // canvas vết máu/bám dính
+  _tileLayer: null,    // canvas TĨNH: toàn bộ tường/bậc vẽ sẵn 1 lần (B5)
+  _glowGrads: null,    // gradient hào quang — tạo 1 lần/khung hình thay vì mỗi frame
+  _glowCtx: null,      // ctx đã tạo gradient hào quang
+  _nebGrads: null,     // gradient tinh vân nền
+  _planetGrad: null,   // gradient hành tinh nền
+  _gradCtx: null,      // canvas ctx đã tạo gradient — đổi ctx thì dựng lại (an toàn)
+  _stars: null,        // vị trí/độ sáng sao — tính 1 lần, không gọi Rng mỗi frame
   camX: 0, camY: 0,    // main.js gán mỗi frame (cho thị sai nền)
   /* ── 🪟 NỚI MAP THEO KHUNG NHÌN ──
    * Bản gốc (baseTiles) giữ nguyên. Khi khung nhìn rộng hơn map, hai bên
@@ -107,6 +114,10 @@ window.Level = {
     const dx = this.padL - (oldPadL || 0);
     if (this.stains && c2 && typeof c2.drawImage === 'function') c2.drawImage(this.stains, dx, 0);
     this.stains = cv;
+
+    // ⚡ B5: map đổi (nạp/nới/thu) → lớp tile tĩnh + gradient hào quang phải dựng lại
+    this._tileLayer = null;
+    this._glowGrads = null;
   },
 
   // vẽ vệt máu/bám dính lên lớp stains (gọi khi đạn trúng thịt)
@@ -198,96 +209,191 @@ window.Level = {
     ctx.fillStyle = '#05070d';
     ctx.fillRect(0, 0, viewW, viewH);
 
-    // 🎲 dùng Rng.mulberry32 dùng chung (trước đây khai báo riêng ở cuối file)
-    const rng = Rng.mulberry32(1337);
-    for (let i = 0; i < Config.STAR_COUNT; i++) {
-      const sx = rng() * 2200, sy = rng() * 1300;
-      const size = rng() < 0.85 ? 1 : 2;
-      const tw = 0.35 + 0.65 * Math.abs(Math.sin(time * (0.5 + rng()) + i));
-      const px = ((sx - this.camX * 0.25) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20;
-      const py = ((sy - this.camY * 0.15) % (viewH + 40) + viewH + 40) % (viewH + 40) - 20;
-      ctx.fillStyle = `rgba(200, 220, 255, ${tw.toFixed(2)})`;
-      ctx.fillRect(px, py, size, size);
+    // ⚡ B5: vị trí/màu sao tính MỘT LẦN — trước đây gọi Rng ~600 lần + tạo
+    // chuỗi màu mới cho từng ngôi sao ở MỌI frame. Giờ chỉ còn Math.sin nhấp nháy.
+    if (!this._stars) this._buildStars();
+    // gradient gắn với 1 context — đổi canvas (test/ảnh chụp) thì dựng lại
+    if (this._gradCtx !== ctx) {
+      this._gradCtx = ctx;
+      this._nebGrads = null;
+      this._planetGrad = null;
+      this._glowGrads = null;
     }
+    const drawStars = (st, fx, fy) => {
+      const spanX = viewW + 40, spanY = viewH + 40;
+      for (let i = 0; i < st.n; i++) {
+        const tw = st.baseA + st.amp * Math.abs(Math.sin(time * st.spd[i] + st.ph[i]));
+        const px = ((st.sx[i] - this.camX * fx) % spanX + spanX) % spanX - 20;
+        const py = ((st.sy[i] - this.camY * fy) % spanY + spanY) % spanY - 20;
+        const ai = Math.max(0, Math.min(100, Math.round(tw * 100)));
+        ctx.fillStyle = st.cols[ai]; // bảng màu dựng sẵn — không tạo chuỗi mỗi frame
+        ctx.fillRect(px, py, st.size[i], st.size[i]);
+      }
+    };
+    drawStars(this._stars.base, 0.25, 0.15);
 
     // 🌌 THỊ SAI SAU (parallax): 2 lớp sao XA trôi chậm hơn + tinh vân màu mờ
     // — hệ số càng nhỏ = càng xa = trôi càng chậm, tạo chiều sâu không gian
-    const layers = [
-      { n: 90, fx: 0.45, fy: 0.25, col: '210, 200, 255' }, // sao xa tím nhạt
-      { n: 70, fx: 0.70, fy: 0.35, col: '255, 235, 210' }, // sao gần hơn ánh ấm
-    ];
-    for (const L of layers) {
-      const r2 = Rng.mulberry32(Math.round(L.fx * 1000));
-      for (let i = 0; i < L.n; i++) {
-        const sx = r2() * 2200, sy = r2() * 1300;
-        const size = r2() < 0.8 ? 1 : 1.6;
-        const tw = 0.25 + 0.55 * Math.abs(Math.sin(time * (0.3 + r2() * 0.4) + i * 1.7));
-        const px = ((sx - this.camX * L.fx) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20;
-        const py = ((sy - this.camY * L.fy) % (viewH + 40) + viewH + 40) % (viewH + 40) - 20;
-        ctx.fillStyle = `rgba(${L.col}, ${tw.toFixed(2)})`;
-        ctx.fillRect(px, py, size, size);
-      }
-    }
+    drawStars(this._stars.layers[0], 0.45, 0.25);
+    drawStars(this._stars.layers[1], 0.70, 0.35);
+
     // ☁️ TINH VÂN: vệt sáng màu lớn trôi CỰC chậm — nền vũ trụ không còn trống trải
+    // (gradient tạo 1 lần ở gốc 0,0 → mỗi frame chỉ translate, không dựng lại)
+    if (!this._nebGrads) {
+      const mkG = (col, r) => {
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+        g.addColorStop(0, `rgba(${col}, 0.10)`);
+        g.addColorStop(1, `rgba(${col}, 0)`);
+        return g;
+      };
+      this._nebGrads = [
+        mkG('90, 60, 160', 230),   // tím
+        mkG('30, 110, 130', 190),  // teal
+        mkG('150, 60, 90', 170),   // hồng sẫm
+      ];
+    }
     const nebulae = [
-      { x: 420, y: 220, r: 230, col: '90, 60, 160', fx: 0.3 },   // tím
-      { x: 1500, y: 420, r: 190, col: '30, 110, 130', fx: 0.4 }, // teal
-      { x: 2100, y: 160, r: 170, col: '150, 60, 90', fx: 0.35 }, // hồng sẫm
+      { x: 420, y: 220, r: 230, fx: 0.3 },   // tím
+      { x: 1500, y: 420, r: 190, fx: 0.4 },  // teal
+      { x: 2100, y: 160, r: 170, fx: 0.35 }, // hồng sẫm
     ];
-    for (const n of nebulae) {
+    for (let i = 0; i < nebulae.length; i++) {
+      const n = nebulae[i];
       const px = ((n.x - this.camX * n.fx) % (viewW + 600) + viewW + 600) % (viewW + 600) - 300;
       const py = n.y - this.camY * 0.12;
-      const g2 = ctx.createRadialGradient(px, py, 0, px, py, n.r);
-      g2.addColorStop(0, `rgba(${n.col}, 0.10)`);
-      g2.addColorStop(1, `rgba(${n.col}, 0)`);
-      ctx.fillStyle = g2;
-      ctx.fillRect(px - n.r, py - n.r, n.r * 2, n.r * 2);
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.fillStyle = this._nebGrads[i];
+      ctx.fillRect(-n.r, -n.r, n.r * 2, n.r * 2);
+      ctx.restore();
     }
 
     const planetX = 1150 - this.camX * 0.1;
     const planetY = 140 - this.camY * 0.06;
-    const grad = ctx.createRadialGradient(planetX - 40, planetY - 40, 10, planetX, planetY, 150);
-    grad.addColorStop(0, '#4a7fb5');
-    grad.addColorStop(1, '#101f38');
-    ctx.fillStyle = grad;
+    if (!this._planetGrad) {
+      const grad = ctx.createRadialGradient(-40, -40, 10, 0, 0, 150);
+      grad.addColorStop(0, '#4a7fb5');
+      grad.addColorStop(1, '#101f38');
+      this._planetGrad = grad;
+    }
+    ctx.save();
+    ctx.translate(planetX, planetY);
+    ctx.fillStyle = this._planetGrad;
     ctx.beginPath();
-    ctx.arc(planetX, planetY, 130, 0, Math.PI * 2);
+    ctx.arc(0, 0, 130, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.14)';
     ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.ellipse(planetX, planetY, 190, 42, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 190, 42, -0.35, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
+  },
+
+  /* ⚡ B5: dựng trước vị trí + bảng màu 101 mức alpha cho 3 lớp sao.
+   * Giữ ĐÚNG thứ tự gọi Rng như bản cũ → các ngôi sao nằm y chỗ cũ. */
+  _buildStars() {
+    const mkCols = (col) => {
+      const a = [];
+      for (let i = 0; i <= 100; i++) a.push('rgba(' + col + ', ' + (i / 100).toFixed(2) + ')');
+      return a;
+    };
+    const rng = Rng.mulberry32(1337);
+    const base = {
+      n: Config.STAR_COUNT, sx: [], sy: [], size: [], spd: [], ph: [],
+      baseA: 0.35, amp: 0.65, cols: mkCols('200, 220, 255'),
+    };
+    for (let i = 0; i < base.n; i++) {
+      base.sx.push(rng() * 2200);
+      base.sy.push(rng() * 1300);
+      base.size.push(rng() < 0.85 ? 1 : 2);
+      base.spd.push(0.5 + rng());
+      base.ph.push(i);
+    }
+    const mkLayer = (n, seed, baseA, amp, col) => {
+      const r2 = Rng.mulberry32(seed);
+      const st = { n, sx: [], sy: [], size: [], spd: [], ph: [], baseA, amp, cols: mkCols(col) };
+      for (let i = 0; i < n; i++) {
+        st.sx.push(r2() * 2200);
+        st.sy.push(r2() * 1300);
+        st.size.push(r2() < 0.8 ? 1 : 1.6);
+        st.spd.push(0.3 + r2() * 0.4);
+        st.ph.push(i * 1.7);
+      }
+      return st;
+    };
+    this._stars = {
+      base,
+      layers: [
+        mkLayer(90, 450, 0.25, 0.55, '210, 200, 255'), // sao xa tím nhạt
+        mkLayer(70, 700, 0.25, 0.55, '255, 235, 210'), // sao gần hơn ánh ấm
+      ],
+    };
+  },
+
+  /* ⚡ B5: vẽ sẵn TOÀN BỘ tường/bậc ra canvas tĩnh — mỗi frame chỉ còn
+   * 1 drawImage phần nhìn thấy thay vì hàng nghìn fillRect. */
+  _buildTileLayer() {
+    const T = this.T;
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, this.pxW);
+    cv.height = Math.max(1, this.pxH);
+    const c2 = cv.getContext('2d');
+    if (!c2 || typeof c2.fillRect !== 'function') return null;
+    for (let r = 0; r < this.rows; r++) {
+      const row = this.tiles[r];
+      for (let c = 0; c < this.cols; c++) {
+        const ch = row[c];
+        if (ch === '#') this._drawMetalTile(c2, c * T, r * T, r > 0 && this.tiles[r - 1][c] === '#');
+        else if (ch === '-') this._drawGrate(c2, c * T, r * T);
+      }
+    }
+    return cv;
   },
 
   draw(ctx, camX, camY, viewW, viewH, time) {
     const T = this.T;
-    const c0 = Math.max(0, Math.floor(camX / T));
-    const c1 = Math.min(this.cols - 1, Math.floor((camX + viewW) / T));
-    const r0 = Math.max(0, Math.floor(camY / T));
-    const r1 = Math.min(this.rows - 1, Math.floor((camY + viewH) / T));
+    // +1 ô mỗi phía: camera rung (shake) không làm hở mép
+    const c0 = Math.max(0, Math.floor(camX / T) - 1);
+    const c1 = Math.min(this.cols - 1, Math.floor((camX + viewW) / T) + 1);
+    const r0 = Math.max(0, Math.floor(camY / T) - 1);
+    const r1 = Math.min(this.rows - 1, Math.floor((camY + viewH) / T) + 1);
+    const sx = c0 * T, sy = r0 * T;
+    const sw = Math.max(0, Math.min(this.pxW - sx, (c1 - c0 + 1) * T));
+    const sh = Math.max(0, Math.min(this.pxH - sy, (r1 - r0 + 1) * T));
 
-    // hào quang trang trí (lò phản ứng...)
-    for (const g of this.glows) {
+    // hào quang trang trí (lò phản ứng...) — gradient dựng 1 lần, nhấp nháy bằng globalAlpha
+    if (this.glows.length) {
+      if (!this._glowGrads || this._glowGrads.length !== this.glows.length || this._glowCtx !== ctx) this._buildGlowGrads(ctx);
       const pulse = 0.75 + 0.25 * Math.sin(time * 2.2);
-      const grad = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r);
-      grad.addColorStop(0, `rgba(${g.color}, ${0.30 * pulse})`);
-      grad.addColorStop(1, `rgba(${g.color}, 0)`);
-      ctx.fillStyle = grad;
-      ctx.fillRect(g.x - g.r, g.y - g.r, g.r * 2, g.r * 2);
-    }
-
-    // lớp vết máu in trên tường
-    if (this.stains) ctx.drawImage(this.stains, 0, 0);
-
-    for (let r = r0; r <= r1; r++) {
-      for (let c = c0; c <= c1; c++) {
-        const ch = this.tiles[r][c];
-        const x = c * T, y = r * T;
-        if (ch === '#') this._drawMetalTile(ctx, x, y, r > 0 && this.tiles[r - 1][c] === '#');
-        else if (ch === '-') this._drawGrate(ctx, x, y);
+      ctx.save();
+      ctx.globalAlpha = pulse;
+      for (let i = 0; i < this.glows.length; i++) {
+        const g = this.glows[i];
+        ctx.fillStyle = this._glowGrads[i];
+        ctx.fillRect(g.x - g.r, g.y - g.r, g.r * 2, g.r * 2);
       }
+      ctx.restore();
     }
+
+    // lớp vết máu in trên tường — chỉ vẽ phần nhìn thấy
+    if (this.stains && sw > 0 && sh > 0) ctx.drawImage(this.stains, sx, sy, sw, sh, sx, sy, sw, sh);
+
+    // lớp tile tĩnh — 1 lần drawImage cho cả vùng nhìn thấy
+    if (!this._tileLayer) this._tileLayer = this._buildTileLayer();
+    if (this._tileLayer && sw > 0 && sh > 0) {
+      ctx.drawImage(this._tileLayer, sx, sy, sw, sh, sx, sy, sw, sh);
+    }
+  },
+
+  _buildGlowGrads(ctx) {
+    this._glowCtx = ctx;
+    this._glowGrads = this.glows.map((g) => {
+      const grad = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r);
+      grad.addColorStop(0, `rgba(${g.color}, 0.30)`);
+      grad.addColorStop(1, `rgba(${g.color}, 0)`);
+      return grad;
+    });
   },
 
   _drawMetalTile(ctx, x, y, hasAbove) {

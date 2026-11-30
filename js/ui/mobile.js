@@ -159,6 +159,16 @@ window.Mobile = {
     this._firePressed = false;
   },
 
+  /* ⚡ B5 — fixed timestep: frame dài được chia nhiều bước mô phỏng.
+   * Xoá MỌI cạnh ảo giữa các bước để 1 lần chạm không bắn/nhảy 2 lần. */
+  clearPressed() {
+    this._pressed = Object.create(null);
+    this._firePressed = false;
+    this.mouse.pressed = false;
+    this.mouse.rpressed = false;
+    this.mouse.wheel = 0;
+  },
+
   /* ═══════════ TRỢ LÝ ═══════════ */
   /* 🔄 đổi súng sang KẾ (giống lăn bánh xe chuột) — đang chọn lá/modifier thì bỏ qua */
   _switchWeapon(dir) {

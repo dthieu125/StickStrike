@@ -47,7 +47,7 @@
 | A6 | 🐢 Setting nhịp độ game (hệ số tốc độ toàn cục) | Quick win | 0.5 buổi | ✅ |
 | B1 | Lưu run + seed + thử thách hằng ngày | Meta | 1–2 buổi | ✅ |
 | B2 | Phòng tập + bảng DPS/TTK | Công cụ | 1 buổi | ✅ |
-| B5 | Tối ưu render nền/tile + fixed timestep | Hiệu năng | 1–2 buổi | ⬜ |
+| B5 | Tối ưu render nền/tile + fixed timestep | Hiệu năng | 1–2 buổi | ✅ |
 | C1 | Móc câu / jetpack + map dọc | Ý tưởng mới | 3–5 buổi | ⬜ |
 | C2 | Tường phá được + phòng không trọng lực | Ý tưởng mới | 3–5 buổi | ⬜ |
 | C3 | Gadget đặt được + mode giữ lõi | Ý tưởng mới | 3–5 buổi | ⬜ |
@@ -900,6 +900,29 @@ ELITE_AFFIX: {
 - Cache gradient vignette/fog/muzzle.
 - Fixed timestep (accumulator 1/120).
 - **Xong khi:** FPS mobile/ultrawide ổn định, không đổi hình ảnh.
+
+> ✅ **Trạng thái:** đã implement.
+>
+> **Đã có:**
+> - `js/world/level.js`:
+>   - **Tilemap pre-render**: mỗi lần nạp/nới/thu map dựng 1 canvas tĩnh chứa TOÀN BỘ tường/bậc (`_buildTileLayer`). Mỗi frame chỉ còn **1 `drawImage`** phần nhìn thấy (+1 ô mỗi phía cho camera rung) thay vì hàng nghìn `fillRect`.
+>   - **Vết máu**: cũng chỉ copy vùng nhìn thấy — 1 `drawImage` thay vì cả canvas map mỗi frame.
+>   - **Sao nền**: vị trí/cỡ/tốc độ + 101 chuỗi màu alpha dựng **1 lần** (`_buildStars`), giữ đúng dãy `Rng.mulberry32(1337)` nên sao nằm y chỗ cũ. Trước đây gọi Rng ~600 lần + tạo 600 chuỗi màu MỖI frame.
+>   - **Gradient tinh vân / hành tinh / hào quang**: tạo 1 lần ở gốc `(0,0)` rồi `translate` (gradient bám CTM) — không `createRadialGradient` mỗi frame. Hào quang nhấp nháy bằng `globalAlpha` nên độ đậm giữ nguyên.
+>   - Cache gắn với canvas ctx: đổi ctx (test/ảnh chụp) → tự dựng lại gradient.
+> - `js/main.js`: cache gradient **viền đỏ** (khoá theo màu + độ đậm làm tròn + cỡ khung nhìn), **sương mù** (tạo ở gốc rồi translate theo người chơi), **chớp nòng** (theo cỡ `flash` của súng).
+> - `js/engine/gameLoop.js`: **fixed timestep** bằng accumulator, tách `advance(frameDt, update, render)` để test được. Bước **1/60s**, tối đa 3 bước/frame (trần 50ms như mức chặn cũ), frame quá dài thì bỏ phần dư (không "đuổi kịp" vô hạn). Giữa các bước **xoá cạnh phím** (Input + `Mobile.clearPressed`) → 1 lần bấm không chạy 2 lần. `GameLoop.frameDt` = thời gian frame THẬT để đo FPS đúng.
+> - `js/ui/mobile.js`: thêm `clearPressed()` chỉ xoá cạnh ảo, giữ phím đang đè.
+> - `tests/render.test.js` (6 test): sao đúng dãy Rng cũ + bảng 101 màu; nền chỉ tạo 4 gradient lần đầu rồi 0; tilemap dựng 1 canvas, mỗi frame 0 `fillRect`, refit thì dựng lại; fixed step 60Hz = 1 bước / 30Hz = 2 bước; cạnh phím không lặp; `Mobile.clearPressed`.
+>
+> **Lệch so với ghi chú kế hoạch:** bước cố định chọn **1/60**, không phải 1/120. Lý do: toàn bộ AI bot/quái được cân bằng theo 60 nhịp/giây; bước 1/120 làm mọi `Math.random` quyết định của bot chạy **gấp đôi** (bot dash/lựu đạn/alt nhiều hơn rõ rệt) và tốn CPU gấp đôi — ngược mục tiêu tối ưu. Vẫn là fixed timestep thật, vẫn chặn xuyên tường khi lag.
+>
+> **Đã kiểm chứng:** `npm test` → **64/64 pass**. (Máy này không cài `tsc` nên `npm run typecheck` không chạy được; thay đổi chỉ là JS thuần.)
+> - Chrome headless qua CDP: `_tileLayer` 1920×768 = `Level.pxW×pxH`; sao 220/90/70; cache gradient bật; vào SINH TỒN 9 giây → wave 1 active, 4 quái, không lỗi console (chỉ có log `navigator.vibrate` do headless không có cú tap — có từ A1, không phải lỗi mới).
+> - Bấm phím T đúng **1 lần** đổi `AIM_GUIDE` (không bị 2 bước mô phỏng bật rồi tắt).
+> - Ultrawide 2560×1080 → khung nhìn 1707, map nới `pxW 2368`, tile layer dựng lại đúng 2368; mobile 420×820 chạy tiếp không lỗi.
+> - Đo bước mô phỏng: frame 16.7ms → 1–2 bước, tổng ~60 bước/giây (đúng thời gian thực); frame 33ms → 2 bước.
+> - So **pixel** bản HEAD cũ với bản mới (cùng camera/time, vẽ `Level.drawBackground` + `Level.draw` ra canvas): **cảnh trùng khít 100%**; nền lệch đúng **3 pixel × 1/255** quanh hành tinh do đổi cách tính toạ độ gradient (`planetX-40` → `translate`), không thấy bằng mắt.
 
 ---
 

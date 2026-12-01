@@ -122,12 +122,17 @@ window.Stats = {
       this.headshots++;
       // 🏆 mốc "50 headshot trong MỘT trận" — cập nhật ngay khi vượt
       if (window.Achievements) Achievements.best('headshot50', this.headshots);
+      if (window.Dailies) Dailies.progress('headshots', 1);
     }
+    if (window.Dailies) Dailies.progress('damage', Math.round(dmg));
   },
 
   onKill(m) {
     if (!this.active || !m) return;
-    if (this._mine(m.lastHitBy)) this.kills++;
+    if (this._mine(m.lastHitBy)) {
+      this.kills++;
+      if (window.Dailies) Dailies.progress('kills', 1);
+    }
     // 👑 hạ boss lớn / boss nhỏ → tiến độ thành tựu Săn trùm
     if (window.Achievements && (m.type === 'boss' || m.type === 'elite_mini')) {
       Achievements.progress('boss3');
@@ -158,6 +163,7 @@ window.Stats = {
   onGold(n) {
     if (!this.active || !(n > 0)) return;
     this.gold += Math.round(n);
+    if (window.Dailies) Dailies.progress('gold', Math.round(n));
   },
 
   /* ─────────── TÍNH TOÁN / HIỂN THỊ ─────────── */

@@ -14,7 +14,7 @@ window.Menu = {
     this.game = game;
     const $ = (id) => document.getElementById(id);
     this.el = {
-      menu: $('menu'), pause: $('pause'), gameover: $('gameover'), matchend: $('matchend'), tips: $('tips'), market: $('market'), keys: $('keys'), net: $('net'), settings: $('settings'), mymaps: $('mymaps'), mapeditor: $('mapeditor'), setModal: $('setModal'), achievements: $('achievements'), training: $('training'),
+      menu: $('menu'), pause: $('pause'), gameover: $('gameover'), matchend: $('matchend'), tips: $('tips'), market: $('market'), keys: $('keys'), net: $('net'), settings: $('settings'), mymaps: $('mymaps'), mapeditor: $('mapeditor'), setModal: $('setModal'), achievements: $('achievements'), training: $('training'), missions: $('missions'),
       mapName: $('mapName'), records: $('records'), hatBtn: $('hatBtn'),
       goTitle: $('goTitle'), goStats: $('goStats'),
       meTitle: $('meTitle'), meStats: $('meStats'),
@@ -92,6 +92,13 @@ window.Menu = {
       this.show('achievements');
     };
     $('btnAchBack').onclick = () => { AudioFX.click(); this.show('menu'); };
+    // 🎯 NHIỆM VỤ NGÀY — 3 nhiệm vụ, xong nhận vàng
+    $('btnMissions').onclick = () => {
+      AudioFX.click();
+      if (window.Dailies) { Dailies.load(); Dailies.render(); }
+      this.show('missions');
+    };
+    $('btnMissionsBack').onclick = () => { AudioFX.click(); this.show('menu'); };
     $('btnTips').onclick = () => { AudioFX.click(); this.show('tips'); };
     // 🎯 PHÒNG TẬP · DPS — đo mọi súng rồi hiện bảng
     $('btnTraining').onclick = () => { AudioFX.click(); this.show('training'); this.trainingRender(); };
@@ -710,6 +717,7 @@ window.Menu = {
     const cv = document.getElementById('lookPrev');
     if (!cv) return;
     const c2 = cv.getContext('2d');
+    const cos = (window.Cosmetics) ? Cosmetics.worn() : null;
     c2.clearRect(0, 0, cv.width, cv.height);
     c2.strokeStyle = 'rgba(120,140,170,0.5)';
     c2.lineWidth = 2;
@@ -717,7 +725,9 @@ window.Menu = {
     drawStickman(c2, {
       cx: 100, feetY: 120, h: 62,
       facing: 1, runPhase: 2, moving: false, onGround: true, crouch: false, prone: false,
-      color: Config.PLAYER.COLOR, hat: Config.PLAYER.HAT, aimAngle: null, visor: true, glow: false,
+      color: Config.PLAYER.COLOR,
+      hat: (cos && cos.hat) || Config.PLAYER.HAT,
+      skin: cos && cos.skinPal, aimAngle: null, visor: true, glow: false,
     });
   },
 
@@ -831,13 +841,13 @@ window.Menu = {
     if (panel !== 'mapeditor' && window.MapEditor && MapEditor.isOpen) MapEditor.close();
     // đóng hộp thoại Cài Đặt nếu đang mở (đổi màn hình = bỏ chỉnh dở)
     if (this.el.setModal) this.el.setModal.classList.add('hidden');
-    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training'].forEach((id) => {
+    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training', 'missions'].forEach((id) => {
       this.el[id].classList.toggle('hidden', id !== panel);
     });
   },
   hideAll() {
     if (this.el.setModal) this.el.setModal.classList.add('hidden');
-    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training'].forEach((id) => this.el[id].classList.add('hidden'));
+    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training', 'missions'].forEach((id) => this.el[id].classList.add('hidden'));
     // 🛠️ rời màn editor (vào trận / về menu) → dừng vòng vẽ + lưu bản nháp
     if (window.MapEditor && MapEditor.isOpen) MapEditor.close();
   },
@@ -986,7 +996,10 @@ window.Menu = {
         drawStickman(c2, {
           cx: 100, feetY: 188, h: 62,
           facing: 1, runPhase: this.previewPhase, moving: true, onGround: true,
-          crouch: false, color: Config.PLAYER.COLOR, hat: Config.PLAYER.HAT, aimAngle: null,
+          crouch: false, color: Config.PLAYER.COLOR,
+          hat: (window.Cosmetics && Cosmetics.worn().hat) || Config.PLAYER.HAT,
+          skin: window.Cosmetics ? Cosmetics.worn().skinPal : null,
+          aimAngle: null,
           visor: true, glow: window.Gear && Gear.active(), // nhìn thấy ngay đồ ngầu trong menu
         });
       }

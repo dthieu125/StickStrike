@@ -97,6 +97,7 @@
             <div class="menu-tools">
               <h3 class="group-title">🛠️ TIỆN ÍCH</h3>
               <div class="tools-grid">
+                <button id="btnMissions" class="btn span2" title="3 nhiệm vụ mỗi ngày — xong nhận vàng">🎯 NHIỆM VỤ NGÀY</button>
                 <button id="btnMarket" class="btn" title="Mua súng · nâng cấp · trang bị bằng vàng tích luỹ">🏪 CỬA HÀNG</button>
                 <button id="btnAchievements" class="btn" title="Mốc thử thách · thống kê dài hạn · tiến độ mở khoá">🏆 THÀNH TỰU</button>
                 <button id="btnMaps" class="btn" title="Tải map mẫu · nhập map tự thiết kế">🗺️ BẢN ĐỒ</button>
@@ -495,6 +496,20 @@
       </div>
     </div>
 
+    <!-- ═══ 🎯 NHIỆM VỤ NGÀY — 3 nhiệm vụ, xong nhận vàng ═══ -->
+    <div id="missions" class="screen hidden">
+      <div class="panel market-panel">
+        <h2>🎯 NHIỆM VỤ NGÀY</h2>
+        <p class="market-note">Mỗi ngày có <b>3 nhiệm vụ</b> (đổi theo giờ máy) — chơi Sinh Tồn / Đấu Đội
+        để cộng tiến độ, xong bấm <b>NHẬN</b> lấy vàng vào ví vĩnh viễn. Nhiệm vụ không giới hạn số trận.</p>
+        <div id="missionSummary"></div>
+        <div id="missionList" class="mymap-list"></div>
+        <div class="btn-row">
+          <button id="btnMissionsBack" class="btn">‹ Về menu</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ═══ 🏆 THÀNH TỰU & THỐNG KÊ ═══ -->
     <div id="achievements" class="screen hidden">
       <div class="panel market-panel">
@@ -678,6 +693,8 @@
   <script src="js/game/bossrush.js" defer></script>
 <script src="js/game/runsave.js" defer></script>
 <script src="js/game/daily.js" defer></script>
+<script src="js/game/dailies.js" defer></script>
+<script src="js/game/cosmetics.js" defer></script>
 <script src="js/game/training.js" defer></script>
   <script src="js/game/stats.js" defer></script>
   <script src="js/game/pickups.js" defer></script>

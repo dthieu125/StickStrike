@@ -159,10 +159,12 @@ window.Player = {
         if (this.hp <= 0) {
           this.hp = 0;
           this.dead = true; // wave/match sẽ xử lý tiếp
+          if (window.Cosmetics) Cosmetics.killFx(this, this); // 💀 hiệu ứng chết của chính mình
           if (window.Stats) Stats.onDeath(this); // 💀 ghi nhận gục (thành tựu Bất bại)
         }
       },
     };
+    if (window.Cosmetics) Cosmetics.apply(p); // 🎨 mũ/vệt/skin đang mặc
     this.obj = p;
     if (!idx) { this.list = [p]; } // người chơi ĐẦU → dựng lại danh sách
     else this.list.push(p);        // người chơi 2 → thêm vào co-op
@@ -477,6 +479,7 @@ window.Player = {
 
     p.gunKick = Math.max(0, p.gunKick - dt * 7);
     p.muzzleTimer -= dt;
+    if (window.Cosmetics) Cosmetics.trailTick(p, dt); // 🎨 vệt chạy (không có món thì bỏ qua)
   },
 
   /* XONG NẠP ĐẠN: băng được lấp từ kho dự trữ (∞ = không giới hạn).

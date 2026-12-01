@@ -198,9 +198,14 @@ function _feetPositions(o, x, feetY, p) {
 
 /* vẽ khẩu súng — mỗi loại một dáng, vẽ bằng hình chữ nhật xoay theo hướng ngắm.
  * Trục +x = hướng mũi súng. Đã xử lý cả trường hợp bắn sang trái. */
-const GUN_METAL = '#a9b2c0', GUN_DARK = '#454f5e', GUN_WOOD = '#7a5433', GUN_OLIVE = '#77804f';
 
 function _drawGun(ctx, w, sx, sy, angle, kick, H, o) {
+  /* 🎨 SKIN SÚNG (C5): bộ màu mua ở chợ đổi 4 màu kim loại; không có → màu gốc */
+  const sk = o && o.skin;
+  const metal = (sk && sk.metal) || '#a9b2c0';
+  const dark = (sk && sk.dark) || '#454f5e';
+  const wood = (sk && sk.wood) || '#7a5433';
+  const olive = (sk && sk.olive) || '#77804f';
   /* ── Weapon sway & idle breathing ──
    * đang chạy: súng lắc nhẹ theo NHỊP CHÂN (runPhase)
    * đứng yên trên đất: "thở" — lắc rất chậm theo đồng hồ thực */
@@ -224,65 +229,65 @@ function _drawGun(ctx, w, sx, sy, angle, kick, H, o) {
 
   switch (w.gunStyle) {
     case 'pistol':
-      ctx.fillStyle = GUN_DARK; ctx.fillRect(0, -3, 12, 6);
-      ctx.fillStyle = GUN_METAL; ctx.fillRect(0, -3.5, 13, 3);
-      ctx.fillStyle = GUN_DARK; ctx.fillRect(1, 2, 4, 8);
+      ctx.fillStyle = dark; ctx.fillRect(0, -3, 12, 6);
+      ctx.fillStyle = metal; ctx.fillRect(0, -3.5, 13, 3);
+      ctx.fillStyle = dark; ctx.fillRect(1, 2, 4, 8);
       break;
     case 'revolver':
-      ctx.fillStyle = GUN_METAL; ctx.fillRect(0, -3, 14, 6);
-      ctx.fillStyle = GUN_DARK;
+      ctx.fillStyle = metal; ctx.fillRect(0, -3, 14, 6);
+      ctx.fillStyle = dark;
       ctx.beginPath(); ctx.arc(7, 0, 4.2, 0, Math.PI * 2); ctx.fill(); // trống 6 ngoáy
-      ctx.fillStyle = GUN_WOOD; ctx.fillRect(1, 2, 4, 8);
+      ctx.fillStyle = wood; ctx.fillRect(1, 2, 4, 8);
       break;
     case 'smg':
-      ctx.fillStyle = GUN_DARK; ctx.fillRect(0, -3, 17, 7);
-      ctx.fillStyle = GUN_METAL; ctx.fillRect(17, -2, 8, 3.5);
-      ctx.fillStyle = GUN_METAL; ctx.fillRect(8, 4, 4, 10); // băng đạn
+      ctx.fillStyle = dark; ctx.fillRect(0, -3, 17, 7);
+      ctx.fillStyle = metal; ctx.fillRect(17, -2, 8, 3.5);
+      ctx.fillStyle = metal; ctx.fillRect(8, 4, 4, 10); // băng đạn
       break;
     case 'shotgun':
-      ctx.fillStyle = GUN_WOOD; ctx.fillRect(0, -3, 16, 6.5);
-      ctx.fillStyle = GUN_METAL; ctx.fillRect(16, -3.2, 18, 4.2);
-      ctx.fillStyle = GUN_DARK; ctx.fillRect(20, 1.3, 9, 4); // ốc bơm đạn
+      ctx.fillStyle = wood; ctx.fillRect(0, -3, 16, 6.5);
+      ctx.fillStyle = metal; ctx.fillRect(16, -3.2, 18, 4.2);
+      ctx.fillStyle = dark; ctx.fillRect(20, 1.3, 9, 4); // ốc bơm đạn
       break;
     case 'rifle':
-      ctx.fillStyle = GUN_DARK; ctx.fillRect(0, -3, 20, 7);
-      ctx.fillStyle = GUN_WOOD; ctx.fillRect(2, -2, 12, 4); // ốp gỗ AK
-      ctx.fillStyle = GUN_METAL; ctx.fillRect(20, -2, 14, 3.5);
-      ctx.fillStyle = GUN_METAL; ctx.fillRect(9, 4, 5, 10); // băng đạn cong
+      ctx.fillStyle = dark; ctx.fillRect(0, -3, 20, 7);
+      ctx.fillStyle = wood; ctx.fillRect(2, -2, 12, 4); // ốp gỗ AK
+      ctx.fillStyle = metal; ctx.fillRect(20, -2, 14, 3.5);
+      ctx.fillStyle = metal; ctx.fillRect(9, 4, 5, 10); // băng đạn cong
       break;
     case 'minigun':
-      ctx.fillStyle = GUN_DARK; ctx.fillRect(0, -6, 14, 12);
-      ctx.fillStyle = GUN_METAL; ctx.fillRect(14, -4.5, 22, 9);
-      ctx.fillStyle = GUN_DARK;
+      ctx.fillStyle = dark; ctx.fillRect(0, -6, 14, 12);
+      ctx.fillStyle = metal; ctx.fillRect(14, -4.5, 22, 9);
+      ctx.fillStyle = dark;
       ctx.fillRect(19, -4.5, 2, 9); ctx.fillRect(26, -4.5, 2, 9); ctx.fillRect(33, -4.5, 2, 9); // nòng quay
       break;
     case 'gatling':
       /* 🔫 GATLING 11 nòng — to hơn minigun, vành đồng + nòng VÀNG (khẩu độc quyền chợ) */
-      ctx.fillStyle = GUN_DARK; ctx.fillRect(0, -7, 15, 14);
+      ctx.fillStyle = dark; ctx.fillRect(0, -7, 15, 14);
       ctx.fillStyle = '#8a6d1f'; ctx.fillRect(15, -5.5, 8, 11);   // hộp đạn đồng
-      ctx.fillStyle = GUN_METAL; ctx.fillRect(23, -4.5, 21, 9);
+      ctx.fillStyle = metal; ctx.fillRect(23, -4.5, 21, 9);
       ctx.fillStyle = '#6b5416';                                  // các nòng quay vàng đồng
       for (let i = 0; i < 4; i++) ctx.fillRect(26 + i * 5, -4.5, 2.2, 9);
       break;
     case 'sniper':
       ctx.fillStyle = '#3e5c48'; ctx.fillRect(0, -2.5, 26, 5.5);
-      ctx.fillStyle = GUN_METAL; ctx.fillRect(26, -1.8, 20, 3.5);
-      ctx.fillStyle = GUN_DARK;
+      ctx.fillStyle = metal; ctx.fillRect(26, -1.8, 20, 3.5);
+      ctx.fillStyle = dark;
       ctx.beginPath(); ctx.arc(10, -7, 4, 0, Math.PI * 2); ctx.fill(); // ống ngắm
       ctx.fillStyle = 'rgba(140,220,255,0.6)';
       ctx.beginPath(); ctx.arc(10, -7, 2.2, 0, Math.PI * 2); ctx.fill();
       break;
     case 'rail':
       ctx.fillStyle = '#2c3a4c'; ctx.fillRect(0, -4, 22, 8);
-      ctx.fillStyle = GUN_METAL; ctx.fillRect(22, -2, 22, 4);
+      ctx.fillStyle = metal; ctx.fillRect(22, -2, 22, 4);
       ctx.strokeStyle = '#54e0ff'; ctx.lineWidth = 2;
       for (let i = 0; i < 3; i++) { // vòng điện từ phát sáng
         ctx.beginPath(); ctx.arc(27 + i * 7, 0, 5, 0, Math.PI * 2); ctx.stroke();
       }
       break;
     case 'rocket':
-      ctx.fillStyle = GUN_OLIVE; ctx.fillRect(0, -5, 34, 10); // ống phóng
-      ctx.fillStyle = GUN_DARK; ctx.fillRect(34, -6, 3, 12);
+      ctx.fillStyle = olive; ctx.fillRect(0, -5, 34, 10); // ống phóng
+      ctx.fillStyle = dark; ctx.fillRect(34, -6, 3, 12);
       ctx.fillRect(-3, -3, 3, 6);
       ctx.fillRect(6, -8, 4, 3); // thước ngắm
       break;
@@ -329,6 +334,42 @@ function _drawGun(ctx, w, sx, sy, angle, kick, H, o) {
     ctx.beginPath();
     ctx.arc(0, 0, headR * 1.3, 0, Math.PI * 2);
     ctx.fill();
+  } else if (hat === 'crown') { // 👑 vương miện vàng
+    const y = -headR * 0.85;
+    ctx.fillStyle = '#ffd943';
+    ctx.beginPath();
+    ctx.moveTo(-headR * 0.75, y + headR * 0.35);
+    ctx.lineTo(-headR * 0.75, y - headR * 0.05);
+    ctx.lineTo(-headR * 0.38, y + headR * 0.18);
+    ctx.lineTo(0, y - headR * 0.25);
+    ctx.lineTo(headR * 0.38, y + headR * 0.18);
+    ctx.lineTo(headR * 0.75, y - headR * 0.05);
+    ctx.lineTo(headR * 0.75, y + headR * 0.35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f43f5e'; // đá quý giữa
+    ctx.beginPath();
+    ctx.arc(0, y + headR * 0.1, headR * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (hat === 'horns') { // 😈 sừng quỷ
+    ctx.fillStyle = '#e23b3b';
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(s * headR * 0.35, -headR * 0.7);
+      ctx.quadraticCurveTo(s * headR * 1.15, -headR * 1.05, s * headR * 1.0, -headR * 1.6);
+      ctx.quadraticCurveTo(s * headR * 0.62, -headR * 1.05, s * headR * 0.12, -headR * 0.62);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (hat === 'halo') { // 😇 hào quang
+    ctx.strokeStyle = 'rgba(255,235,140,0.95)';
+    ctx.lineWidth = Math.max(2, headR * 0.18);
+    ctx.shadowColor = 'rgba(255,220,90,0.9)';
+    ctx.shadowBlur = headR * 0.6;
+    ctx.beginPath();
+    ctx.ellipse(0, -headR * 1.45, headR * 0.85, headR * 0.3, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
   }
   ctx.restore();
 }

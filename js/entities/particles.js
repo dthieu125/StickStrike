@@ -213,7 +213,7 @@ window.Particles = {
         }
         case 'ring':
           ctx.globalAlpha = q * 0.8;
-          ctx.strokeStyle = '#ffd9a0';
+          ctx.strokeStyle = p.color || '#ffd9a0';
           ctx.lineWidth = 2 + q * 2;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.size * (1 - q) + 4, 0, Math.PI * 2);

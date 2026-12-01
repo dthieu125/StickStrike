@@ -52,7 +52,7 @@
 | C2 | Tường phá được + phòng không trọng lực | Ý tưởng mới | 3–5 buổi | ⬜ |
 | C3 | Gadget đặt được + mode giữ lõi | Ý tưởng mới | 3–5 buổi | ⬜ |
 | C4 | Tiến hóa súng cấp 10 + perk đầu run | Chiều sâu | 2–3 buổi | ✅ |
-| C5 | Cosmetics + nhiệm vụ ngày | Meta | 2–3 buổi | ⬜ |
+| C5 | Cosmetics + nhiệm vụ ngày | Meta | 2–3 buổi | ✅ |
 | C6 | Ghost race / replay | Ý tưởng mới | 2–4 buổi | ⬜ |
 | C7 | Map editor trong game | Công cụ | 3–5 buổi | ✅ |
 
@@ -973,6 +973,26 @@ ELITE_AFFIX: {
 - Vệt chạy, màu loé nòng, hiệu ứng chết, mũ, skin súng vẽ bằng code.
 - 3 nhiệm vụ ngày → thưởng vàng.
 - **File:** `market.js`, `stats.js`, `achievements.js`, `stickman.js`.
+
+> ✅ **Trạng thái:** đã implement.
+>
+> **Đồ trang trí (`js/game/cosmetics.js` — file mới, `window.Cosmetics`):**
+> - **12 món / 5 nhóm**, mua bằng vàng, **thuần thẩm mỹ** (không đổi dame/máu/tốc độ):
+>   `trail` (lửa/băng/hư không) · `flash` (hoàng kim/độc tố) · `death` (vỡ pixel/linh hồn) · `hat` (vương miện/sừng quỷ/hào quang) · `skin` (hoàng kim/neon).
+> - Lưu ở khoá mới `ss_cosmetics` (`{owned, equipped}`); **không đụng** `ss_gold`/`ss_hat`/save cũ. Mua xong tự mặc; đổi qua lại miễn phí.
+> - `Cosmetics.worn()` gói thành **dữ liệu trần** (`trailCol`, `flashCol`, `deathMode`, `skinPal`, `hat`…) → `.apply(player)` lúc tạo người chơi, nên vẽ + snapshot co-op dùng chung một nguồn.
+> - Vẽ: `stickman.js` nhận `o.skin` đổi 4 màu kim loại của **mọi** khẩu + thêm 3 mũ mới; `main.js` tô gradient chớp nòng theo `flashCol`; `player.js` nhỏ hạt vệt chân (`trailTick`, tự giới hạn ~22 hạt/s); `wave.js`/`player.js` gọi `killFx()` khi hạ gục/gục (hạt pixel hoặc linh hồn bay).
+> - Chợ thêm **tab 🎨 TRANG TRÍ** (lưới 3×4, khung xem trước vẽ thẳng mũ/skin lên stickman, nút MUA/MẶC/BỎ). Xem trước ở ⚙️ Cài đặt và menu chính cũng lấy đồ đang mặc.
+> - Co-op: gói input `{t:'in'}` gửi kèm `cos`; host `applyRemoteInput` gắn đồ của bạn 2 lên người chơi 2 → hai máy thấy giống nhau.
+>
+> **Nhiệm vụ ngày (`js/game/dailies.js` — file mới, `window.Dailies`):**
+> - Mỗi ngày bốc **3/5 nhiệm vụ** theo seed ngày (`Rng.dailySeed`) → mọi máy cùng ngày giống nhau, sang ngày tự đổi; lưu `ss_missions` (kèm `day`).
+> - 5 mẫu: ☠️ hạ gục 45 · 🎯 15 headshot · 💥 3,500 sát thương · 🌊 dọn 5 wave · 💰 kiếm 600 vàng.
+> - Tiến độ cộng dồn nhiều trận, chỉ trên máy mô phỏng trận (chơi đơn/host) qua hook `Stats.onHit/onKill/onGold` + `Wave` khi dọn wave; chạm mốc → toast + khoá tiến độ.
+> - Nút **🎯 NHIỆM VỤ NGÀY** ở menu → bảng DOM (thanh tiến độ + nút **NHẬN**); nhận đúng 1 lần, cộng vào ví qua `Gold.add` (vĩnh viễn).
+> - Ghi chú: vàng thưởng nhận ngoài trận **không** cộng ngược vào nhiệm vụ "kiếm vàng" (Stats chỉ đếm trong trận) — tránh tự farm.
+>
+> **Đã kiểm tra thật:** `npm test` → **81/81 pass** (thêm `tests/cosmetics.test.js` 10 test: 12 món/đủ nhóm, mua trừ vàng + nạp lại, chặn thiếu vàng/mua lại/mặc đồ chưa mua, `worn/apply/applyCos`, `killFx` an toàn, nhiệm vụ tất định 3 mục, cộng tiến độ kẹp target, nhận thưởng 1 lần, sang ngày tự đổi, host nhận `cos` co-op). Chrome headless + CDP: chợ tab cos có 12 ô, mua vương miện qua đúng nút UI (9,000 → 8,500 vàng, tự mặc); bảng nhiệm vụ hiện 3 dòng + nút NHẬN, nhận +130 vàng; vào trận người chơi có đủ `hat/trail/skin/death/flash`; vệt chân sinh hạt, hiệu ứng chết sinh 12 hạt; mobile 420px bảng không tràn; **không lỗi console**.
 
 #### C6. Ghost race / replay
 - Ghi input + seed của run tốt nhất.

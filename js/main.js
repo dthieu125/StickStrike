@@ -805,6 +805,7 @@
           color: (pl.dead || pl.hp <= 0) ? 'rgba(110,120,135,0.75)'
             : (pl.hurtFlash > 0.25 ? '#ff8080' : pl.color),
           hat: pl.hat, aimAngle: pl.aimAngle,
+          skin: pl.cos && pl.cos.skinPal, // 🎨 sơn súng mua ở chợ
           gun: Weapons.list[pl.wi], gunKick: pl.gunKick,
         });
         if (isLocal && pl.hp > 0) { // đường ngắm + chớp nòng CHỈ của máy MÌNH
@@ -930,20 +931,27 @@
     ctx.save();
     ctx.translate(m.x, m.y);
     ctx.rotate(p.aimAngle);
-    const key = String(s);
+    const fl = p.cos && p.cos.flashCol; // 🎨 loé nòng mua ở chợ
+    const key = (fl ? (p.cos.flash + '|') : '') + s;
     let g = _muzzleGrads[key];
     if (!g) {
       g = ctx.createRadialGradient(0, 0, 0, 0, 0, 16 * s);
-      g.addColorStop(0, 'rgba(255,255,230,0.95)');
-      g.addColorStop(0.4, 'rgba(255,200,80,0.75)');
-      g.addColorStop(1, 'rgba(255,150,40,0)');
+      if (fl && fl.length >= 3) {
+        g.addColorStop(0, fl[0]);
+        g.addColorStop(0.4, fl[1]);
+        g.addColorStop(1, fl[2]);
+      } else {
+        g.addColorStop(0, 'rgba(255,255,230,0.95)');
+        g.addColorStop(0.4, 'rgba(255,200,80,0.75)');
+        g.addColorStop(1, 'rgba(255,150,40,0)');
+      }
       _muzzleGrads[key] = g;
     }
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(0, 0, 16 * s, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,240,180,0.9)';
+    ctx.strokeStyle = (fl && fl[0]) ? fl[0] : 'rgba(255,240,180,0.9)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(2 * s, 0);
@@ -1378,6 +1386,8 @@
     Achievements.load();
     Achievements.syncGold();                      // đồng bộ mốc vàng từ ví
   }
+  if (window.Cosmetics) Cosmetics.load();         // 🎨 đồ trang trí đã mua + đang mặc
+  if (window.Dailies) Dailies.load();             // 🎯 3 nhiệm vụ của hôm nay
   KeySettings.init();         // nạp phím đã đổi (⌨️ PHÍM CHỨC NĂNG)
   Nodes.init();               // 🗺️ bảng chọn đường roguelite (ẩn mặc định)
   if (window.Mobile) Mobile.init(); // 📱 chọn thiết bị (máy cảm ứng → tự bật mobile)

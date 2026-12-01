@@ -245,6 +245,7 @@ window.Wave = {
     let credit = (m.lastHitBy && m.lastHitBy.money != null && !(m.lastHitBy.dead))
       ? m.lastHitBy : Player.nearest(m.x + m.w / 2, m.y + m.h / 2);
     if (!credit) credit = Player.obj;
+    if (window.Cosmetics) Cosmetics.killFx(m, m.lastHitBy || credit); // 💀 hiệu ứng chết của người hạ gục
     let gain = Math.round(m.money * (this.mods.money || 1)); // modifier THƯỞNG (×2/×3)
     if (this.event && this.event.id === 'rich') gain = Math.round(gain * Config.EVENT.RICH); // 🎲 MÙA VÀNG +50%
     if (this.nodeType === 'elite') gain = Math.round(gain * Config.ROGUE.ELITE.GOLD); // 👹 ELITE vàng ×1.6
@@ -433,6 +434,7 @@ window.Wave = {
           this.offers = null;
           this.nodeType = null; this.pendingElite = false; // 👹/👑 hết hiệu lực khi wave dọn
           this.state = 'intermission';
+          if (window.Dailies) Dailies.progress('waves', 1); // 🎯 nhiệm vụ ngày
           this.timer = Config.WAVE.INTERMISSION;
           this._buildNodes(); // 🗺️ hiện BẢN ĐỒ chọn đường (modifier chọn SAU khi chọn lá)
           window.Nodes && Nodes.show();

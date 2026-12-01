@@ -109,7 +109,7 @@ window.Gear = {
 /* ═══ 🏪 CỬA HÀNG (trước đây gọi là MARKET) — vẽ CANVAS như cửa hàng giữa wave ═══
  * GĐ 23b: cùng 1 giao diện tiệm — GRID ô vuông + khung phóng lớn món QUAY quanh
  * tâm + ông già chủ tiệm — để đồng nhất, khách khỏi phải học lại giao diện mới.
- * 3 tab: 🔫 SÚNG (độc quyền) · 🔧 NÂNG CẤP (mỗi khẩu 10 cấp) · 🪖 TRANG BỊ.
+ * 4 tab: 🔫 SÚNG (độc quyền) · 🔧 NÂNG CẤP (mỗi khẩu 10 cấp) · 🪖 TRANG BỊ · 🎨 TRANG TRÍ (C5).
  * Mở từ MENU CHÍNH (nút 🏪 CỬA HÀNG); ESC hoặc nút ‹ VỀ MENU để thoát.
  * Vàng kiếm từ SINH TỔN tích luỹ vĩnh viễn (localStorage) — xài thoải mái. */
 window.Market = {
@@ -186,6 +186,15 @@ window.Market = {
           lv, maxed,
         });
       }
+    } else if (tab === 'cos') {
+      // 🎨 TRANG TRÍ (C5) — chỉ để đẹp, KHÔNG tăng sức mạnh
+      for (const d of Cosmetics.LIST) {
+        list.push({
+          kind: 'cos', gid: d.id, name: d.icon + ' ' + d.name, price: d.price,
+          owned: Cosmetics.owned(d.id), afford: Gold.balance >= d.price,
+          cat: d.cat, cur: Cosmetics.equippedId(d.cat) === d.id,
+        });
+      }
     } else {
       // 🪖 TRANG BỊ — giáp/nón/giày/bao tay vĩnh viễn + khiên tiêu hao
       for (const id in Config.MARKET) {
@@ -227,6 +236,12 @@ window.Market = {
         else out.push('🧬 Cấp 10 mở 2 hướng tiến hóa: ' + evos.map((e) => e.name).join(' / '));
       }
       out.push('💾 Cấp độ lưu VĨNH VIỄN — dùng cho mọi trận (bot không được nâng cấp)');
+    } else if (it.kind === 'cos') {
+      const d = Cosmetics.def(it.gid);
+      out.push('🎨 ' + d.desc);
+      out.push('💾 Mua 1 lần dùng MÃI — đổi qua lại không mất vàng');
+      out.push('⚠️ Chỉ để đẹp: KHÔNG đổi sát thương / máu / tốc độ');
+      if (d.cat === 'hat') out.push('👒 Mũ này thay mũ đang chọn ở ⚙️ Cài đặt');
     } else {
       const def = Config.MARKET[it.gid];
       out.push('🛡️ ' + def.desc);
@@ -246,6 +261,10 @@ window.Market = {
       if (GunUp.evolutions(it.w).length) return '⭐ CẤP TỐI ĐA — CHỌN HƯỚNG TIẾN HÓA';
       return '⭐ CẤP TỐI ĐA ' + Config.UPGRADE.MAX_LV + '/' + Config.UPGRADE.MAX_LV;
     }
+    if (it.kind === 'cos') {
+      if (it.cur) return '✅ ĐANG DÙNG (bấm để bỏ)';
+      return it.owned ? '✔️ ĐÃ MUA — bấm MẶC' : '❌ CHƯA SỞ HỮU';
+    }
     const def = Config.MARKET[it.gid];
     if (def.kind === 'use') return '🧪 TIÊU HAO — bền ' + Gear.state.shield + '/100';
     return it.owned ? '✅ ĐÃ TRANG BỊ (VĨNH VIỄN)' : '❌ CHƯA CÓ';
@@ -253,6 +272,7 @@ window.Market = {
 
   /* có mua được không (theo trạng thái MỚI NHẤT — giá/vàng đổi sau mỗi lần mua) */
   _canBuy(it) {
+    if (it.kind === 'cos') return it.owned || Gold.balance >= it.price;
     if (it.kind === 'mgun') return !it.owned && Gold.balance >= Config.MARKET_GUNS[it.gid].price;
     if (it.kind === 'up') return !it.maxed && Gold.balance >= GunUp.cost(it.w);
     const def = Config.MARKET[it.gid];
@@ -271,7 +291,13 @@ window.Market = {
       return;
     }
     let ok = false;
-    if (it.kind === 'mgun') ok = MarketGuns.buy(it.gid);
+    const wasOwned = !!it.owned, wasCur = !!it.cur;
+    if (it.kind === 'cos') {
+      if (it.cur) { Cosmetics.unequip(it.cat); ok = true; }
+      else if (it.owned) ok = Cosmetics.equip(it.gid);
+      else ok = Cosmetics.buy(it.gid);
+    }
+    else if (it.kind === 'mgun') ok = MarketGuns.buy(it.gid);
     else if (it.kind === 'up') ok = GunUp.buy(it.w.id);
     else ok = Gear.buy(it.gid);
     if (!ok) { AudioFX.empty(); this.keeper = Keeper.new('angry'); return; }
@@ -289,6 +315,13 @@ window.Market = {
       if (lv === Config.UPGRADE.MAX_LV && GunUp.evolutions(it.w).length) {
         showToast('🧬 ĐẠT CẤP 10 — chọn hướng TIẾN HÓA cho ' + it.w.name + ' ở 2 nút bên dưới!');
       }
+    } else if (it.kind === 'cos') {
+      const d = Cosmetics.def(it.gid);
+      const verb = wasOwned ? (wasCur ? 'BỎ' : 'MẶC') : 'MUA';
+      window.showToast && showToast('🎨 ' + verb + ' ' + d.icon + ' ' + d.name + '!');
+      if (!wasOwned && (d.cat === 'trail' || d.cat === 'flash' || d.cat === 'death')) {
+        showToast('👉 Hiệu ứng chỉ hiện khi VÀO TRẬN (chế độ Sinh Tồn / Đấu Đội)');
+      }
     } else {
       window.showToast && showToast('🛍️ Đã mua ' + Config.MARKET[it.gid].name + '!');
     }
@@ -296,6 +329,7 @@ window.Market = {
   },
 
   _priceOf(it) {
+    if (it.kind === 'cos') return it.price;
     if (it.kind === 'mgun') return Config.MARKET_GUNS[it.gid].price;
     if (it.kind === 'up') return GunUp.cost(it.w);
     return Config.MARKET[it.gid].price;
@@ -338,8 +372,8 @@ window.Market = {
     ctx.fillText(Gold.balance + ' 💰', x0 + W - 24, y0 + 18);
     ctx.textAlign = 'left';
 
-    /* ── 3 TAB: 🔫 SÚNG · 🔧 NÂNG CẤP · 🪖 TRANG BỊ ── */
-    const TABS = [['guns', '🔫 SÚNG ĐỘC QUYỀN'], ['up', '🔧 NÂNG CẤP SÚNG'], ['gear', '🪖 TRANG BỊ']];
+    /* ── 4 TAB: 🔫 SÚNG · 🔧 NÂNG CẤP · 🪖 TRANG BỊ · 🎨 TRANG TRÍ ── */
+    const TABS = [['guns', '🔫 SÚNG ĐỘC QUYỀN'], ['up', '🔧 NÂNG CẤP SÚNG'], ['gear', '🪖 TRANG BỊ'], ['cos', '🎨 TRANG TRÍ']];
     let tx = x0 + 24;
     for (const [id, label] of TABS) {
       ctx.font = '700 14px "Segoe UI", system-ui, sans-serif';
@@ -382,7 +416,7 @@ window.Market = {
       ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
 
       // icon nghiêng nhẹ — thiết bị VẼ THEO TÂM (textBaseline middle) để quay không lệch trục
-      if (item.kind === 'gear') {
+      if (item.kind === 'gear' || item.kind === 'cos') {
         ctx.save();
         ctx.translate(rect.x + rect.w / 2, rect.y + 36);
         ctx.rotate(-0.14);
@@ -441,6 +475,8 @@ window.Market = {
         ctx.textBaseline = 'middle'; // 🎯 quay quanh TRỌNG TÂM của item (baseline giữa)
         ctx.fillText(it.name.split(' ')[0], 0, 0);
         ctx.restore();
+      } else if (it.kind === 'cos') {
+        this._drawCosPreview(ctx, it, pcx, pcy, now);
       } else {
         Shop._drawItem(ctx, { kind: 'weapon', w: it.w }, pcx, pcy, now * 1.15, 1.6);
       }
@@ -508,8 +544,13 @@ window.Market = {
         ctx.font = '700 14px "Segoe UI", system-ui, sans-serif';
         ctx.fillStyle = canBuy ? '#fff6dd' : 'rgba(200,215,235,0.45)';
         const verb = it.kind === 'up' ? '⬆ NÂNG' : '🛒 MUA';
-        const buyLabel = it.owned ? (it.maxed ? '⭐ MAX' : '✔️ ĐÃ CÓ RỒI')
-          : canBuy ? verb + ' — ' + this._priceOf(it) + ' 💰' : '💸 THIẾU VÀNG';
+        let buyLabel;
+        if (it.owned) {
+          if (it.kind === 'cos') buyLabel = it.cur ? '↩️ BỎ MÓN NÀY' : '👕 MẶC MÓN NÀY';
+          else buyLabel = it.maxed ? '⭐ MAX' : '✔️ ĐÃ CÓ RỒI';
+        } else {
+          buyLabel = canBuy ? verb + ' — ' + this._priceOf(it) + ' 💰' : '💸 THIẾU VÀNG';
+        }
         ctx.fillText(buyLabel, btn.x + btn.w / 2, btn.y + 7);
         ctx.textAlign = 'left';
       }
@@ -537,6 +578,45 @@ window.Market = {
 
     // 🖱️ con trỏ chuột (dùng chung với Shop) — canvas ẩn cursor CSS nên phải vẽ tay
     Shop._drawCursor(ctx, mouse.x, mouse.y);
+  },
+
+  /* 🎨 khung xem trước món trang trí: mũ/skin vẽ THẲNG lên stickman,
+   * vệt/loé/chết chỉ có hiệu ứng trong trận nên hiện icon + mô tả màu */
+  _drawCosPreview(ctx, it, cx, cy, now) {
+    const d = Cosmetics.def(it.gid);
+    if (!d) return;
+    if (d.cat === 'hat' || d.cat === 'skin') {
+      const cos = Cosmetics.worn();
+      drawStickman(ctx, {
+        cx, feetY: cy + 58, h: 74,
+        facing: 1, runPhase: 0, moving: false, onGround: true, crouch: false, prone: false,
+        color: Config.PLAYER.COLOR,
+        hat: d.cat === 'hat' ? d.hat : (cos.hat || Config.PLAYER.HAT),
+        skin: d.cat === 'skin' ? d.palette : cos.skinPal,
+        aimAngle: -0.25, visor: true, glow: false,
+        gun: Weapons.list[0], gunKick: 0,
+      });
+      return;
+    }
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.font = '58px "Segoe UI Emoji", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(d.icon, 0, 0);
+    ctx.restore();
+    const cols = d.colors || (d.stops ? d.stops.map((s) => s) : []);
+    if (cols.length) {
+      for (let i = 0; i < cols.length; i++) {
+        const a = now * 1.6 + i * 2.1;
+        ctx.fillStyle = cols[i];
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * 34, cy + Math.sin(a) * 20 + 28, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
   },
 
   /* bấm chuột/tap khi tiệm đang mở — trả true nếu "tiêu" được cú click */

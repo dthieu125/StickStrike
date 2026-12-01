@@ -124,6 +124,8 @@ function loadGame(files) {
     'js/game/daily.js',
     'js/game/training.js',
     'js/entities/monster.js',
+    'js/game/cosmetics.js',
+    'js/game/dailies.js',
   ];
   for (const f of list) { runFile(sandbox, f); sandbox.mirror(); }
   /* Test cần "giả lập" global của game (Player, Wave, Game...) thì phải gán

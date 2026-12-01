@@ -119,6 +119,11 @@ window.Net = {
     r.mouse.rpressed = !!(msg.rp && !r._prevRP); r._prevRP = !!msg.rp;
     r.mouse.down = !!msg.md; r.mouse.rdown = !!msg.rd;
     r.mouse.x = mx || 0; r.mouse.y = my || 0;
+    // 🎨 co-op: bạn 2 đổi đồ ở menu → host mặc hộ để thấy đúng mũ/skin/vệt
+    if (msg.cos && window.Cosmetics && window.Player) {
+      const p2 = Player.list[1];
+      if (p2) Cosmetics.applyCos(p2, msg.cos);
+    }
   },
 
   /* host tick mỗi frame: gửi snapshot đều ~20Hz + xả event đã gom */
@@ -247,6 +252,7 @@ window.Net = {
         mx: Math.round(inp.mouse.x + Camera.x), my: Math.round(inp.mouse.y + Camera.y),
         md: inp.mouse.down, mp: inp.mouse.pressed,
         rd: inp.mouse.rdown, rp: inp.mouse.rpressed,
+        cos: window.Cosmetics ? Cosmetics.worn() : null, // 🎨 đồ đang mặc (host vẽ hộ)
       });
     }
     if (this.snap) { this._applySnap(this.snap); this.snap = null; }

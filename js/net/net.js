@@ -172,6 +172,12 @@ window.Net = {
         bossCleared: Wave.bossCleared, nodeOpen: Wave.nodeOpen, resting: Wave.resting,
       },
       event: Wave.event ? Wave.event.id : null,
+      grav: (window.Level ? Math.round((Level.gravT || 0) * 100) / 100 : 0),
+      /* 🧱 C2: tường phá được — máu các ô nứt + danh sách ô đã vỡ */
+      tiles: (window.Level ? {
+        hp: { ...(Level.tileHp || {}) },
+        broken: { ...(Level.brokenTiles || {}) },
+      } : null),
       nodes: Wave.nextNodes ? Wave.nextNodes.map((n) => ({ ...n })) : null,
       offers: Wave.offers ? Wave.offers.map((o) => ({ ...o })) : null,
       perks: (window.RunPerk && RunPerk.offers) ? RunPerk.offers.map((p) => ({ ...p })) : null,
@@ -277,6 +283,8 @@ window.Net = {
     W.over = s.wave.over; W.bossCleared = s.wave.bossCleared;
     W.nodeOpen = s.wave.nodeOpen; W.resting = s.wave.resting;
     W.event = s.event ? W.EVENTS.find((e) => e.id === s.event) || null : null;
+    if (window.Level && s.grav !== undefined) Level.gravT = s.grav || 0;
+    if (window.Level && s.tiles && Level.applyTileState) Level.applyTileState(s.tiles);
     W.nextNodes = s.nodes || null;
     W.offers = s.offers || null;
     if (window.RunPerk && s.perks !== undefined) RunPerk.offers = s.perks || null;

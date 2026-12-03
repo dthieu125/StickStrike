@@ -358,7 +358,7 @@ window.Monsters = {
         m.x = Math.max(20, Math.min(Level.pxW - m.w - 20, m.x));
         m.vy = 0; m.onGround = true; m.runPhase = 0;
       } else {
-        m.vy = Math.min(m.vy + Config.GRAVITY * dt, Config.MAX_FALL);
+        m.vy = Math.min(m.vy + Config.GRAVITY * ((Level.gravityAt) ? Level.gravityAt(m.x + m.w / 2, m.y + m.h / 2) : 1) * dt, Config.MAX_FALL);
         Physics.moveAndCollide(m, Level, dt);
         if (m.onGround && Math.abs(m.vx) > 15) m.runPhase += Math.abs(m.vx) * dt * 0.07;
         else m.runPhase = 0;

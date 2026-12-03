@@ -61,6 +61,15 @@ window.Bullets = {
       else if (cx < 0) { seamY = cy; seamSide = -1; cx += Level.pxW; }
 
       // tường + bậc thềm đều chặn tia (bậc thềm không bắn xuyên được)
+      if (Level.breakableAt(cx, cy)) {
+        // 🧱 tường phá được: bào máu ô; vỡ rồi thì tia XUYÊN tiếp qua lỗ
+        const br = Level.damageTileAt(cx, cy, w.damage);
+        if (this.surfaceAt(cx, cy) === 'metal') AudioFX.hitSurface('metal');
+        Particles.sparks(cx, cy, angle + Math.PI, 5, '#c9a06a');
+        if (br.destroyed) continue;
+        endX = cx; endY = cy;
+        break;
+      }
       if (Level.blocksShotAt(cx, cy)) {
         endX = cx; endY = cy;
         // 🔊 tiếng trúng theo BỀ MẶT — nhưng cây/thùng prop để hitAt dưới lo (1 tiếng duy nhất)
@@ -242,6 +251,9 @@ window.Bullets = {
           life: 0.25, size: 2.2, color: '#c084fc', gravity: 0 });
       }
     }
+    /* 🧱 C2: vụ nổ KHOÉT LỖ tường phá được trước khi tính sát thương —
+     * mở đường cho sóng xung kích xuyên qua lỗ vừa đục. */
+    if (Level.carve && w.explodeRadius) Level.carve(x, y, w.explodeRadius, w.damage || 0);
     for (const c of Combatants.hostiles(shooterTeam)) {
       if (c.untargetable) continue; // 🪱 giun đang lặn — miễn nhiễm
       const tx = c.x + c.w / 2, ty = c.y + c.h / 2;
@@ -321,6 +333,7 @@ window.Bullets = {
         // map vòng tròn: đạn vượt biên → vòng qua mép kia rồi mới nổ
         if (b.x >= Level.pxW) b.x -= Level.pxW;
         else if (b.x < 0) b.x += Level.pxW;
+        if (Level.breakableAt(b.x, b.y)) Level.damageTileAt(b.x, b.y, w.damage || 10);
         if (Level.blocksShotAt(b.x, b.y)) {
           // 🔧 CẦU NẢY (plasma alt): còn lượt dội → phản xạ theo mặt tường
           if (w.bounce && b.bouncesLeft > 0) {

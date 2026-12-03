@@ -309,6 +309,8 @@ window.Player = {
     const inp = inputObj || window.Input; // co-op mạng: người 2 nhận input TIÊM từ máy guest
 
     p.hurtFlash = Math.max(0, p.hurtFlash - dt);
+    // 🌀 C2: vùng không trọng lực — 0 = lơ lửng, 1 = bình thường
+    const gravMul = (Level.gravityAt) ? Level.gravityAt(p.x + p.w / 2, p.y + p.h / 2) : 1;
 
     /* ── 0. Đang gục (deathmatch) → đợi hồi sinh, không điều khiển ── */
     if (p.hp <= 0) return;
@@ -397,7 +399,7 @@ window.Player = {
         p.jumpBuf = 0;
       }
     }
-    if (!inp.isDown('jump') && p.vy < 0) p.vy += Config.GRAVITY * 0.9 * dt;
+    if (!inp.isDown('jump') && p.vy < 0) p.vy += Config.GRAVITY * gravMul * 0.9 * dt;
 
     /* ── 5. Đổi súng ── */
     // đang có bảng chọn (modifier 1/2/3 hoặc 🗺️ CHỌN ĐƯỜNG) → các phím số dành cho CHỌN
@@ -471,7 +473,7 @@ window.Player = {
     }
 
     /* ── 8. Vật lý + animate ── */
-    p.vy = Math.min(p.vy + Config.GRAVITY * dt, Config.MAX_FALL);
+    p.vy = Math.min(p.vy + Config.GRAVITY * gravMul * dt, Config.MAX_FALL);
     if (window.Grapple) Grapple.update(p, level, dt, inp); // 🪝 kéo dây + ⛽ jetpack đè vận tốc
     Physics.moveAndCollide(p, level, dt);
 

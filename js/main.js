@@ -626,6 +626,7 @@
       if (window.Feedback) Feedback.reset();
     }
     const dt = Time.step(rawDt); // hitstop làm chậm thời gian trong tích tắc
+    if (window.Level && Level.update) Level.update(dt); // 🌀 đếm ngược vùng không trọng lực
 
     if (fps > 0) fps += (1 / Math.max(window.GameLoop && GameLoop.frameDt, 0.0001) - fps) * 0.05;
 
@@ -870,6 +871,7 @@
       if (Player.obj && Player.obj.hp > 0 && !Shop.open) drawCrosshair();
       drawVignette();
       drawFog(); // 🎲 sương mù che ngoài tầm nhìn (vẽ cuối để phủ lên hết)
+      drawZeroG(); // 🌀 mất trọng lực — phủ lớp xanh nhạt + đếm ngược
       if (window.Feedback) Feedback.draw(ctx, viewW, viewH); // 🎯 hitmarker + kill feed
       updateWeaponBar();
     }
@@ -912,6 +914,22 @@
     }
     ctx.fillStyle = _vigCache.grad;
     ctx.fillRect(0, 0, viewW, viewH);
+  }
+
+  /* 🌀 C2: MẤT TRỌNG LỰC — lớp phủ xanh nhạt + đếm ngược cho biết còn bao lâu */
+  function drawZeroG() {
+    if (!(window.Level && Level.zeroGActive && Level.zeroGActive())) return;
+    const left = Math.max(0, Level.gravT);
+    const pulse = 0.06 + 0.04 * Math.sin(time * 5);
+    ctx.save();
+    ctx.fillStyle = 'rgba(90,210,255,' + pulse.toFixed(3) + ')';
+    ctx.fillRect(0, 0, viewW, viewH);
+    ctx.fillStyle = 'rgba(160,240,255,0.9)';
+    ctx.font = 'bold 20px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('🌀 KHÔNG TRỌNG LỰC  ' + left.toFixed(1) + 's', viewW / 2, 14);
+    ctx.restore();
   }
 
   /* 🎲 event SƯƠNG MÙ: phủ lớp sương mờ ngoài tầm nhìn 300px quanh người chơi */

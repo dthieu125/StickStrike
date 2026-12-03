@@ -49,7 +49,7 @@
 | B2 | Phòng tập + bảng DPS/TTK | Công cụ | 1 buổi | ✅ |
 | B5 | Tối ưu render nền/tile + fixed timestep | Hiệu năng | 1–2 buổi | ✅ |
 | C1 | Móc câu / jetpack + map dọc | Ý tưởng mới | 3–5 buổi | ✅ |
-| C2 | Tường phá được + phòng không trọng lực | Ý tưởng mới | 3–5 buổi | ⬜ |
+| C2 | Tường phá được + phòng không trọng lực | Ý tưởng mới | 3–5 buổi | ✅ |
 | C3 | Gadget đặt được + mode giữ lõi | Ý tưởng mới | 3–5 buổi | ⬜ |
 | C4 | Tiến hóa súng cấp 10 + perk đầu run | Chiều sâu | 2–3 buổi | ✅ |
 | C5 | Cosmetics + nhiệm vụ ngày | Meta | 2–3 buổi | ✅ |
@@ -967,6 +967,26 @@ ELITE_AFFIX: {
 - Tile `'x'` có máu; đạn/nổ khoét lỗ.
 - Khu vực bật/tắt trọng lực 15s (sự kiện lò phản ứng).
 - **File:** `level.js`, `bullet.js`, `wave.js`, `physics.js`.
+
+> ✅ **Trạng thái:** đã implement.
+>
+> **Tường phá được (`js/world/level.js`, `js/entities/bullet.js`, `js/world/maps.js`):**
+> - Tile mới `'x'` = tường gạch nứt, máu `Config.DESTRUCT.HP` (140). Vẫn là tường đặc (chặn đi + chặn tầm nhìn/đạn như `#`).
+> - `Level.damageTileAt(x,y,dmg)` bào máu; vỡ thì ô thành `.` và **tia đạn xuyên tiếp qua lỗ vừa đục** (`fireHitscan`), đạn bay (`fireProjectile`) cũng bào máu rồi nổ khi còn tường.
+> - `Level.carve(x,y,r,dmg)` cho vụ nổ: khoét mọi ô `'x'` trong bán kính, máu trừ giảm dần theo khoảng cách (hệ số `EXPLODE_MUL` 2.2). Gọi trong `Bullets.explode`.
+> - Máu lưu theo **cột GỐC** (`tileHp['row:baseCol']`) → map nới 2 bên (refit) vẫn đục đúng 1 ô, không mọc lại sau khi đổi khung nhìn.
+> - `mapDef.breakables = [[cột,hàng,rộng,cao], ...]` cho map viết tay (`deck`) + helper `m.breakable(...)` cho map sinh bằng code. Đã đặt ụ chắn ở `deck`, `hangar`, `reactor`, `cargo`, `forest`, `colosseum`.
+> - Vẽ: `_drawBreakTile` gạch nứt dần theo máu + thanh máu nhỏ khi đã bị bào.
+>
+> **Không trọng lực (`level.js`, `player.js`, `monster.js`, `bot.js`, `wave.js`, `main.js`, `net.js`):**
+> - `Level.startZeroG(dur)` / `Level.gravityAt(x,y)`; map có `gravZones` chỉ mất trọng lực trong vùng, map không có zone thì cả map.
+> - Sự kiện wave mới `zerog` (🌀 MẤT TRỌNG LỰC, 15s): `Wave._activateEvent` bật, dọn wave tự tắt. `main.js` đếm ngược mỗi frame + lớp phủ xanh + đồng hồ.
+> - Trọng lực áp vào `player`, `monster`, `bot` qua hệ số `Level.gravityAt(...)` — co-op: `gravT` đi kèm snapshot.
+> - `reactor` có vùng không trọng lực giữa map; `well` có vùng ở miệng giếng.
+>
+> **Co-op:** snapshot gửi thêm `tiles: { hp, broken }`; guest áp bằng `Level.applyTileState` (có chữ ký chống dựng lại tile layer mỗi frame) → thấy đúng tường đã vỡ/nứt của host.
+>
+> **Đã kiểm chứng:** `npm test` → **115/115 pass** (`tests/destruct.test.js`: 9 test — máu mặc định, bào→vỡ, vỡ 1 lần, carve nhiều ô, map nới đục đúng cột gốc, gravityAt trong/ngoài/toàn map, `breakables`, `applyTileState`, map thật có `x` + `gravZones`).
 
 #### C3. Gadget đặt được + mode giữ lõi
 - Turret, khiên năng lượng, trạm hồi máu, drone trinh sát.

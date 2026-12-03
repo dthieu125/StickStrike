@@ -371,7 +371,7 @@ window.Bots = {
       }
 
       /* ── 4. Vật lý + animate ── */
-      b.vy = Math.min(b.vy + Config.GRAVITY * dt, Config.MAX_FALL);
+      b.vy = Math.min(b.vy + Config.GRAVITY * ((Level.gravityAt) ? Level.gravityAt(b.x + b.w / 2, b.y + b.h / 2) : 1) * dt, Config.MAX_FALL);
       Physics.moveAndCollide(b, Level, dt);
 
       /* 🕳️ GĐ 24 fix: bot rơi XUYÊN map (hố) → GỤC thay vì bắn tủm mọe dưới đáy

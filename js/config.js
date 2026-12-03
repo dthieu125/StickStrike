@@ -100,6 +100,24 @@ window.Config = {
     GRAV: 900,   // trọng lực riêng của lựu đạn (nhẹ hơn người — ném được xa)
   },
 
+  /* ── 🧱 TƯỜNG PHÁ ĐƯỢC (C2) — ô tile 'x' có máu riêng.
+   * Đạn thường bào mòn, đạn nổ KHOÉT LỖ nhanh hơn (EXPLODE_MUL).
+   * Vỡ rồi thì ô thành trống — mở đường đi / lỗ bắn qua.
+   * Máu đặt theo ô, KHÔNG hồi lại trong trận (đổi map mới dựng lại). */
+  DESTRUCT: {
+    HP: 140,          // máu 1 ô tường phá được
+    EXPLODE_MUL: 2.2, // đạn nổ trừ máu ô nhanh gấp 2.2 lần
+    CARVE_MIN: 0.55,  // bán kính nổ còn hiệu lực tối thiểu (× bán kính nổ)
+  },
+
+  /* ── 🌀 KHÔNG TRỌNG LỰC (C2) — sự kiện lò phản ứng 15 giây.
+   * Map có gravZones → chỉ vùng đó mất trọng lực; map không có zone
+   * (event ngẫu nhiên) → cả map lơ lửng cho vui. */
+  GRAV: {
+    DURATION: 15,     // giây mất trọng lực
+    WARN: 2.5,        // giây cuối nhấp nháy cảnh báo
+  },
+
   /* ── 🪝 MÓC CÂU (C1) — bắn móc vào TƯỜNG/BẬC, kéo người về điểm neo.
    * RANGE     : tầm bắn móc (px) — xa hơn thì không móc tới
    * SPEED     : tốc độ móc bay tới tường (px/s) — thấy rõ dây phóng ra
@@ -198,6 +216,7 @@ window.Config = {
     RAIN: { EVERY: 2.2, DROPS: 3, DMG: 9, RADIUS: 46, SPEED: 430 }, // 🌧️ mưa axit
     FAST: 0.25,      // 🏃 quái cuồng tốc +25%
     RICH: 1.5,       // 💰 mùa vàng: tiền quái +50%
+    ZEROG: { DURATION: 15 }, // 🌀 mất trọng lực 15 giây (dùng Config.GRAV nếu muốn đổi chung)
   },
 
   /* ── 🗺️ ROGUELITE MAP/NODE — mỗi wave xong chọn ĐƯỜNG ĐI kiểu Slay the Spire ── */

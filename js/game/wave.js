@@ -57,6 +57,7 @@ window.Wave = {
     { id: 'fog',  name: '🌫️ SƯƠNG MÙ', desc: 'Tầm nhìn MỌI bên (kể cả quái) còn ~300px — sníp khó ăn!' },
     { id: 'fast', name: '🏃 QUÁI CUỒNG TỐC', desc: 'Quái wave này nhanh hơn 25% — giữ khoảng cách!' },
     { id: 'rich', name: '💰 MÙA VÀNG', desc: 'Tiền giết quái +50% — săn cho đã!' },
+    { id: 'zerog', name: '🌀 MẤT TRỌNG LỰC', desc: '15 giây lơ lửng — đạn vẫn bay, nhớ bám tường!' },
   ],
   event: null,        // event ĐANG chạy trong wave hiện tại
   pendingEvent: null, // event bốc cho wave KẾ TIẾP
@@ -77,6 +78,7 @@ window.Wave = {
     this.mods = {}; this.offers = null;
     this.event = null; this.pendingEvent = null; this.rainT = 0;
     this.bossCleared = false;
+    if (window.Level) Level.stopZeroG();
     this.nextNodes = null; this.nodeOpen = false; this.resting = false;
     this.lastRest = false; this.nodeType = null; this.pendingElite = false;
     this.spawnPoints = null; // main.js gán điểm trồi theo map trước khi start
@@ -234,6 +236,11 @@ window.Wave = {
     if (this.event) {
       window.showToast && showToast('🎲 ' + this.event.name + ': ' + this.descOf(this.event));
       AudioFX._tone(300, 150, 0.3, 'square', 0.12);
+      // 🌀 C2: event lò phản ứng → bật vùng không trọng lực 15 giây
+      if (this.event.id === 'zerog' && window.Level) {
+        const D = (Config.EVENT.ZEROG && Config.EVENT.ZEROG.DURATION) || Config.GRAV.DURATION;
+        Level.startZeroG(D);
+      }
     }
   },
 
@@ -431,6 +438,7 @@ window.Wave = {
           this.bossCleared = this.num >= Config.WAVE.BOSS.FROM && this.num % Config.WAVE.BOSS.EVERY === 0;
           this.mods = {};   // modifier cũ hết hạn khi wave dọn sạch
           this.event = null; // 🎲 event cũng hết hiệu lực khi wave dọn
+          if (window.Level) Level.stopZeroG(); // 🌀 hết mất trọng lực
           this.offers = null;
           this.nodeType = null; this.pendingElite = false; // 👹/👑 hết hiệu lực khi wave dọn
           this.state = 'intermission';

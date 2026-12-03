@@ -22,6 +22,9 @@ function buildMap(cols, rows, paint) {
     grate(x, y, w) { // bệ một chiều
       for (let c = x; c < x + w; c++) g[y][c] = '-';
     },
+    breakable(x, y, w, h) { // 🧱 tường phá được (C2)
+      for (let r = y; r < y + (h || 1); r++) for (let c = x; c < x + (w || 1); c++) g[r][c] = 'x';
+    },
   });
   return g.map((r) => r.join(''));
 }
@@ -71,6 +74,9 @@ window.Maps = {
       { kind: 'gas', c: 47 },
       { kind: 'zap', c: 40, c2: 44 },
     ],
+    /* 🧱 TƯỜNG PHÁ ĐƯỢC (C2): ụ chắn bê tông bào mòn được trên sàn trái —
+     * [cột, hàng, rộng, cao]. Bắn/nổ đủ thì vỡ, mở lối tắt. */
+    breakables: [[13, 20, 3, 2]],
   },
 
   /* ── BUỒNG CHỨA HÀNG (deathmatch) ──
@@ -97,6 +103,7 @@ window.Maps = {
       m.grate(38, 13, 10);                      // giàn giáo trên phải
       // ── giữa map ──
       m.grate(25, 10, 10);                      // cầu đi giữa không trung
+      m.breakable(28, 20, 4, 2);                // 🧱 ụ chắn phá được giữa sàn
     }),
     spawns: {
       A: [[96, 652], [200, 652], [128, 460], [352, 556], [320, 416]],
@@ -131,8 +138,14 @@ window.Maps = {
       m.solid(50, 6, 10, 1);                    // hành lang cao phải
       m.grate(11, 7, 6);                        // bậc trung gian lên hành lang
       m.grate(43, 7, 6);                        // bậc trung gian bên phải
+      m.breakable(20, 20, 3, 2);                // 🧱 ụ chắn phá được trái
+      m.breakable(37, 20, 3, 2);                // 🧱 ụ chắn phá được phải
     }),
     glows: [{ x: 30 * 32, y: 19 * 32, r: 90, color: '80,255,120' }], // hào quang lò
+    /* 🌀 KHÔNG TRỌNG LỰC (C2): khoang lò phản ứng — event 'zerog' bật thì
+     * vùng GIỮA map (quanh lõi, từ sàn lên trần) mất trọng lực 15 giây;
+     * hai mép map vẫn có trọng lực bình thường. */
+    gravZones: [{ x: 12 * 32, y: 0, w: 36 * 32, h: 22 * 32 }],
     spawns: {
       A: [[96, 652], [160, 652], [128, 140], [256, 588], [96, 460]],
       B: [[1856, 652], [1792, 652], [1800, 140], [1664, 588], [1808, 460]],
@@ -158,6 +171,7 @@ window.Maps = {
       m.grate(30, 12, 8);                       // bậc giữa trên
       m.grate(24, 10, 4);                       // bậc phụ
       m.grate(20, 7, 20);                       // cầu đi dài trên cao
+      m.breakable(30, 20, 4, 2);                // 🧱 ụ chắn phá được giữa sàn
     }),
     spawns: {
       A: [[96, 652], [200, 652], [192, 268], [256, 524], [128, 140]],
@@ -181,6 +195,7 @@ window.Maps = {
       m.grate(24, 12, 12);                      // giàn leo giữa tầng cao (tán phủ)
       m.grate(10, 8, 6);                        // giàn cao trái
       m.grate(44, 8, 6);                        // giàn cao phải
+      m.breakable(34, 20, 3, 2);                // 🧱 ụ chắn phá được (né cây)
     }),
     /* 10 cây hai bên + giữa — né chỗ spawn, né mô đất (cột 28-31) */
     trees: [
@@ -238,6 +253,8 @@ window.Maps = {
       m.solid(108, 8, 12, 1);                   // hành lang cao phải
       m.grate(14, 10, 6);                       // bậc trung gian lên hành lang trái
       m.grate(100, 10, 6);                      // bậc trung gian lên hành lang phải
+      m.breakable(40, 20, 4, 2);                // 🧱 ụ chắn phá được giữa-trái
+      m.breakable(74, 20, 4, 2);                // 🧱 ụ chắn phá được giữa-phải
     }),
     spawns: {
       /* đội A (bạn) — góc TRÁI · đội B (bot đỏ) spawn DÃI khắp map 3840px */
@@ -288,6 +305,9 @@ window.Maps = {
     }),
     /* lõi lò phát sáng dưới đáy — mốc nhìn khi đứng trên cao */
     glows: [{ x: 16 * 32, y: 43 * 32, r: 110, color: '80,255,120' }],
+    /* 🌀 KHÔNG TRỌNG LỰC (C2): miệng giếng trên cao — event 'zerog' bật thì
+     * nửa trên map lơ lửng, dễ bay qua lại giữa hai thang. */
+    gravZones: [{ x: 0, y: 0, w: 34 * 32, h: 10 * 32 }],
     /* người chơi đứng GIỮA ống khói: trên đầu trống tới gờ móc hàng 41 (140px) */
     playerSpawn: { x: 16 * 32, y: 44 * 32 - 52 },
     spawns: {

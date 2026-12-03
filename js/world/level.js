@@ -20,6 +20,15 @@ window.Level = {
   _gradCtx: null,      // canvas ctx đã tạo gradient — đổi ctx thì dựng lại (an toàn)
   _stars: null,        // vị trí/độ sáng sao — tính 1 lần, không gọi Rng mỗi frame
   camX: 0, camY: 0,    // main.js gán mỗi frame (cho thị sai nền)
+
+  /* ── 🧱 TƯỜNG PHÁ ĐƯỢC (C2) ──
+   * tileHp: { 'row:baseCol': máu còn lại } — khoá theo cột GỐC nên map nới
+   *         hai bên vẫn dùng chung 1 ô (cột đắp là bản sao của cột mép).
+   * baseTiles gốc bị đục lỗ luôn → refit/đổi khung nhìn không mọc lại. */
+  tileHp: null,
+  brokenTiles: null,   // 🧱 ô đã vỡ hẳn { 'row:baseCol': 1 } — đồng bộ co-op
+  gravZones: [],       // 🌀 vùng không trọng lực (px, đã cộng offsetX)
+  gravT: 0,            // > 0 = đang mất trọng lực
   /* ── 🪟 NỚI MAP THEO KHUNG NHÌN ──
    * Bản gốc (baseTiles) giữ nguyên. Khi khung nhìn rộng hơn map, hai bên
    * được đắp thêm cột bằng cách LẶP LẠI ô ở mép (cột 0 / cột cuối) —
@@ -39,6 +48,23 @@ window.Level = {
     // An toàn: đắp dòng ngắn cho đủ độ dài lớn nhất
     const maxLen = Math.max(...rows.map((r) => r.length));
     rows = rows.map((r) => r + '.'.repeat(maxLen - r.length));
+
+    /* 🧱 mapDef.breakables: [[col,row,w,h], ...] → tô ô 'x' (dùng cho map
+     * viết tay như deck, khỏi phải sửa từng chuỗi). */
+    if (def.breakables) {
+      for (const b of def.breakables) {
+        const [bx, by, bw, bh] = b;
+        for (let r = by; r < by + (bh || 1); r++) {
+          if (r < 0 || r >= rows.length) continue;
+          let line = rows[r];
+          for (let c = bx; c < bx + (bw || 1); c++) {
+            if (c < 0 || c >= line.length) continue;
+            line = line.slice(0, c) + 'x' + line.slice(c + 1);
+          }
+          rows[r] = line;
+        }
+      }
+    }
 
     this.baseDef = def;
     this.baseTiles = rows.slice();
@@ -62,6 +88,10 @@ window.Level = {
     this.baseSpawn = sp;
 
     this.stains = null;
+    this.tileHp = {};      // 🧱 máu tường phá được — map mới = lành lại
+    this.brokenTiles = {};
+    this._tileSig = null;
+    this.gravT = 0;
     this._rebuild(viewW || 0, 0);
   },
 
@@ -105,6 +135,9 @@ window.Level = {
     // hào quang + spawn dời theo phần đắp bên trái
     this.glows = this.baseGlows.map((g) => ({ ...g, x: g.x + this.offsetX }));
     this.spawn = { x: this.baseSpawn.x + this.offsetX, y: this.baseSpawn.y };
+    // 🌀 vùng không trọng lực theo map (đọc từ mapDef.gravZones, dời theo map nới)
+    this.gravZones = ((this.baseDef && this.baseDef.gravZones) || [])
+      .map((z) => ({ ...z, x: (z.x || 0) + this.offsetX }));
 
     // canvas vết máu — giữ vết cũ, dời ngang theo map
     const cv = document.createElement('canvas');
@@ -161,15 +194,144 @@ window.Level = {
     return dx;
   },
 
-  isSolid(c) { return c === '#'; },
+  isSolid(c) { return c === '#' || c === 'x'; },
   isOneWay(c) { return c === '-'; },
+
+  /* ── 🧱 TƯỜNG PHÁ ĐƯỢC (C2) ── */
+  /* ô tại (x,y) có phải tường phá được không */
+  breakableAt(x, y) {
+    return this.tileAt(Math.floor(x / this.T), Math.floor(y / this.T)) === 'x';
+  },
+
+  /* cột GỐC của 1 cột hiện tại — cột đắp 2 bên là bản sao cột mép */
+  _baseCol(col) {
+    if (!this.baseCols) return col;
+    return Math.max(0, Math.min(this.baseCols - 1, col - this.colOffset));
+  },
+
+  /* máu còn lại của ô tường phá được (null = không phải 'x') */
+  tileHpAt(col, row) {
+    if (this.tileAt(col, row) !== 'x') return null;
+    const k = row + ':' + this._baseCol(((col % this.cols) + this.cols) % this.cols);
+    const hp = this.tileHp ? this.tileHp[k] : undefined;
+    return (typeof hp === 'number') ? hp : Config.DESTRUCT.HP;
+  },
+
+  /* bắn/nổ vào ô (x,y): trừ máu nếu là tường phá được.
+   * Trả về { hit, destroyed } — destroyed = ô vừa vỡ (đạn xuyên tiếp). */
+  damageTileAt(x, y, dmg) {
+    const T = this.T;
+    const col = Math.floor(x / T), row = Math.floor(y / T);
+    if (row < 0 || row >= this.rows) return { hit: false, destroyed: false };
+    const cc = ((col % this.cols) + this.cols) % this.cols;
+    if (this.tileAt(cc, row) !== 'x') return { hit: false, destroyed: false };
+    const base = this._baseCol(cc);
+    const key = row + ':' + base;
+    if (!this.tileHp) this.tileHp = {};
+    const hp = (typeof this.tileHp[key] === 'number') ? this.tileHp[key] : Config.DESTRUCT.HP;
+    const left = hp - Math.max(1, dmg || 0);
+    if (left > 0) {
+      this.tileHp[key] = left;
+      this._tileLayer = null; // vẽ lại vết nứt
+      return { hit: true, destroyed: false };
+    }
+    delete this.tileHp[key];
+    this._breakTile(base, row, x, y);
+    return { hit: true, destroyed: true };
+  },
+
+  /* đục 1 ô GỐC: sửa baseTiles + mọi cột hiện tại đang sao chép cột đó */
+  _breakTile(baseCol, row, fx, fy, silent) {
+    if (row < 0 || row >= this.baseRows) return;
+    const src = this.baseTiles[row];
+    if (!src || src[baseCol] !== 'x') return;
+    this.baseTiles[row] = src.slice(0, baseCol) + '.' + src.slice(baseCol + 1);
+    if (!this.brokenTiles) this.brokenTiles = {};
+    this.brokenTiles[row + ':' + baseCol] = 1;
+    // cập nhật lưới hiện tại (kể cả cột đắp 2 bên)
+    for (let c = 0; c < this.cols; c++) {
+      if (this._baseCol(c) !== baseCol) continue;
+      const r = this.tiles[row];
+      if (r && r[c] === 'x') this.tiles[row] = r.slice(0, c) + '.' + r.slice(c + 1);
+    }
+    this._tileLayer = null;
+    if (silent) return; // đồng bộ từ host: chỉ cập nhật lưới, không phát hiệu ứng
+    // hiệu ứng tại ĐÚNG chỗ trúng (không phải cột gốc khi map đã nới)
+    const ex = (typeof fx === 'number') ? fx : baseCol * this.T + this.T / 2;
+    const ey = (typeof fy === 'number') ? fy : row * this.T + this.T / 2;
+    if (window.Particles) {
+      Particles.sparks(ex, ey, -Math.PI / 2, 10, '#c9a06a');
+      Particles.text(ex, ey - this.T / 2 - 4, '💥', '#ffce54', 12);
+    }
+    if (window.AudioFX) AudioFX._tone(220, 80, 0.12, 'square', 0.08);
+  },
+
+  /* 🌐 co-op: áp trạng thái tường phá được từ snapshot máy host.
+   * hp = máu các ô còn nứt · broken = các ô đã vỡ hẳn. */
+  applyTileState(state) {
+    if (!state) return;
+    const broken = state.broken || {};
+    const sig = JSON.stringify(state.hp || {}) + '|' + Object.keys(broken).length;
+    if (sig === this._tileSig) return; // không đổi → khỏi dựng lại lớp tile mỗi frame
+    this._tileSig = sig;
+    if (state.hp && typeof state.hp === 'object') this.tileHp = { ...state.hp };
+    for (const k in broken) {
+      const parts = k.split(':');
+      const row = parseInt(parts[0], 10), base = parseInt(parts[1], 10);
+      if (!isFinite(row) || !isFinite(base)) continue;
+      this._breakTile(base, row, 0, 0, true); // silent
+    }
+    this._tileLayer = null;
+  },
+
+  /* vụ nổ khoét lỗ: phá mọi ô 'x' trong bán kính (giảm dần theo khoảng cách) */
+  carve(x, y, radius, dmg) {
+    const T = this.T;
+    const r = Math.max(T * 0.5, radius * Config.DESTRUCT.CARVE_MIN);
+    const c0 = Math.floor((x - r) / T), c1 = Math.floor((x + r) / T);
+    const r0 = Math.floor((y - r) / T), r1 = Math.floor((y + r) / T);
+    let n = 0;
+    for (let row = r0; row <= r1; row++) {
+      for (let col = c0; col <= c1; col++) {
+        const cc = ((col % this.cols) + this.cols) % this.cols;
+        if (this.tileAt(cc, row) !== 'x') continue;
+        const tx = col * T + T / 2, ty = row * T + T / 2;
+        const d = Math.hypot(tx - x, ty - y);
+        if (d > r) continue;
+        const fall = 1 - 0.55 * (d / r);
+        if (this.damageTileAt(tx, ty, (dmg || Config.DESTRUCT.HP) * Config.DESTRUCT.EXPLODE_MUL * fall).destroyed) n++;
+      }
+    }
+    return n;
+  },
+
+  /* ── 🌀 KHÔNG TRỌNG LỰC (C2) ── */
+  startZeroG(dur) {
+    this.gravT = Math.max(this.gravT, dur || Config.GRAV.DURATION);
+    if (window.AudioFX) AudioFX._tone(120, 420, 0.5, 'sine', 0.12);
+  },
+  stopZeroG() { this.gravT = 0; },
+  zeroGActive() { return this.gravT > 0; },
+  /* hệ số trọng lực tại điểm (x,y): 0 = không trọng lực, 1 = bình thường */
+  gravityAt(x, y) {
+    if (!(this.gravT > 0)) return 1;
+    if (!this.gravZones || !this.gravZones.length) return 0; // map không có vùng → cả map
+    for (const z of this.gravZones) {
+      if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return 0;
+    }
+    return 1;
+  },
+  update(dt) {
+    if (this.gravT > 0) this.gravT = Math.max(0, this.gravT - dt);
+  },
 
   /* Ô chặn ĐẠN/TẦM NHÌN: tường đậm lẫn bậc thềm 1 chiều đều không bắn xuyên
    * (người chơi vẫn nhảy xuyên qua bậc thềm bình thường — chỉ đạn là bị chặn).
    * Cây cối ở map rừng cũng chặn đạn + che mắt (nhưng đi len được). */
   blocksShotAt(x, y) {
     const ch = this.tileAt(Math.floor(x / this.T), Math.floor(y / this.T));
-    if (ch === '#' || ch === '-') return true;
+    // 'x' (tường phá được) cũng chặn đạn/tầm nhìn; đạn xử lý riêng ở bullet.js
+    if (ch === '#' || ch === '-' || ch === 'x') return true;
     if (window.Trees && Trees.blocksShotAt(x, y)) return true;
     return window.Props ? Props.blocksShotAt(x, y) : false;
   },
@@ -346,6 +508,11 @@ window.Level = {
         const ch = row[c];
         if (ch === '#') this._drawMetalTile(c2, c * T, r * T, r > 0 && this.tiles[r - 1][c] === '#');
         else if (ch === '-') this._drawGrate(c2, c * T, r * T);
+        else if (ch === 'x') {
+          const k = r + ':' + this._baseCol(c);
+          const hp = (this.tileHp && typeof this.tileHp[k] === 'number') ? this.tileHp[k] : Config.DESTRUCT.HP;
+          this._drawBreakTile(c2, c * T, r * T, Math.max(0, Math.min(1, hp / Config.DESTRUCT.HP)));
+        }
       }
     }
     return cv;
@@ -420,6 +587,40 @@ window.Level = {
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.fillRect(x + 2, y + 8, 2, 4);
     ctx.fillRect(x + this.T - 4, y + 8, 2, 4);
+  },
+
+  /* 🧱 tường phá được: gạch nứt dần theo máu còn lại */
+  _drawBreakTile(ctx, x, y, ratio) {
+    const T = this.T;
+    ctx.fillStyle = '#3b3028';
+    ctx.fillRect(x, y, T, T);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fillRect(x + T - 3, y, 3, T);
+    ctx.fillStyle = '#6b5642';
+    ctx.fillRect(x, y, T, 2);
+    ctx.fillRect(x, y + T - 2, T, 2);
+    // sọc cảnh báo vàng-đen nhỏ ở giữa
+    ctx.fillStyle = ratio > 0.35 ? 'rgba(250,204,21,0.55)' : 'rgba(250,204,21,0.25)';
+    ctx.fillRect(x + 5, y + T / 2 - 2, T - 10, 4);
+    // vết nứt: càng ít máu càng nhiều
+    const cracks = Math.ceil((1 - ratio) * 4);
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < cracks; i++) {
+      const ox = 6 + ((i * 11 + x / T * 3) % (T - 12));
+      ctx.beginPath();
+      ctx.moveTo(x + ox, y + 5);
+      ctx.lineTo(x + ox + 4, y + 12 + (i % 2) * 6);
+      ctx.lineTo(x + ox - 3, y + T - 5);
+      ctx.stroke();
+    }
+    // thanh máu nhỏ khi đã bị bào
+    if (ratio < 0.999) {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(x + 3, y + T - 5, T - 6, 3);
+      ctx.fillStyle = ratio > 0.5 ? '#7ef27a' : (ratio > 0.25 ? '#facc15' : '#ff5c5c');
+      ctx.fillRect(x + 3, y + T - 5, (T - 6) * ratio, 3);
+    }
   },
 };
 

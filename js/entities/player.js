@@ -165,6 +165,7 @@ window.Player = {
       },
     };
     if (window.Cosmetics) Cosmetics.apply(p); // 🎨 mũ/vệt/skin đang mặc
+    if (window.Grapple) Grapple.init(p);       // 🪝 móc câu + ⛽ jetpack (C1)
     this.obj = p;
     if (!idx) { this.list = [p]; } // người chơi ĐẦU → dựng lại danh sách
     else this.list.push(p);        // người chơi 2 → thêm vào co-op
@@ -219,6 +220,7 @@ window.Player = {
     p.h = Config.PLAYER.H;
     Weapons.list.forEach((w, i) => { if (p.owned.has(w.id)) p.mags[i] = (window.GunUp ? GunUp.mag(w) : w.mag); });
     p.dashT = 0; p.dashCd = 0; p.iframe = 0; p.grenCd = 0; p.spin = 0;
+    if (window.Grapple) Grapple.reset(p); // 🪝 nhả dây + nạp đầy nhiên liệu jetpack
   },
 
   /* 🤝 CO-OP: đồng đội cứu — hồi sinh tại chỗ với 50% máu (gọi từ Wave khi đồng đội đứng cạnh đủ 3s) */
@@ -231,6 +233,7 @@ window.Player = {
     d.h = Config.PLAYER.H;
     d.crouch = false; d.prone = false;
     d.dashT = 0; d.dashCd = 0; d.grenCd = 0; d.spin = 0;
+    if (window.Grapple) Grapple.reset(d); // 🪝 nhả dây + nạp nhiên liệu jetpack
     d.iframe = 1.2; // bất tử 1.2s vừa sống lại — tránh chết dây chuyền
     d.reviveT = 0;
     if (window.Achievements) Achievements.progress('revive1'); // 🏆 cứu đồng đội thành công
@@ -462,8 +465,14 @@ window.Player = {
     p.grenCd = Math.max(0, p.grenCd - dt);
     if (!shopBlocks && inp.wasPressed('grenade')) this.tryGrenade(p, mouseWorld);
 
+    /* ── 7d. 🪝 MÓC CÂU (F) — bắn theo HƯỚNG NGẮM rồi kéo người về neo ── */
+    if (!shopBlocks && inp.wasPressed('grapple')) {
+      if (window.Grapple) Grapple.tryCast(p, p.aimAngle);
+    }
+
     /* ── 8. Vật lý + animate ── */
     p.vy = Math.min(p.vy + Config.GRAVITY * dt, Config.MAX_FALL);
+    if (window.Grapple) Grapple.update(p, level, dt, inp); // 🪝 kéo dây + ⛽ jetpack đè vận tốc
     Physics.moveAndCollide(p, level, dt);
 
     /* 🕳️ GĐ 24 fix: rơi XUYÊN map (hố trên map wave) → GỤC thay vì kẹt dưới đáy

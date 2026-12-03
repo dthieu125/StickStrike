@@ -37,6 +37,7 @@ declare const BossRush: any;
 declare const Stats: any;
 declare const Pickups: any;
 declare const Trees: any;
+declare const Practice: any;
 declare const Props: any;
 declare const Hazards: any;
 declare const MapEdit: any;
@@ -54,6 +55,7 @@ declare const Nodes: any;
 declare const Net: any;
 declare const Mobile: any;
 declare const PWA: any;
+declare const Grapple: any;
 declare const Menu: any;
 
 /* ── hàm tiện ích dùng chung ── */
@@ -66,10 +68,11 @@ interface Window {
   GameLoop: any; Time: any; Feedback: any; Maps: any; Level: any; Physics: any;
   Combatants: any; Weapons: any; GunUp: any; Bullets: any; Particles: any;
   Monsters: any; Bots: any; Wave: any; Match: any; BossRush: any; Stats: any;
-  Pickups: any; Trees: any; Props: any; Hazards: any; MapEdit: any;
+  Pickups: any; Trees: any; Practice: any; Props: any; Hazards: any; MapEdit: any;
   MapEditor: any; Player: any; Shop: any; Market: any; MarketGuns: any;
   Gold: any; Gear: any; Keeper: any; Achievements: any; KeySettings: any;
   Nodes: any; Net: any; Mobile: any; PWA: any; Menu: any; Game: any;
+  Grapple: any;
   drawStickman: any; shadeColor: any; showToast: any;
 }
 

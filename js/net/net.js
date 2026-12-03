@@ -244,6 +244,7 @@ window.Net = {
           crouch: inp.isDown('crouch'), prone: inp.isDown('prone'), reload: inp.isDown('reload'),
           pickup: inp.isDown('pickup'), altfire: inp.isDown('altfire'),
           dash: inp.isDown('dash'), grenade: inp.isDown('grenade'), buy: inp.isDown('buy'),
+          grapple: inp.isDown('grapple'), // 🪝 móc câu + giữ NHẢY = jetpack (host mô phỏng hộ)
         },
         /* 🌐 gửi chuột theo TOẠ ĐỘ THẾ GIỚI (cộng camera của MÁY MÌNH):
          *  • co-op  : camera guest = camera host → chính xác như cũ

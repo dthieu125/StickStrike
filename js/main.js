@@ -43,6 +43,10 @@
     const mv = (arr) => { for (const o of arr) if (o && typeof o.x === 'number') o.x += dx; };
     mv(Player.list); mv(Bots.list); mv(Monsters.list);
     mv(Pickups.list); mv(Pickups.health); mv(Trees.list);
+    if (window.Practice) { // 🎯 bia/bù nhìn/boss tập dời theo map
+      mv(Practice.list);
+      for (const t of Practice.list) if (typeof t.cx === 'number') t.cx += dx;
+    }
     if (window.Props) mv(Props.list);
     mv(Particles.list);
     for (const b of Bullets.projectiles) b.x += dx;
@@ -303,6 +307,31 @@
       AudioFX.startMusic();
       showToast('🔫 GUN GAME: hạ gục để LÊN CẤP — khẩu cuối là GATLING!');
     },
+    /* 🎯 PHÒNG TẬP BẮN THỬ — map riêng, mọi súng + đạn ∞, bia vòng đồng tâm,
+     * bù nhìn tự dựng lại, boss giả lập tự hồi máu, cây tự mọc lại. */
+    startPractice() {
+      AudioFX.ensure();
+      mode = 'practice'; paused = false;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false;
+      this._soloMode = false; this._netDMMap = null;
+      mapDef = Maps.practice;
+      _setupLevel(mapDef);
+      Wave.reset(); Match.reset();
+      if (window.BossRush) BossRush.reset();
+      if (window.Stats) Stats.stop(); // không tính phát bắn tập vào thống kê dài hạn
+      // mở khoá TOÀN BỘ súng + băng đầy + dự trữ ∞
+      const p = Player.create(Level.spawn, 'P', true);
+      Weapons.list.forEach((w, i) => {
+        p.owned.add(w.id);
+        p.mags[i] = (window.GunUp ? GunUp.mag(w) : w.mag);
+        p.spare[i] = Infinity;
+      });
+      Trees.spawnForMap(mapDef);          // 🌲 rừng tự mọc lại
+      if (window.Practice) Practice.spawnForMap(mapDef); // bia + bù nhìn + boss giả
+      Menu.hideAll();
+      AudioFX.startMusic();
+      showToast('🎯 TRƯỜNG BẮN TẬP — mọi súng + đạn ∞ · bia vòng · bù nhìn · boss tự hồi máu · cây mọc lại');
+    },
     /* ⏱️ BOSS RUSH — đấu trùm liên tục, tính giờ, lưu bảng xếp hạng local */
     startBossRush() {
       AudioFX.ensure();
@@ -365,6 +394,7 @@
       Wave.reset(); Match.reset();
       if (window.BossRush) BossRush.reset();
       Monsters.clear(); Bots.clear(); Bullets.clear();
+      if (window.Practice) Practice.clear();
       Combatants.reset();
       Player.obj = null; Player.list = [];
       Level.splatterClear && Level.splatterClear();
@@ -384,6 +414,7 @@
     Bots.clear();
     Pickups.clear();
     Trees.clear();
+    if (window.Practice) Practice.clear();
     if (window.Props) Props.clear();
     if (window.Hazards) Hazards.clear();
     Combatants.reset();
@@ -717,6 +748,8 @@
       BossRush.update(dt);
       // 💀 gục giữa Boss Rush = thất bại (không hồi sinh)
       if (p && p.hp <= 0 && BossRush.state !== 'done' && BossRush.state !== 'idle') BossRush.fail();
+    } else if (mode === 'practice' && window.Practice) {
+      Practice.update(dt); // bù nhìn dựng lại + boss hồi máu + tự cứu khi lỡ nổ
     }
 
     // phím G — lụm súng đang nằm gần người (CẢ wave lẫn DM) · 🌐 chỉ NGƯỜI MÌNH
@@ -784,6 +817,7 @@
 
     Level.draw(ctx, Camera.x, Camera.y, viewW, viewH, time);
     Trees.draw(ctx); // cây map rừng — vẽ sau nền, trước người (đi trước cây là được)
+    if (window.Practice) Practice.draw(ctx); // 🎯 bia vòng / bù nhìn / boss giả lập
     if (window.Props) Props.draw(ctx); // 🛢️ thùng nổ / thùng gỗ / ống ga
     if (window.Hazards) Hazards.draw(ctx, time); // ☠️ ống ga mây độc + cột điện tia
 
@@ -791,6 +825,9 @@
       Monsters.draw(ctx, time);
       Bots.draw(ctx);
       Pickups.draw(ctx); // súng rải + túi máu (cả wave lẫn DM)
+
+      // 🪝 dây móc câu — vẽ TRƯỚC người (nằm sau nhân vật)
+      if (window.Grapple) Grapple.draw(ctx);
 
       // 🤝 co-op: vẽ CẢ 2 người — người gục nằm SƠN SẶT để đồng đội biết đường mà chạy tới cứu
       for (const pl of Player.list) {
@@ -1253,6 +1290,22 @@
         ctx.fillText('BẠN ĐÃ GỤC — hết lượt!', viewW / 2, viewH / 2 - 40);
         ctx.textAlign = 'left';
       }
+    } else if (mode === 'practice') {
+      /* 🎯 PHÒNG TẬP BẮN THỬ — tổng sát thương + số lần boss hồi máu */
+      const S = (window.Practice && Practice.stats) || { dmg: 0, hits: 0, best: 0, heals: 0, downs: 0 };
+      ctx.textAlign = 'center';
+      ctx.font = '700 22px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = '#7df3ff';
+      ctx.fillText('🎯 TRƯỜNG BẮN TẬP — THỬ MỌI LOẠI SÚNG', viewW / 2, 10);
+      ctx.font = '600 14px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(200,230,255,0.9)';
+      ctx.fillText('ĐẠN ∞ · Tổng sát thương ' + Math.round(S.dmg) +
+        ' · Trúng ' + S.hits + ' · Đòn mạnh nhất ' + Math.round(S.best), viewW / 2, 40);
+      ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(160,200,240,0.8)';
+      ctx.fillText('Bù nhìn gục ' + S.downs + ' lần · Boss hồi máu ' + S.heals + ' lần · Cây tự mọc lại sau 2.2s',
+        viewW / 2, 62);
+      ctx.textAlign = 'left';
     }
 
     // hướng dẫn
@@ -1285,6 +1338,9 @@
 
     // chỉ đụng DOM khi có gì đó thay đổi (đỡ reflow mỗi frame)
     let sig = p.wi + '|' + Math.ceil(p.reloading) + '|' + Math.ceil((p.grenCd || 0) * 10) + '|';
+    // 🪝 móc câu + ⛽ nhiên liệu jetpack (C1) — đổi là cập nhật thanh
+    sig += (p.grapState || 'idle') + ',' + Math.ceil((p.grapCd || 0) * 10) + ','
+      + Math.ceil((p.jetFuel || 0) * 10) + ';';
     Weapons.list.forEach((w, i) => {
       const sp = p.spare ? p.spare[i] : Infinity;
       sig += (p.owned.has(w.id) ? 1 : 0) + ',' + p.mags[i] + ',' + (sp === Infinity ? '∞' : sp) + ';';
@@ -1344,6 +1400,21 @@
       grenEl.textContent = '💣 [' + gkey + '] SẴN SÀNG';
       grenEl.className = 'wgren ready';
     }
+    // dòng 🪝 MÓC CÂU + ⛽ JETPACK (C1) — dây đang kéo thì sáng, nhiên liệu hiện %
+    const grapEl = wbarInfo.querySelector('.wgrap');
+    if (grapEl) {
+      const fkey = (window.Input && Input.boundKey) ? Input.boundKey('grapple') : 'F';
+      const JP = Config.JETPACK;
+      const fuelPct = Math.round(100 * Math.max(0, Math.min(1, (p.jetFuel || 0) / JP.MAX_FUEL)));
+      let s = '🪝 [' + fkey + '] ';
+      if (p.grapState === 'pull') s += 'ĐANG KÉO';
+      else if (p.grapState === 'fly') s += 'BẮN MÓC...';
+      else if (p.grapCd > 0) s += p.grapCd.toFixed(1) + 's';
+      else s += 'SẴN SÀNG';
+      const cls = (p.grapState !== 'idle') ? 'ready' : (p.grapCd > 0 ? 'wait' : 'ready');
+      grapEl.innerHTML = '<span class="' + cls + '">' + s + '</span>' +
+        ' · ⛽ ' + fuelPct + '%' + (fuelPct <= 0 ? ' (chạm đất hồi)' : '');
+    }
   }
 
   function buildWeaponBar() {
@@ -1366,7 +1437,7 @@
     });
     const info = document.createElement('div');
     info.className = 'winfo';
-    info.innerHTML = '<div class="wname"></div><div class="wammo"></div><div class="walt"></div><div class="wgren"></div>';
+    info.innerHTML = '<div class="wname"></div><div class="wammo"></div><div class="walt"></div><div class="wgren"></div><div class="wgrap"></div>';
     bar.appendChild(info);
     wbarInfo = info;
   }

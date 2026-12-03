@@ -48,7 +48,7 @@
 | B1 | Lưu run + seed + thử thách hằng ngày | Meta | 1–2 buổi | ✅ |
 | B2 | Phòng tập + bảng DPS/TTK | Công cụ | 1 buổi | ✅ |
 | B5 | Tối ưu render nền/tile + fixed timestep | Hiệu năng | 1–2 buổi | ✅ |
-| C1 | Móc câu / jetpack + map dọc | Ý tưởng mới | 3–5 buổi | ⬜ |
+| C1 | Móc câu / jetpack + map dọc | Ý tưởng mới | 3–5 buổi | ✅ |
 | C2 | Tường phá được + phòng không trọng lực | Ý tưởng mới | 3–5 buổi | ⬜ |
 | C3 | Gadget đặt được + mode giữ lõi | Ý tưởng mới | 3–5 buổi | ⬜ |
 | C4 | Tiến hóa súng cấp 10 + perk đầu run | Chiều sâu | 2–3 buổi | ✅ |
@@ -933,6 +933,36 @@ ELITE_AFFIX: {
 - Map giếng đứng, bệ treo.
 - **File:** `player.js`, `physics.js`, `maps.js`, `level.js`.
 
+> ✅ **Trạng thái:** đã implement.
+>
+> **Móc câu (`js/entities/grapple.js` — file mới, `window.Grapple`):**
+> - Phím **F** (đổi được ở ⌨️ PHÍM CHỨC NĂNG, mục mới `grapple`): bắn móc theo **HƯỚNG NGẮM**, dò tia 6px một bước tới ô tường/bậc gần nhất trong `Config.GRAPPLE.RANGE` (560px).
+> - 3 pha rõ ràng: `idle → fly` (dây phóng 2600px/s, **thấy được** dây bay ra) `→ pull` (kéo người, tốc độ tăng dần 260 → 980px/s).
+> - **Tự nhả**: tới sát neo (42px) · giữ quá `MAX_TIME` 1.6s · **kẹt** (không tiến gần thêm 0.3s) · **DASH** · dây bị tường đặc chặn giữa đường · bấm F lần nữa. Nhả **giữ nguyên đà** → chuỗi "móc → nhảy → móc".
+> - **🧗 LEO GỜ (ledge assist)** — phần quan trọng nhất: móc vào **gờ đứng lên được** (ô đặc/bậc có 2 hàng trống phía trên) thì nhắm **ĐỈNH gờ** và **trồi hẳn lên trên**, thay vì kéo đầu vào mặt dưới tường (vô dụng). Tường phẳng thì chỉ kéo ngang như cũ. Bậc một chiều `-` CŨNG tính là gờ — thiếu điều này thì móc vào giàn giáo không leo được.
+> - Lưu ý đã sửa khi test: kiểm tra "dây bị chặn" **không** dùng `Level.blocksShotAt` (hàm đó coi bậc `-`, cây, thùng là chắn → móc vào giàn giáo tự nhả ngay); chỉ xét tường đặc `#`, và **bỏ qua hoàn toàn khi neo là gờ**.
+>
+> **Jetpack (`Grapple.update`):**
+> - Đã dùng **hết nhảy đôi** mà vẫn **GIỮ NHẢY** trên không → đốt `Config.JETPACK.MAX_FUEL` (1.5s), đẩy lên `THRUST` 3900 (> `GRAVITY` 2200), chặn tốc độ `MAX_UP` 520.
+> - Chạm đất hồi `REGEN` 0.85/s (chờ `REGEN_DELAY` sau lần đốt cuối). Hết xăng → rơi tự do.
+> - Vệt lửa dưới chân khi bay; không đốt khi còn lượt nhảy đôi / đang nằm / đang bị kéo.
+>
+> **Map dọc `well` (🏗️ Giếng trọng lực, 34×46 ô = 1088×1472px — CAO GẤP ĐÔI map thường ⇒ camera tự bám dọc):**
+> - Trần (hàng 0-1) + sàn đáy (hàng 44-45) liền mạch; lõi lò phát sáng dưới đáy làm mốc nhìn.
+> - **3 lối lên cố ý khác nhau:** THANG TRÁI (cột 2-13, bậc 1 chiều mỗi 4 hàng) · THANG PHẢI (cột 21-32, lệch nhịp) · **GỜ MÓC** giữa ống khói (cột 15-17, mỗi 9 hàng) — nhảy thường không lên nổi, phải móc câu/jetpack.
+> - Hazard dưới đáy: 2 ống ga + cặp cột điện phóng tia ngang (leo cao là né).
+>
+> **UI / điều khiển / mạng:**
+> - Thanh súng có dòng mới: `🪝 [F] SẴN SÀNG · ⛽ 100%` (đổi màu theo trạng thái, hiện `ĐANG KÉO` / `BẮN MÓC...` / hồi chiêu).
+> - Nút **🪝** trên cụm mini mobile; giữ **⏫** trên không = jetpack.
+> - Co-op: phím `grapple` đi trong gói `{t:'in'}`; trạng thái dây/nhiên liệu là **số phẳng trên object người chơi** nên snapshot tự gửi — máy guest thấy đúng dây móc của bạn 2, không thêm gói tin nào.
+> - Ô chọn map ở menu có thêm `well`; `sw.js` cache thêm `js/entities/grapple.js`; 💡 MẸO CHƠI có mục mới.
+>
+> **Sửa kèm (lỗi thiết kế bắt được khi mô phỏng thật):** bản nháp đầu đặt bệ leo **ngay trên đầu chỗ spawn** → móc chỉ được 36px rồi đứng im. Giờ spawn đặt giữa ống khói, phía trên trống 140px tới gờ móc đầu tiên.
+>
+> **Đã kiểm chứng:** `npm test` → **101/101 pass** (`tests/grapple.test.js`: 20 test — config, dò tia, ngoài tầm, nhả sớm, hồi chiêu, chuyển kéo, tự nhả, quá giờ, dash huỷ dây, jetpack đốt/hồi/hết xăng, reset, vẽ, **ledge assist**, tường phẳng không trồi, map dọc cao>rộng, ≥6 tầng leo cách ≤5 hàng, ≥4 cột trống suốt, spawn đứng được). Nạp đủ **49 script** theo `index.html` trong `vm` → 0 lỗi. Mô phỏng ván thật trên `well`: dây móc leo **1288px** (đáy → sát trần, 3 lần móc + 1 lần chạm trần), jetpack bay **859px** từ 1 bình đầy.
+
+
 #### C2. Tường phá được + phòng không trọng lực
 - Tile `'x'` có máu; đạn/nổ khoét lỗ.
 - Khu vực bật/tắt trọng lực 15s (sự kiện lò phản ứng).
@@ -1051,7 +1081,6 @@ ELITE_AFFIX: {
 | 4 | A4 → A5 + B1 | Server static + test + save/resume + daily |
 | 5 | B2 + B5 | Phòng tập DPS + tối ưu render |
 | 6+ | C4 → C5 → C1 → C3 → C2 → C7 → C6 | Chiều sâu & nội dung mới |
-
 ---
 
 ## 6. Definition of Done chung

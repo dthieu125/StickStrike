@@ -23,6 +23,7 @@
     altfire: ['KeyE'],  // BẮN PHỤ (cũng bấm được bằng CHUỘT PHẢI) — mở ở nâng cấp súng cấp 3
     dash:    ['ShiftLeft'], // 🏃 DASH né đạn
     grenade: ['KeyQ'],  // 💣 NÉM LỰU ĐẠN
+    grapple: ['KeyF'],  // 🪝 MÓC CÂU (giữ NHẢY trên không = JETPACK)
     mute:    ['KeyM'],
     guide:   ['KeyT'],
     buy:     ['KeyB'],

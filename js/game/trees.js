@@ -18,6 +18,7 @@ window.Trees = {
   spawnForMap(mapDef) {
     this.clear();
     const dc = Level.colOffset || 0; // 🪟 map được nới 2 bên → cột dời theo
+    const regrow = !!mapDef.treeRegrow; // 🎯 phòng tập: cây đổ tự mọc lại
     for (const t of (mapDef.trees || [])) {
       const c = t.c + dc;
       const h = t.h * Level.T;
@@ -28,6 +29,9 @@ window.Trees = {
         hp: 70 + t.h * 4, maxHp: 70 + t.h * 4, // cây to trâu hơn chút
         gone: false,                     // nổ tan xác → không vẽ gì nữa
         shake: 0,                        // rung khi vừa trúng đạn
+        regrow,                          // cây tự mọc lại sau khi bị phá
+        regrowT: 0,                      // đồng hồ chờ mọc lại
+        regrowDelay: mapDef.treeRegrowDelay || 2.5,
       });
     }
     return this.list.length;
@@ -85,6 +89,7 @@ window.Trees = {
       Particles.sparks(t.x, t.baseY - t.h * 0.7, -Math.PI / 2, 10, '#4ade80');
       Particles.sparks(t.x, t.baseY - t.h * 0.5, -Math.PI / 2, 8, '#8a5a2b');
       Particles.smoke(t.x, t.baseY - 20, 4);
+      if (t.regrow) t.regrowT = t.regrowDelay;
     }
     return true;
   },
@@ -99,6 +104,7 @@ window.Trees = {
       if (d > radius + 30) continue;
       const wasStanding = t.hp > 0;
       t.gone = true;
+      if (t.regrow) t.regrowT = t.regrowDelay;
       if (wasStanding && window.Stats) Stats.onDestroy(); // 📊 chỉ đếm cây còn sống
       Particles.sparks(t.x, t.baseY - t.h * 0.5, -Math.PI / 2, 14, '#8a5a2b');
       Particles.sparks(t.x, t.baseY - t.h * 0.6, -Math.PI / 2, 12, '#4ade80');
@@ -107,7 +113,20 @@ window.Trees = {
   },
 
   update(dt) {
-    for (const t of this.list) t.shake = Math.max(0, t.shake - dt);
+    for (const t of this.list) {
+      t.shake = Math.max(0, t.shake - dt);
+      /* 🎯 PHÒNG TẬP: cây bị bắn đổ / nổ tan → chờ vài giây rồi MỌC LẠI đầy máu */
+      if (t.regrow && (t.gone || t.hp <= 0)) {
+        t.regrowT = Math.max(0, t.regrowT - dt);
+        if (t.regrowT <= 0) {
+          t.gone = false;
+          t.hp = t.maxHp;
+          t.shake = 0.16;
+          Particles.sparks(t.x, t.baseY - t.h * 0.25, -Math.PI / 2, 8, '#4ade80');
+          Particles.sparks(t.x, t.baseY - t.h * 0.5, -Math.PI / 2, 5, '#8a5a2b');
+        }
+      }
+    }
   },
 
   draw(ctx) {

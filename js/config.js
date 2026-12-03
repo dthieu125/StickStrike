@@ -100,6 +100,35 @@ window.Config = {
     GRAV: 900,   // trọng lực riêng của lựu đạn (nhẹ hơn người — ném được xa)
   },
 
+  /* ── 🪝 MÓC CÂU (C1) — bắn móc vào TƯỜNG/BẬC, kéo người về điểm neo.
+   * RANGE     : tầm bắn móc (px) — xa hơn thì không móc tới
+   * SPEED     : tốc độ móc bay tới tường (px/s) — thấy rõ dây phóng ra
+   * PULL_START/MAX/ACCEL : tốc độ kéo lúc đầu → tối đa, tăng dần theo thời gian
+   * STOP_T    : tới gần điểm neo chừng này thì tự nhả (px)
+   * MAX_TIME  : giữ dây tối đa (giây) — không treo lơ lửng vô hạn
+   * RELEASE   : cú bật thêm khi nhả dây (px/s) — chuỗi móc → nhảy → móc
+   * CD        : hồi chiêu bắn móc (giây)
+   * STUCK_T   : kẹt (không tiến gần neo thêm) bao lâu thì tự nhả */
+  GRAPPLE: {
+    RANGE: 560,
+    SPEED: 2600,
+    PULL_START: 260, PULL_MAX: 980, PULL_ACCEL: 1400,
+    STOP_T: 42, MAX_TIME: 1.6, RELEASE: 210, CD: 0.55, STUCK_T: 0.3,
+    /* 🧗 LEO GỜ (ledge assist): móc tới gờ phía TRÊN thì trồi lên ĐỈNH gờ
+     * thay vì kéo vào mặt dưới (không leo được gì). Cần thiết để móc câu
+     * dùng được như công cụ leo — không có nó thì móc trần = đứng im. */
+    LEDGE: true, CLIMB_POP: 130,
+  },
+
+  /* ── ⛽ JETPACK (C1) — GIỮ NHẢY giữa không trung khi đã hết nhảy đôi.
+   * MAX_FUEL : số giây đốt liên tục từ bình đầy
+   * THRUST   : lực đẩy LÊN (px/s²) — phải lớn hơn GRAVITY mới bay được
+   * MAX_UP   : tốc độ bay lên tối đa (px/s)
+   * REGEN    : nhiên liệu hồi mỗi giây (khi chạm đất) · REGEN_DELAY: chờ bao lâu mới hồi */
+  JETPACK: {
+    MAX_FUEL: 1.5, THRUST: 3900, MAX_UP: 520, REGEN: 0.85, REGEN_DELAY: 0.25,
+  },
+
   /* ── 🏪 MARKET — trang bị mua bằng VÀNG tích luỹ từ Sinh tồn ──
    * Định giá theo sát thương súng (lục 16 · AK 23 · shotgun 72/phát ·
    * sniper 95 · rocket 85) và đòn quái (cắn 12 · brute 25 · kamikaze 45):

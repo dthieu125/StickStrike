@@ -103,6 +103,7 @@
                 <button id="btnMaps" class="btn" title="Tải map mẫu · nhập map tự thiết kế">🗺️ BẢN ĐỒ</button>
                 <button id="btnSettings" class="btn" title="Đường ngắm · màu áo · mũ · phím">⚙️ CÀI ĐẶT</button>
                 <button id="btnTips" class="btn span2" title="Điều khiển · đạn · mẹo bazoka">💡 MẸO CHƠI</button>
+                <button id="btnPractice" class="btn span2" title="Map tập bắn: bia vòng đồng tâm · bù nhìn · boss tự hồi máu · cây mọc lại · đạn vô hạn">🎯 PHÒNG TẬP · BẮN THỬ</button>
                 <button id="btnTraining" class="btn span2" title="Đo DPS / TTK mọi súng — cân bằng bằng số liệu">🎯 PHÒNG TẬP · DPS</button>
               </div>
             </div>
@@ -188,8 +189,12 @@
         <p class="market-note">Đo bằng <b>đúng đường đạn trong game</b> (hitscan thật, bia bất tử
         cách 320px, bắn trúng 100%). <b>DPS</b> = sát thương/giây lúc đang bắn ·
         <b>TTK</b> = giây để hạ mục tiêu 100 máu (đã tính nạp đạn).</p>
+        <p class="market-note">🎯 Muốn <b>bắn thử bằng cảm giác thật</b>? Vào <b>map tập bắn riêng</b>:
+        bia vòng tròn đồng tâm, bù nhìn tự dựng lại, boss giả lập tự hồi máu, rừng cây tự mọc lại —
+        mọi loại súng mở khoá và <b>đạn vô hạn</b>.</p>
         <div class="btn-row">
-          <button id="btnTrainRun" class="btn primary">▶ ĐO LẠI TẤT CẢ</button>
+          <button id="btnTrainPlay" class="btn primary">🎯 VÀO MAP TẬP BẮN</button>
+          <button id="btnTrainRun" class="btn">▶ ĐO LẠI TẤT CẢ</button>
           <button id="btnTrainBack" class="btn">‹ Về menu</button>
         </div>
         <p id="trainNote" class="market-note"></p>
@@ -584,6 +589,19 @@
             shotgun +1 viên bi, AK đạn xuyên, sniper headshot ×2.5, minigun băng đôi...</p>
           </div>
           <div class="tip-block">
+            <h3>🪝 Móc câu + ⛽ Jetpack + 🏗️ map dọc</h3>
+            <p><b>MÓC CÂU (F)</b>: bắn móc theo HƯỚNG NGẮM — dính tường/bậc là
+            <b>KÉO bạn bay tới đó</b> (kéo càng lâu càng nhanh). Tự nhả khi tới nơi,
+            <b>giữ nguyên đà</b> nên nối được <b>móc → nhảy → móc</b> để leo liên tục.
+            Bấm F lần nữa để thả sớm, <b>DASH cũng tự nhả dây</b>.<br>
+            <b>JETPACK</b>: đã dùng hết nhảy đôi mà vẫn <b>GIỮ NHẢY</b> → đốt nhiên liệu
+            bay lên tiếp (⛽ hiện % ở thanh súng, <b>chạm đất tự hồi</b>).<br>
+            🏗️ Map <b>Giếng trọng lực</b> là map DỌC đầu tiên (cao gấp đôi map thường):
+            leo zíc zắc từ đáy lên trần bằng bậc/giàn giáo, chỗ hở 4 ô trở lên thì
+            phải <b>móc hoặc bay</b>. Đứng trên cao nhìn xuống cả giếng — nhưng nhớ
+            hazard dưới đáy vẫn phóng tia ngang!</p>
+          </div>
+          <div class="tip-block">
             <h3>🏃 Dash + 💣 Lựu đạn + 🛢️ Vật thể + 🎲 Event</h3>
             <p><b>DASH (Shift)</b>: lướt nhanh 1 nhịp né đạn — <b>bất tử 0.12s</b> lúc lướt, hồi 0.85s.
             <b>LỰU ĐẠN (Q)</b>: ném theo chuột quỹ đạo cong, nổ chạm đất/tường/quái — <b>trúng CẢ HAI BÊN</b>, hồi 6s.
@@ -685,6 +703,7 @@
   <script src="js/weapons/weapons.js" defer></script>
   <script src="js/weapons/gunup.js" defer></script>  <script src="js/entities/bullet.js" defer></script>
   <script src="js/entities/particles.js" defer></script>
+  <script src="js/entities/grapple.js" defer></script>
   <script src="js/entities/monster.js" defer></script>
   <script src="js/entities/bot.js" defer></script>
   <script src="js/game/wave.js" defer></script>
@@ -696,6 +715,7 @@
 <script src="js/game/dailies.js" defer></script>
 <script src="js/game/cosmetics.js" defer></script>
 <script src="js/game/training.js" defer></script>
+<script src="js/game/practice.js" defer></script>
   <script src="js/game/stats.js" defer></script>
   <script src="js/game/pickups.js" defer></script>
   <script src="js/game/trees.js" defer></script>

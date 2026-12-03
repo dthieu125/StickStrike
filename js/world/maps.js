@@ -254,4 +254,86 @@ window.Maps = {
       { kind: 'zap', c: 74, c2: 82 },
     ],
   },
+
+  /* ── 🏗️ GIẾNG TRỌNG LỰC (C1) — map DỌC đầu tiên ──
+     Giếng đứng 34×46 ô (1088×1472px) — CAO GẤP ĐÔI map thường nên camera
+     phải BÁM DỌC. Trần (hàng 0-1) + sàn đáy (hàng 44-45) liền mạch.
+
+     Ba lối lên, cố ý khác nhau:
+       • THANG TRÁI  (cột 2-13)  : bậc 1 chiều mỗi 4 hàng — nhảy đôi leo được.
+       • THANG PHẢI (cột 21-32)  : như trên nhưng lệch nhịp (so le với trái).
+       • ỐNG KHÓI   (cột 15-20)  : TRỐNG SUỐT từ sàn lên trần — đây là chỗ
+         🪝 MÓC CÂU (bắn thẳng lên rồi kéo) và ⛽ JETPACK toả sáng; nhảy
+         thường KHÔNG lên nổi vì không có điểm bám nào.
+
+     Chú ý: bậc gần đáy để CHỪA khoảng trống trên đầu chỗ spawn (≥3 hàng) —
+     đứng sát dưới bậc thì không nhảy/móc lên được. */
+  well: {
+    id: 'well', name: '🏗️ Giếng trọng lực — map dọc', mode: 'dm',
+    build: () => buildMap(34, 46, (m) => {
+      m.solid(0, 0, 34, 2);                     // trần giếng
+      m.solid(0, 44, 34, 2);                    // sàn đáy
+      /* ── THANG TRÁI (cột 2-13): bậc 1 chiều, mỗi 4 hàng ── */
+      for (let r = 41; r >= 5; r -= 4) m.grate(2, r, 12);
+      /* ── THANG PHẢI (cột 21-32): lệch 2 hàng so với trái ── */
+      for (let r = 39; r >= 7; r -= 4) m.grate(21, r, 12);
+      /* ── ỐNG KHÓI (cột 14-20): giữa TRỐNG, chỉ có GỜ MÓC nhô ra mỗi 9 hàng
+       * (3 ô rộng) — đây là "điểm neo" cho 🪝 MÓC CÂU: đứng ở đáy ngắm chéo
+       * lên gờ gần nhất (~290px < RANGE 560) rồi kéo, lặp lại tới trần.
+       * Nhảy thường KHÔNG lên nổi vì gờ hẹp + cách nhau 9 hàng (288px). */
+      for (let r = 41; r >= 5; r -= 9) m.grate(15, r, 3);
+      /* ── cover trên cao: 2 trụ TREO từ trần ── */
+      m.solid(7, 2, 2, 2);                      // trụ treo TRÁI
+      m.solid(27, 2, 2, 2);                     // trụ treo PHẢI
+    }),
+    /* lõi lò phát sáng dưới đáy — mốc nhìn khi đứng trên cao */
+    glows: [{ x: 16 * 32, y: 43 * 32, r: 110, color: '80,255,120' }],
+    /* người chơi đứng GIỮA ống khói: trên đầu trống tới gờ móc hàng 41 (140px) */
+    playerSpawn: { x: 16 * 32, y: 44 * 32 - 52 },
+    spawns: {
+      /* bậc leo: TRÁI hàng 41/37/33… (y 1312/1184/1056…) · PHẢI hàng 39/35/31…
+       * (y 1248/1120/992…). Mọi điểm chừa trống phía trên để nhảy/móc lên. */
+      A: [[96, 1408], [224, 1408], [352, 1408], [192, 1312], [288, 1184]],
+      B: [[992, 1408], [864, 1408], [736, 1408], [704, 1248], [800, 1120]],
+    },
+    /* ☠️ hazard dưới đáy: 2 ống ga + cặp cột điện phóng tia NGANG giữa ống khói —
+     * leo lên cao là né được, đứng dưới sàn thì phải canh nhịp */
+    hazards: [
+      { kind: 'gas', c: 9 },
+      { kind: 'gas', c: 24 },
+      { kind: 'zap', c: 16, c2: 20 },
+    ],
+  },
+
+  /* ── 🎯 TRƯỜNG BẮN TẬP (map riêng của PHÒNG TẬP) ──
+     80×24 ô (2560px): sàn liền mạch, 2 bệ ngắm cao dần, bia vòng đồng tâm,
+     bù nhìn tự dựng lại, boss giả lập tự hồi máu + rừng cây tự mọc lại.
+     Không hazard, không quái — chỉ có súng và bia. */
+  practice: {
+    id: 'practice', name: '🎯 Trường bắn tập', mode: 'practice',
+    build: () => buildMap(80, 24, (m) => {
+      m.solid(0, 22, 80, 2);                    // sàn bắn liền mạch
+      /* bệ ngắm thấp: leo bậc 3 ô → bệ 5 ô */
+      m.solid(14, 19, 4, 1);                    // bậc lên bệ thấp
+      m.solid(18, 17, 8, 1);                    // bệ bia tầm trung
+      /* bệ ngắm cao: bậc phụ 2 ô rồi lên bệ 5 ô */
+      m.solid(20, 15, 4, 1);                    // bậc giữa
+      m.solid(26, 12, 8, 1);                    // bệ bia tầm xa
+    }),
+    playerSpawn: { x: 4 * 32, y: 22 * 32 - 52 },
+    /* Bia: x = tâm (px map gốc) · bottom = mặt đứng · lift = cột nâng bia */
+    practiceTargets: [
+      { kind: 'ring', x: 620, bottom: 704, r: 54 },              // bia lớn tầm gần
+      { kind: 'ring', x: 790, bottom: 704, r: 40 },              // bia nhỏ tầm gần
+      { kind: 'ring', x: 704, bottom: 544, r: 44, lift: 56 },    // bia trên bệ thấp
+      { kind: 'ring', x: 960, bottom: 384, r: 40, lift: 60 },    // bia trên bệ cao
+      { kind: 'scare', x: 1120, bottom: 704 },                   // bù nhìn 1
+      { kind: 'scare', x: 1290, bottom: 704 },                   // bù nhìn 2
+      { kind: 'boss', x: 1530, bottom: 704, hp: 2400 },          // boss giả lập
+    ],
+    /* 🌲 rừng bên phải: bắn đổ rồi TỰ MỌC LẠI (xem js/game/trees.js) */
+    trees: [{ c: 58, h: 6 }, { c: 62, h: 7 }, { c: 66, h: 5 }, { c: 70, h: 6 }, { c: 74, h: 7 }],
+    treeRegrow: true,
+    treeRegrowDelay: 2.2,
+  },
 };

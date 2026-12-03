@@ -215,6 +215,7 @@ window.Mobile = {
           '<button class="mbtn small" id="mbReload">⟳</button>' +
           '<button class="mbtn small" id="mbGren">💣</button>' +
           '<button class="mbtn small" id="mbDash">🏃</button>' +
+          '<button class="mbtn small" id="mbGrap">🪝</button>' +
         '</div>';
       wrap.appendChild(root);
       this._root = root;
@@ -247,6 +248,9 @@ window.Mobile = {
       hold('mbFireL', null, true); hold('mbFireR', null, true);
       hold('mbJump', 'jump'); hold('mbPickup', 'pickup'); hold('mbReload', 'reload');
       hold('mbGren', 'grenade'); hold('mbDash', 'dash'); hold('mbShop', 'buy');
+      /* 🪝 MÓC CÂU — GIỮ nút = giữ F (bắn móc); mobile không có phím NHẢY giữ liên tục
+       * nên jetpack tự lo qua nút ⏫ (giữ ⏫ trên không = bay lên) */
+      hold('mbGrap', 'grapple');
 
       /* nút BẤM 1 LẦN */
       byId('mbPause').addEventListener('pointerdown', (e) => { e.preventDefault(); this._tap('pause'); });

@@ -15,6 +15,8 @@ const PRECACHE = [
   './css/style.css',
   './js/config.js',
   './js/main.js',
+  './js/game/practice.js',
+  './js/entities/grapple.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
 ];

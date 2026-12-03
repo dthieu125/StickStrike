@@ -5,7 +5,7 @@
  * ========================================================= */
 window.Menu = {
   /* 🗺️ MAP dùng chung cho SINH TỔN lẫn ĐẤU ĐỘI — chọn 1 phát, chế độ nào cũng xài */
-  maps: ['deck', 'hangar', 'reactor', 'cargo', 'forest', 'colosseum'],
+  maps: ['deck', 'well', 'hangar', 'reactor', 'cargo', 'forest', 'colosseum'],
   mapIndex: 0,
   game: null, // API từ main.js: { startWave, startDM, startSolo, resume, toMenu, restartWave, restartDM }
   previewPhase: 0,
@@ -100,6 +100,9 @@ window.Menu = {
     };
     $('btnMissionsBack').onclick = () => { AudioFX.click(); this.show('menu'); };
     $('btnTips').onclick = () => { AudioFX.click(); this.show('tips'); };
+    // 🎯 PHÒNG TẬP · BẮN THỬ — vào map riêng (bia vòng · bù nhìn · boss tự hồi máu · đạn ∞)
+    $('btnPractice').onclick = () => { AudioFX.click(); this.game.startPractice(); };
+    $('btnTrainPlay').onclick = () => { AudioFX.click(); this.game.startPractice(); };
     // 🎯 PHÒNG TẬP · DPS — đo mọi súng rồi hiện bảng
     $('btnTraining').onclick = () => { AudioFX.click(); this.show('training'); this.trainingRender(); };
     $('btnTrainRun').onclick = () => { AudioFX.click(); this.trainingRender(); };
@@ -750,6 +753,7 @@ window.Menu = {
         K('crouch') + ' ngồi thấp · <b>' + K('prone') + ' NẰM</b> (hitbox bé · bắn tĩnh −45% tản đạn · đi chậm) · ' +
         'Chuột ngắm + bắn · ' + K('reload') + ' nạp đạn · <b>' + K('altfire') + ' / chuột phải BẮN PHỤ</b> (cần nâng cấp súng cấp 3) · ' +
         '<b>' + K('dash') + ' DASH</b> né đạn (bất tử lúc lướt) · <b>' + K('grenade') + ' LỰU ĐẠN</b> (nổ trúng cả 2 bên!) · ' +
+        '<b>' + K('grapple') + ' MÓC CÂU</b> (giữ ' + K('jump') + ' khi hết nhảy đôi = JETPACK) · ' +
         K('pickup') + ' lụm súng/hộp đạn · ' + K('buy') +
         ' cửa hàng (giữa wave) · 1–0 / lăn chuột đổi súng · ' + K('guide') + ' đường ngắm · ' + K('mute') +
         ' tắt tiếng · ' + K('pause') + ' tạm dừng. <b>Đổi được hết</b> ở menu ⌨️ PHÍM CHỨC NĂNG!';

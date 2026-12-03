@@ -150,10 +150,18 @@ canvas#game {
 .winfo .wgren { font: 600 11px "Segoe UI", system-ui, sans-serif; }
 .winfo .wgren.ready { color: #4ade80; }
 .winfo .wgren.wait { color: rgba(159, 180, 216, 0.7); }
+/* 🪝 MÓC CÂU + ⛽ JETPACK (C1) — dòng trạng thái nhỏ nhất trong thanh súng */
+.winfo .wgrap { font: 600 11px "Segoe UI", system-ui, sans-serif; color: rgba(159, 243, 255, 0.85); }
+.winfo .wgrap .ready { color: #7df3ff; }
+.winfo .wgrap .wait { color: rgba(159, 180, 216, 0.7); }
 
-/* ── Các màn hình phủ lên canvas ── */
+/* ── Các màn hình phủ lên canvas ──
+ * ⚠️ position: FIXED (không phải absolute): .game-wrap chỉ cao bằng canvas
+ * (~295px khi cửa sổ dọc 420×820) → để absolute thì menu/bảng/cài đặt bị
+ * NHỐT trong khung bé tí giữa màn hình, nút cuối (🎯 PHÒNG TẬP…) nằm ngoài
+ * vùng bấm được. Fixed inset:0 = phủ đúng toàn khung nhìn. */
 .screen {
-  position: absolute;
+  position: fixed;
   inset: 0;
   display: flex;
   align-items: center;
@@ -835,7 +843,16 @@ canvas#game {
   padding: 12px 16px 10px;
   display: flex;
   flex-direction: column;
-/* 🎯 PHÒNG TẬP — bảng DPS/TTK (8 cột, chia đều, số canh phải) */
+  gap: 8px;
+  text-align: left;
+  overflow-y: auto;   /* màn thấp: cuộn để không cắt nút, canvas vẫn co giãn */
+  overflow-x: hidden;
+}
+
+/* 🎯 PHÒNG TẬP — bảng DPS/TTK (8 cột, chia đều, số canh phải)
+ * ⚠️ Khối này PHẢI đứng NGOÀI .editor-panel: trước đây nó bị dán vào giữa
+ * rule .editor-panel nên CSS coi là nested rule của .editor-panel → bảng
+ * mất grid (hàng xếp dọc, cột chữ chạy hết chiều ngang). */
 .train-table { margin-top: 6px; font-variant-numeric: tabular-nums; }
 .train-table .tr-head,
 .train-table .tr-row {
@@ -871,12 +888,6 @@ canvas#game {
 @media (max-width: 620px) {
   .train-table .tr-head,
   .train-table .tr-row { grid-template-columns: 26px 1fr 62px 52px 46px 44px 46px 50px; font-size: 12px; padding: 5px 5px; }
-}
-
-  gap: 8px;
-  text-align: left;
-  overflow-y: auto;   /* màn thấp: cuộn để không cắt nút, canvas vẫn co giãn */
-  overflow-x: hidden;
 }
 
 .editor-head {

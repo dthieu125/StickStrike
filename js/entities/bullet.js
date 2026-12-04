@@ -89,6 +89,15 @@ window.Bullets = {
         }
         break;
       }
+      // 🛡️ C3: KHIÊN NĂNG LƯỢNG của đội địch chắn tia — hấp thụ rồi dừng
+      if (window.Gadgets) {
+        const sg = Gadgets.shieldAt(cx, cy, shooterTeam);
+        if (sg) {
+          Gadgets.hurt(sg, w.damage || 10, cx, cy);
+          endX = cx; endY = cy;
+          break;
+        }
+      }
       // trúng ai không?
       for (const c of enemies) {
         if (c._rayId === this._rayId) continue;
@@ -298,6 +307,10 @@ window.Bullets = {
     if (window.Stats && appliedTotal > 0) Stats.onHit(owner, w, appliedTotal, false); // 📊 vụ nổ trúng địch
     Trees.explodeAt(x, y, w.explodeRadius); // vụ nổ quét qua → cây trong bán kính bay màu cả cây
     if (window.Props) Props.explodeAt(x, y, w.explodeRadius); // 🛢️ vật thể trong bán kính vỡ luôn (dãn nổ dây chuyền)
+    // 🛡️ C3: nổ của QUÁI gần lõi → trừ máu lõi (kamikaze/axit)
+    if (shooterTeam === 'M' && window.CoreDefense) {
+      CoreDefense.damageAt(x, y, w.explodeRadius, w.damage);
+    }
     Camera.addShake(w.shakeOnBoom || 6);
     if (window.PWA) PWA.hapticBoom(x, y); // 📳 nổ gần người chơi → rung máy
     AudioFX.explode();
@@ -324,7 +337,7 @@ window.Bullets = {
       const b = this.projectiles[i];
       const w = b.w;
       const SUB = 2, sdt = dt / SUB;
-      let boom = false, bx = b.x, by = b.y;
+      let boom = false, absorbed = false, bx = b.x, by = b.y;
 
       for (let s = 0; s < SUB; s++) {
         b.x += b.vx * sdt; b.y += b.vy * sdt;
@@ -355,9 +368,19 @@ window.Bullets = {
           if (c.untargetable) continue; // 🪱 giun đang lặn — đạn bay qua
           if (b.x >= c.x && b.x <= c.x + c.w && b.y >= c.y && b.y <= c.y + c.h) boom = true;
         }
+        // 🛡️ C3: khiên năng lượng của đội địch hấp thụ đạn (không nổ)
+        if (!boom && window.Gadgets) {
+          const sg = Gadgets.shieldAt(b.x, b.y, b.shooterTeam);
+          if (sg) {
+            Gadgets.hurt(sg, w.damage || 10, b.x, b.y);
+            absorbed = true; bx = b.x; by = b.y;
+            break;
+          }
+        }
         if (boom) { bx = b.x; by = b.y; break; }
       }
 
+      if (absorbed) { this.projectiles.splice(i, 1); continue; }
       if (!boom) {
         Particles.trail(b.x, b.y, w);
         if (w.airAt && b.dist >= w.airAt) { boom = true; bx = b.x; by = b.y; } // 🔧 KÍCH NỔ GIÓ: nổ giữa đường

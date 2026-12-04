@@ -48,6 +48,8 @@
       for (const t of Practice.list) if (typeof t.cx === 'number') t.cx += dx;
     }
     if (window.Props) mv(Props.list);
+    if (window.Gadgets) Gadgets.shift(dx);       // 🛠️ C3: gadget đã đặt dời theo map
+    if (window.CoreDefense) CoreDefense.shift(dx); // 🛡️ C3: lõi + điểm spawn dời theo map
     mv(Particles.list);
     for (const b of Bullets.projectiles) b.x += dx;
     for (const t of Bullets.tracers) { t.x1 += dx; t.x2 += dx; }
@@ -170,7 +172,7 @@
     startWave(mapId, run, seed) {
       AudioFX.ensure();
       mode = 'wave'; paused = false;
-      this._ffaMode = false; this._ggMode = false; this._bossRush = false;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false;
       this._soloMode = false;
       // 🗺️ SINH TỔN chọn map được như Đấu Đội — nhớ lại map để "ĐÁNH LẠI" đúng chỗ
       this._waveMap = (run && run.map) || mapId || this._waveMap || 'deck';
@@ -228,7 +230,7 @@
       mode = 'dm'; paused = false;
       this._netDMMap = null; // chơi đơn — ĐẤU LẠI sẽ về DM thường
       this._soloMode = false; // không phải 1 vs NHIỀU — ĐẤU LẠI về ĐẤU ĐỘI thường
-      this._ffaMode = false; this._ggMode = false; this._bossRush = false;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false;
       mapDef = Maps[mapId];
       _setupLevel(mapDef);
       // bạn đứng vào đội hình đội A (điểm spawn đầu tiên của đội)
@@ -250,7 +252,7 @@
       mode = 'dm'; paused = false;
       this._netDMMap = null; // chơi đơn — ĐẤU LẠI dựng lại trận solo này
       this._soloMode = true; // ĐẤU LẠI = 1 vs NHIỀU lại (menu.js đọc cờ này)
-      this._ffaMode = false; this._ggMode = false; this._bossRush = false;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false;
       mapDef = Maps.colosseum;
       _setupLevel(mapDef);
       const sp = mapDef.spawns.A[0]; // góc trái — bot đỏ spawn DÃI khắp map rộng
@@ -270,7 +272,7 @@
     startFFA(mapId) {
       AudioFX.ensure();
       mode = 'dm'; paused = false;
-      this._ffaMode = true; this._ggMode = false; this._bossRush = false;
+      this._ffaMode = true; this._ggMode = false; this._bossRush = false; this._coreMode = false;
       this._soloMode = false; this._netDMMap = null;
       mapDef = Maps[mapId] || Maps.deck;
       _setupLevel(mapDef);
@@ -289,7 +291,7 @@
     startGunGame(mapId) {
       AudioFX.ensure();
       mode = 'dm'; paused = false;
-      this._ffaMode = false; this._ggMode = true; this._bossRush = false;
+      this._ffaMode = false; this._ggMode = true; this._bossRush = false; this._coreMode = false;
       this._soloMode = false; this._netDMMap = null;
       mapDef = Maps[mapId] || Maps.deck;
       _setupLevel(mapDef);
@@ -312,7 +314,7 @@
     startPractice() {
       AudioFX.ensure();
       mode = 'practice'; paused = false;
-      this._ffaMode = false; this._ggMode = false; this._bossRush = false;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false;
       this._soloMode = false; this._netDMMap = null;
       mapDef = Maps.practice;
       _setupLevel(mapDef);
@@ -336,7 +338,7 @@
     startBossRush() {
       AudioFX.ensure();
       mode = 'bossrush'; paused = false;
-      this._ffaMode = false; this._ggMode = false; this._bossRush = true;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = true; this._coreMode = false;
       this._soloMode = false; this._netDMMap = null;
       mapDef = Maps.colosseum || Maps.deck;
       _setupLevel(mapDef);
@@ -353,6 +355,52 @@
       AudioFX.startMusic();
       showToast('⏱️ BOSS RUSH: hạ ' + Config.BOSSRUSH.COUNT + ' boss nhanh nhất có thể!');
     },
+    /* 🛡️ GIỮ LÕI (C3) — bảo vệ lõi năng lượng qua các đợt quái.
+     * Quái KHÔNG đuổi người chơi mà lao thẳng vào lõi; người chơi đặt GADGET
+     * (trụ súng / khiên / trạm hồi máu / drone) + bắn tỉa để giữ lõi. */
+    startCoreDefense(mapId) {
+      AudioFX.ensure();
+      mode = 'cored'; paused = false;
+      this._coreMode = true;
+      this._coreMap = mapId || this._waveMap || 'deck';
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false;
+      this._soloMode = false; this._netDMMap = null;
+      mapDef = Maps[this._coreMap] || Maps.deck;
+      _setupLevel(mapDef);
+      Wave.reset(); Match.reset();
+      if (window.BossRush) BossRush.reset();
+      if (window.CoreDefense) CoreDefense.reset();
+      _coreEndShown = false;
+      // trang bị sẵn dàn súng mạnh + đạn ∞ để lo giữ lõi (không có cửa hàng giữa trận)
+      const CORE_KIT = ['pistol', 'revolver', 'smg', 'shotgun', 'rifle', 'plasma',
+        'minigun', 'sniper', 'rail', 'rocket'];
+      const p = Player.create(Level.spawn, 'P', CORE_KIT);
+      Weapons.list.forEach((w, i) => {
+        if (p.owned.has(w.id)) {
+          p.mags[i] = window.GunUp ? GunUp.mag(w) : w.mag;
+          p.spare[i] = Infinity;
+        }
+      });
+      // 🌐 co-op LAN: máy host TẠO THÊM người 2 (guest gửi phím sang, host mô phỏng hộ)
+      if (window.Net && Net.mode === 'host' && Net.peer) {
+        Net.initRemoteInp(); Net._monMap = {};
+        const p2 = Player.create({ x: Level.spawn.x + 46, y: Level.spawn.y }, 'P', CORE_KIT, 1);
+        p2.color = '#ffb347';
+        Weapons.list.forEach((w, i) => {
+          if (p2.owned.has(w.id)) { p2.mags[i] = window.GunUp ? GunUp.mag(w) : w.mag; p2.spare[i] = Infinity; }
+        });
+        Player.obj = Player.list[0]; // create gán obj = người mới nhất → trả về NGƯỜI 1
+        Net.send({ t: 'start-cored', mapId: mapDef.id, vw: viewW });
+      }
+      Trees.spawnForMap(mapDef);
+      if (window.Hazards) Hazards.spawnForMap(mapDef);
+      if (window.Props) Props.spawnForMap(mapDef);
+      if (window.CoreDefense) CoreDefense.start(mapDef);
+      Menu.hideAll();
+      AudioFX.startMusic();
+      showToast('🛡️ GIỮ LÕI — ' + Config.CORED.WAVES + ' đợt quái lao vào lõi · đặt gadget bằng ' +
+        Input.boundKey('gadget') + ' · đổi món bằng ' + Input.boundKey('gadgetNext'));
+    },
     /* ⚔️ ĐỐI ĐẦU 1v1 QUA MẠNG (máy host bấm): BẠN vs BẠN 2, mỗi đội có bot như chơi đơn */
     startNetDM(mapId) {
       if (!(window.Net && Net.mode === 'host' && Net.peer)) {
@@ -363,7 +411,7 @@
       mode = 'dm'; paused = false;
       this._netDMMap = mapId; // nhớ map trận MẠNG — ĐẤU LẠI dựng lại đúng map này
       this._soloMode = false; // trận MẠNG — ĐẤU LẠI về luồng mạng, không phải 1 vs NHIỀU
-      this._ffaMode = false; this._ggMode = false; this._bossRush = false;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false;
       mapDef = Maps[mapId];
       _setupLevel(mapDef);
       // MÁY HOST = ĐỘI A (xanh lá) · MÁY GUEST = ĐỘI B (đỏ) — mỗi đội 1 người thật
@@ -395,6 +443,8 @@
       if (window.BossRush) BossRush.reset();
       Monsters.clear(); Bots.clear(); Bullets.clear();
       if (window.Practice) Practice.clear();
+      if (window.Gadgets) Gadgets.clear();          // 🛠️ C3: dọn gadget
+      if (window.CoreDefense) CoreDefense.reset();  // 🛡️ C3: dọn lõi
       Combatants.reset();
       Player.obj = null; Player.list = [];
       Level.splatterClear && Level.splatterClear();
@@ -417,6 +467,8 @@
     if (window.Practice) Practice.clear();
     if (window.Props) Props.clear();
     if (window.Hazards) Hazards.clear();
+    if (window.Gadgets) Gadgets.clear();          // 🛠️ C3: gadget của trận trước
+    if (window.CoreDefense) CoreDefense.reset();  // 🛡️ C3: lõi của trận trước
     Combatants.reset();
     Time.reset();
   }
@@ -481,6 +533,36 @@
     Menu.hideAll();
     AudioFX.startMusic();
     showToast('⚔️ ĐỐI ĐẦU! Bạn là ĐỘI B (đỏ) — hạ ' + Config.DM.WIN_KILLS + ' kill để thắng!');
+  }
+
+  /* 🛡️ MÁY GUEST nhận "bắt đầu GIỮ LÕI" → dựng map + 2 người que (chỉ để VẼ) */
+  function _guestStartCore(m) {
+    AudioFX.ensure();
+    mode = 'cored'; paused = false;
+    mapDef = Maps[m.mapId] || Maps.deck;
+    _syncNetView(m.vw);
+    _setupLevel(mapDef);
+    const CORE_KIT = ['pistol', 'revolver', 'smg', 'shotgun', 'rifle', 'plasma',
+      'minigun', 'sniper', 'rail', 'rocket'];
+    Player.create(Level.spawn, 'P', CORE_KIT);
+    Player.create({ x: Level.spawn.x + 46, y: Level.spawn.y }, 'P', CORE_KIT, 1);
+    Player.list[1].color = '#ffb347';
+    Player.obj = Player.list[1]; // máy guest = NGƯỜI 2 (chỉ để vẽ + đọc snapshot)
+    Wave.reset(); Match.reset(); // tránh trạng thái "đã thua" của trận trước còn sót
+    if (window.BossRush) BossRush.reset();
+    Net._monMap = {};
+    Trees.spawnForMap(mapDef);
+    if (window.Hazards) Hazards.spawnForMap(mapDef);
+    if (window.Props) Props.spawnForMap(mapDef);
+    if (window.CoreDefense) CoreDefense.reset(); // chờ snapshot host dựng lõi
+    _gOverShown = false; _gEndShown = false; _coreEndShown = false;
+    // gửi bộ trang bị Market + súng độc quyền của mình sang host (host mô phỏng giữ hộ)
+    const g = (window.Gear && Gear.state) ? Gear.state : {};
+    Net.send({ t: 'gear', g: { helmet: !!g.helmet, armor: !!g.armor, shield: g.shield || 0 } });
+    if (window.MarketGuns) Net.send({ t: 'guns', ids: MarketGuns.owned() });
+    Menu.hideAll();
+    AudioFX.startMusic();
+    showToast('🛡️ GIỮ LÕI — bạn là NGƯỜI 2 (cam) · quái lao vào lõi, đặt gadget để chặn!');
   }
 
   /* MÁY GUEST mỗi frame: bấm chọn lá/modifier/tiệm/lụm → GỬI YÊU CẦU (không tự quyết) */
@@ -605,6 +687,7 @@
       switch (m.t) {
         case 'start': _guestStart(m); break; // host bắt đầu trận co-op
         case 'start-dm': _guestStartDM(m); break; // ⚔️ host bắt đầu trận ĐỐI ĐẦU
+        case 'start-cored': _guestStartCore(m); break; // 🛡️ host bắt đầu GIỮ LÕI
         case 'view': { // 🪟 host kéo cửa sổ → guest dùng cùng khung nhìn, map không lệch
           _syncNetView(m.w);
           const dx = Level.refit(viewW);
@@ -618,6 +701,7 @@
 
   /* ============ UPDATE ============ */
   let _gNodeOpen = false, _gOverShown = false, _gEndShown = false; // (guest) trạng thái UI đang hiển thị
+  let _coreEndShown = false; // 🛡️ C3: đã hiện màn kết thúc GIỮ LÕI chưa
 
   function update(rawDt) {
     time += rawDt;
@@ -672,6 +756,12 @@
         _gEndShown = true;
         Menu.showMatchEnd(Match.scoreB > Match.scoreA, Match.scoreA, Match.scoreB);
       }
+      // 🛡️ host báo LÕI VỠ / GIỮ XONG → màn kết thúc
+      if (mode === 'cored' && window.CoreDefense
+        && (CoreDefense.state === 'won' || CoreDefense.state === 'lost') && !_coreEndShown) {
+        _coreEndShown = true;
+        Menu.showCoreEnd(CoreDefense.state === 'won');
+      }
       if (toastTimer > 0) toastTimer -= rawDt;
       if (GameLoop.error && !errShown) {
         errShown = true;
@@ -686,6 +776,8 @@
      *    không ai chạy/bắn tiếp, chỉ còn hạt hiệu ứng tàn dư + HUD ── */
     const over = (mode === 'dm' && Match.state === 'ended')
       || (mode === 'wave' && Wave.over)
+      || (mode === 'cored' && window.CoreDefense
+        && (CoreDefense.state === 'won' || CoreDefense.state === 'lost'))
       || (mode === 'bossrush' && window.BossRush && BossRush.state === 'done');
     if (over) {
       Particles.update(dt);
@@ -713,6 +805,7 @@
     Monsters.update(dt);
     Bots.update(dt);
     Bullets.update(dt);
+    if (window.Gadgets) Gadgets.update(dt); // 🛠️ C3: trụ súng/khiên/trạm hồi máu/drone
     Particles.update(dt);
     if (window.Feedback) Feedback.update(dt); // 🎯 hitmarker / cung hướng bị bắn / kill feed
 
@@ -751,6 +844,13 @@
       if (p && p.hp <= 0 && BossRush.state !== 'done' && BossRush.state !== 'idle') BossRush.fail();
     } else if (mode === 'practice' && window.Practice) {
       Practice.update(dt); // bù nhìn dựng lại + boss hồi máu + tự cứu khi lỡ nổ
+    } else if (mode === 'cored' && window.CoreDefense) {
+      CoreDefense.update(dt); // 🛡️ C3: đợt quái lao vào lõi + hồi sinh người chơi
+      if (coop) Net.tickHost(dt); // 🌐 host gửi snapshot lõi + gadget cho guest
+      if (!_coreEndShown && (CoreDefense.state === 'won' || CoreDefense.state === 'lost')) {
+        _coreEndShown = true;
+        Menu.showCoreEnd(CoreDefense.state === 'won');
+      }
     }
 
     // phím G — lụm súng đang nằm gần người (CẢ wave lẫn DM) · 🌐 chỉ NGƯỜI MÌNH
@@ -777,7 +877,7 @@
     // rơi khỏi map (wave) → hồi sinh trừ máu; (dm) → tự hồi sinh hệ thống match
     for (const pl of (coop ? Player.list : [p])) {
       if (pl.y > Level.pxH + 150 && pl.hp > 0) {
-        if (mode === 'wave' || mode === 'bossrush') {
+        if (mode === 'wave' || mode === 'bossrush' || mode === 'cored') {
           pl.takeDamage(15, pl.x);
           pl.x = Level.spawn.x; pl.y = Level.spawn.y;
           pl.vx = 0; pl.vy = 0;
@@ -789,7 +889,7 @@
     // camera bám: co-op SINH TỐN → ĐIỂM GIỮA 2 người (cả 2 cùng 1 khung hình);
     // ⚔️ ĐỐI ĐẦU → bám NGƯỜI MÌNH (2 máy 2 phía map, guest cũng tự bám người nó)
     let camTarget = p;
-    if (coop && mode === 'wave') {
+    if (coop && (mode === 'wave' || mode === 'cored')) {
       const a = Player.list[0], b = Player.list[1];
       camTarget = {
         x: (a.x + a.w / 2 + b.x + b.w / 2) / 2,
@@ -821,6 +921,8 @@
     if (window.Practice) Practice.draw(ctx); // 🎯 bia vòng / bù nhìn / boss giả lập
     if (window.Props) Props.draw(ctx); // 🛢️ thùng nổ / thùng gỗ / ống ga
     if (window.Hazards) Hazards.draw(ctx, time); // ☠️ ống ga mây độc + cột điện tia
+    if (window.CoreDefense) CoreDefense.draw(ctx, time); // 🛡️ C3: lõi năng lượng
+    if (window.Gadgets) Gadgets.draw(ctx, time); // 🛠️ C3: trụ súng/khiên/trạm hồi máu/drone
 
     if (mode !== 'menu' && Player.obj) {
       Monsters.draw(ctx, time);
@@ -1308,6 +1410,42 @@
         ctx.fillText('BẠN ĐÃ GỤC — hết lượt!', viewW / 2, viewH / 2 - 40);
         ctx.textAlign = 'left';
       }
+    } else if (mode === 'cored' && window.CoreDefense) {
+      /* 🛡️ GIỮ LÕI — đợt hiện tại + máu lõi + quái còn lại */
+      const cd = CoreDefense;
+      ctx.textAlign = 'center';
+      ctx.font = '700 20px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = '#7df3ff';
+      let t = '', sub = '';
+      if (cd.state === 'countdown') {
+        t = '🛡️ GIỮ LÕI — ĐỢT 1 SẮP TỚI';
+        sub = Math.ceil(cd.timer) + 's · đặt gadget bằng ' + Input.boundKey('gadget');
+      } else if (cd.state === 'active') {
+        t = '🛡️ ĐỢT ' + cd.wave + ' / ' + cd.total;
+        sub = 'Còn ' + cd.monstersLeft() + ' quái · Lõi ' + Math.ceil(cd.core ? cd.core.hp : 0) + ' HP';
+      } else if (cd.state === 'gap') {
+        t = '✅ DỌN SẠCH ĐỢT ' + cd.wave;
+        sub = 'Đợt kế sau ' + Math.ceil(cd.timer) + 's — đặt lại gadget!';
+      } else if (cd.state === 'won') {
+        t = '🏆 LÕI AN TOÀN!';
+        sub = 'Bạn đã giữ qua ' + cd.total + ' đợt';
+      } else if (cd.state === 'lost') {
+        t = '💥 LÕI ĐÃ VỠ';
+        sub = 'Đợt ' + Math.max(1, cd.wave) + ' / ' + cd.total + ' — thử lại nhé!';
+      }
+      ctx.fillText(t, viewW / 2, 14);
+      ctx.font = '600 14px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(160,200,240,0.85)';
+      ctx.fillText(sub, viewW / 2, 42);
+      ctx.textAlign = 'left';
+      if (p.dead || p.hp <= 0) {
+        const wait = Math.max(0, Config.CORED.PLAYER_RESPAWN - (p._cdRespawnT || 0));
+        ctx.textAlign = 'center';
+        ctx.font = '700 26px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(255,90,90,0.95)';
+        ctx.fillText('BẠN ĐÃ GỤC — hồi sinh sau ' + Math.ceil(wait) + 's', viewW / 2, viewH / 2 - 40);
+        ctx.textAlign = 'left';
+      }
     } else if (mode === 'practice') {
       /* 🎯 PHÒNG TẬP BẮN THỬ — tổng sát thương + số lần boss hồi máu */
       const S = (window.Practice && Practice.stats) || { dmg: 0, hits: 0, best: 0, heals: 0, downs: 0 };
@@ -1332,8 +1470,11 @@
     // gợi ý phím ĐỘNG theo bind hiện tại (đổi phím ở menu → chữ tự đổi theo)
     const K = (a) => Input.boundKey(a);
     const hint = K('pause') + ' pause · ' + K('guide') + ' đường ngắm · ' + K('prone') + ' nằm · ' + K('pickup') + ' lụm súng'
-      + (mode === 'wave' ? ' · ' + K('buy') + ' cửa hàng' : '') + ' · ' + K('mute') + ' tắt tiếng';
+      + (mode === 'wave' ? ' · ' + K('buy') + ' cửa hàng' : '')
+      + ' · ' + K('gadgetNext') + '/' + K('gadget') + ' gadget · ' + K('mute') + ' tắt tiếng';
     ctx.fillText(hint, 20, viewH - 96);
+
+    drawGadgets(); // 🛠️ C3: thanh chọn gadget (X đổi · V đặt)
 
     if (toastTimer > 0) {
       ctx.font = '600 15px "Segoe UI", system-ui, sans-serif';
@@ -1342,6 +1483,39 @@
       ctx.fillText(toastText, viewW / 2, 84);
       ctx.textAlign = 'left';
     }
+  }
+
+  /* 🛠️ C3: thanh chọn GADGET (X đổi · V đặt) — hiện ở mọi chế độ có người chơi */
+  function drawGadgets() {
+    if (!window.Gadgets) return;
+    const p = Player.obj;
+    if (!p || !p.gadgetCd) return;
+    const ord = Gadgets.order();
+    const cur = Gadgets.current(p);
+    const bw = 62, gap = 6, bh = 40;
+    const total = ord.length * bw + (ord.length - 1) * gap;
+    const x0 = viewW - total - 18, y0 = viewH - 66;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ord.forEach((kind, i) => {
+      const def = Gadgets.cfg(kind) || { name: '?', short: '' };
+      const x = x0 + i * (bw + gap);
+      const sel = cur && cur.kind === kind;
+      const cd = (p.gadgetCd && p.gadgetCd[kind]) || 0;
+      ctx.fillStyle = sel ? 'rgba(125,243,255,0.22)' : 'rgba(6,10,20,0.66)';
+      ctx.fillRect(x, y0, bw, bh);
+      ctx.strokeStyle = sel ? '#7df3ff' : 'rgba(125,243,255,0.22)';
+      ctx.lineWidth = sel ? 2 : 1;
+      ctx.strokeRect(x + 0.5, y0 + 0.5, bw - 1, bh - 1);
+      ctx.font = '700 16px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = cd > 0 ? 'rgba(200,220,240,0.45)' : '#dffbff';
+      ctx.fillText((def.name || '?').split(' ')[0], x + bw / 2, y0 + 3);
+      ctx.font = '600 9px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = cd > 0 ? '#facc15' : 'rgba(180,220,240,0.8)';
+      ctx.fillText(cd > 0 ? Math.ceil(cd) + 's' : (def.short || ''), x + bw / 2, y0 + 24);
+    });
+    ctx.restore();
   }
 
   /* ============ HÀNG SÚNG — thanh DOM NGỎI DƯỚI CANVAS ============

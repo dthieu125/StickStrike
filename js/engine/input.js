@@ -24,6 +24,8 @@
     dash:    ['ShiftLeft'], // 🏃 DASH né đạn
     grenade: ['KeyQ'],  // 💣 NÉM LỰU ĐẠN
     grapple: ['KeyF'],  // 🪝 MÓC CÂU (giữ NHẢY trên không = JETPACK)
+    gadget:  ['KeyV'],  // 🛠️ ĐẶT GADGET đang chọn (C3)
+    gadgetNext: ['KeyX'], // 🛠️ ĐỔI món gadget (C3)
     mute:    ['KeyM'],
     guide:   ['KeyT'],
     buy:     ['KeyB'],

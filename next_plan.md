@@ -50,7 +50,7 @@
 | B5 | Tối ưu render nền/tile + fixed timestep | Hiệu năng | 1–2 buổi | ✅ |
 | C1 | Móc câu / jetpack + map dọc | Ý tưởng mới | 3–5 buổi | ✅ |
 | C2 | Tường phá được + phòng không trọng lực | Ý tưởng mới | 3–5 buổi | ✅ |
-| C3 | Gadget đặt được + mode giữ lõi | Ý tưởng mới | 3–5 buổi | ⬜ |
+| C3 | Gadget đặt được + mode giữ lõi | Ý tưởng mới | 3–5 buổi | ✅ |
 | C4 | Tiến hóa súng cấp 10 + perk đầu run | Chiều sâu | 2–3 buổi | ✅ |
 | C5 | Cosmetics + nhiệm vụ ngày | Meta | 2–3 buổi | ✅ |
 | C6 | Ghost race / replay | Ý tưởng mới | 2–4 buổi | ⬜ |
@@ -992,6 +992,26 @@ ELITE_AFFIX: {
 - Turret, khiên năng lượng, trạm hồi máu, drone trinh sát.
 - Mode mới: bảo vệ lõi trước các đợt quái.
 - **File:** `player.js`, `pickups.js`, `wave.js`, `main.js`.
+
+> ✅ **Trạng thái:** đã implement.
+>
+> **Gadget (`js/game/gadgets.js` — file mới, `window.Gadgets`):**
+> - 4 món: 🔫 **TRỤ SÚNG** (tự bắn mục tiêu gần nhất trong tầm, 13 dame/0.55s) · 🛡️ **KHIÊN NĂNG LƯỢNG** (hấp thụ đạn ĐỘI ĐỊCH, đồng đội bắn xuyên) · ➕ **TRẠM HỒI MÁU** (hồi 6 HP/giây cho người cùng đội trong bán kính 110) · 🛸 **DRONE TRINH SÁT** (bay quanh người đặt, bắn tia yếu).
+> - Phím **X** đổi món · **V** đặt; mobile thêm nút 🛠️ (đặt) + 🔁 (đổi). Hồi chiêu riêng từng món trong `p.gadgetCd`; trần số món mỗi đội (`Config.GADGET.MAX_ACTIVE`) — đặt quá trần thì món cũ nhất tự gỡ.
+> - Đặt tự tìm mặt đất dưới chân (quét xuống tối đa 120px, né ô đặc); gadget có máu + thời gian sống, vẽ thanh máu khi bị bào.
+> - Đạn/nổ của địch chạm khiên → `Gadgets.shieldAt/hurt` hấp thụ trước khi tới người; nổ của quái (`shooterTeam === 'M'`) gọi `CoreDefense.damageAt` để trừ máu lõi.
+>
+> **Mode GIỮ LÕI (`js/game/cored.js` — file mới, `window.CoreDefense` + `mode = 'cored'`):**
+> - Lõi năng lượng đặt gần giữa map; quái trồi theo **6 đợt** và lao THẲNG vào lõi (`Monsters.update` đọc `CoreDefense.activeTarget()`), không đuổi người chơi.
+> - Trạng thái `idle → countdown → active → gap → … → won/lost`; lõi 1600 HP, đợt cuối có boss nhỏ; dọn sạch đợt cuối mà lõi còn sống = thắng.
+> - Người chơi gục được **hồi sinh sau 4s** ngay tại spawn (giữ lõi không bị “chết đứng”), có iframe ngắn.
+> - Menu chính thêm **🛡️ GIỮ LÕI**; màn kết thúc riêng (`Menu.showCoreEnd`) + nút **🛡️ Giữ lại** (rematch đúng map vừa chơi).
+>
+> **Co-op LAN:** host tạo thêm người 2, gửi `{t:'start-cored', mapId, vw}`; snapshot gửi thêm `gadgets` + `cored` (trạng thái đợt, máu lõi), guest dựng lại để vẽ/HUD. Input gadget của guest đi kèm gói `{t:'in'}` dưới dạng CẠNH (`gadget`, `gadgetNext`) để host đặt/đổi đúng 1 lần mỗi tap.
+>
+> **Không đụng save cũ:** gadget/lõi chỉ sống trong trận, không thêm khoá localStorage nào.
+>
+> **Đã kiểm chứng:** `npm test` → **136/136 pass** (`tests/gadgets.test.js`: 20 test — cấu hình 4 món, chọn/đổi món, đặt đúng mặt đất, chặn hồi chiêu, trần số món tự gỡ món cũ, khiên chặn đạn khác đội, trạm hồi máu đúng đội, trụ súng bắn mục tiêu, snap/applySnap; lõi: reset/start/activeTarget/damageAt/vỡ lõi/hàng đợt/đếm ngược → active → won, snapshot). `node --check` sạch trên toàn bộ file đã sửa.
 
 #### C4. Tiến hóa súng cấp 10 + perk đầu run
 - Cấp 10 chọn hướng tiến hóa (shotgun → đạn cháy, rail → sét xích, plasma → hút).

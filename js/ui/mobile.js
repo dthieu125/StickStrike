@@ -7,7 +7,7 @@
  *                     🔄 đổi súng · ⏫ nhảy · ⏬ xuống · 🔫 bắn
  *   ⏬ NHẤN 1 LẦN = ngồi (giữ trạng thái) · GIỮ ~0.35s = NẰM (thả = đứng)
  *   · NHẤN 2 LẦN NHANH = NẰM (giữ trạng thái, tap lần nữa → ngồi)
- * Nút mini góc TRÊN-PHẢI: ⏸ dừng · 🛒 cửa hàng · ✋ lụm · ⟳ nạp · 💣 lựu · 🏃 dash
+ * Nút mini góc TRÊN-PHẢI: ⏸ dừng · 🛒 cửa hàng · ✋ lụm · ⟳ nạp · 💣 lựu · 🏃 dash · 🪝 móc · 🛠️ đặt gadget · 🔁 đổi gadget
  *
  * Module giả lập ĐỦ interface của Input (isDown/wasPressed/mouse/endFrame)
  * — main.js truyền Mobile.input vào Player.update thay cho Input.
@@ -216,6 +216,8 @@ window.Mobile = {
           '<button class="mbtn small" id="mbGren">💣</button>' +
           '<button class="mbtn small" id="mbDash">🏃</button>' +
           '<button class="mbtn small" id="mbGrap">🪝</button>' +
+          '<button class="mbtn small" id="mbGadget">🛠️</button>' +
+          '<button class="mbtn small" id="mbGadgetNext">🔁</button>' +
         '</div>';
       wrap.appendChild(root);
       this._root = root;
@@ -254,6 +256,9 @@ window.Mobile = {
 
       /* nút BẤM 1 LẦN */
       byId('mbPause').addEventListener('pointerdown', (e) => { e.preventDefault(); this._tap('pause'); });
+      /* 🛠️ C3: đặt gadget / đổi món gadget */
+      byId('mbGadget').addEventListener('pointerdown', (e) => { e.preventDefault(); this._tap('gadget'); });
+      byId('mbGadgetNext').addEventListener('pointerdown', (e) => { e.preventDefault(); this._tap('gadgetNext'); });
       /* 🔄 đổi súng sang KẾ */
       byId('mbSwitch').addEventListener('pointerdown', (e) => { e.preventDefault(); this._switchWeapon(1); });
       /* ⏬ ngồi/nằm — máy trạng thái */

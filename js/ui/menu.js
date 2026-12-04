@@ -54,6 +54,8 @@ window.Menu = {
       if (window.BossRush) BossRush.renderBoard('brBoard');
     };
     $('btnBossRushStart').onclick = () => { AudioFX.click(); this.game.startBossRush(); };
+    // 🛡️ GIỮ LÕI (C3) — bảo vệ lõi qua các đợt quái, đặt gadget để chặn
+    $('btnCore').onclick = () => { AudioFX.click(); this.game.startCoreDefense(this.maps[this.mapIndex]); };
     $('btnNet').onclick = () => { AudioFX.click(); this.show('net'); };
     $('btnNetBack').onclick = () => {
       AudioFX.click();
@@ -82,6 +84,11 @@ window.Menu = {
     $('btnNetDM').onclick = () => {
       AudioFX.click();
       if (window.Net && Net.mode === 'host' && Net.peer) this.game.startNetDM(this.maps[this.mapIndex]);
+    };
+    // 🛡️ máy chủ bấm GIỮ LÕI co-op khi đã đủ 2 người
+    $('btnNetCore').onclick = () => {
+      AudioFX.click();
+      if (window.Net && Net.mode === 'host' && Net.peer) this.game.startCoreDefense(this.maps[this.mapIndex]);
     };
     $('btnMarket').onclick = () => { AudioFX.click(); Market.show(); };
     $('btnMarketBack').onclick = () => { AudioFX.click(); Market.hide(); this.show('menu'); };
@@ -161,6 +168,9 @@ window.Menu = {
       // 🎯 1 vs NHIỀU: vừa chơi solo → ĐẤU LẠI = dựng lại trận solo (map Đấu Trường)
       } else if (this.game._soloMode) {
         this.game.startSolo();
+      // 🛡️ GIỮ LÕI: vừa chơi core-defense → ĐẤU LẠI = vào lại đúng map đó
+      } else if (this.game._coreMode) {
+        this.game.startCoreDefense(this.game._coreMap);
       // 🌐 mạng: vừa chơi ĐỐI ĐẦU LAN → ĐẤU LẠI = dựng lại trận MẠNG cùng map
       //   (máy guest nhận 'start-dm' mới → tự nhảy vào trận, không cần tạo phòng lại)
       } else if (window.Net && Net.mode === 'host' && Net.peer && this.game._netDMMap) {
@@ -873,6 +883,8 @@ window.Menu = {
       this.el.netStart.classList.toggle('hidden', !ready);
       const dmBtn = document.getElementById('btnNetDM');
       if (dmBtn) dmBtn.classList.toggle('hidden', !ready);
+      const coreBtn = document.getElementById('btnNetCore');
+      if (coreBtn) coreBtn.classList.toggle('hidden', !ready);
     }, 300);
   },
 
@@ -953,6 +965,29 @@ window.Menu = {
     const rematch = document.getElementById('btnRematch');
     if (rematch) {
       rematch.textContent = '⚔️ Đấu lại';
+      rematch.classList.toggle('hidden', window.Net && Net.mode === 'guest');
+    }
+    this.show('matchend');
+  },
+
+  /* 🛡️ GIỮ LÕI (C3) — màn kết thúc: giữ được lõi hay vỡ + thống kê */
+  showCoreEnd(won) {
+    const cd = window.CoreDefense;
+    this.el.meTitle.textContent = won ? '🏆 LÕI AN TOÀN!' : '💥 LÕI ĐÃ VỠ';
+    this.el.meTitle.className = won ? 'win-title' : 'lose-title';
+    this.el.meStats.innerHTML = won
+      ? 'Bạn đã giữ lõi qua <b>' + (cd ? cd.total : Config.CORED.WAVES) + ' đợt</b> quái!'
+      : 'Lõi vỡ ở <b>đợt ' + (cd ? Math.max(1, cd.wave) : 1) + ' / ' +
+        (cd ? cd.total : Config.CORED.WAVES) + '</b> — thử lại nhé!';
+    const detail = document.getElementById('meDetail');
+    if (detail) {
+      const snap = (window.Stats) ? Stats.finish() : null;
+      detail.innerHTML = (snap ? Stats.html(snap) : '') +
+        (window.Achievements ? Achievements.takePendingHtml() : '');
+    }
+    const rematch = document.getElementById('btnRematch');
+    if (rematch) {
+      rematch.textContent = '🛡️ Giữ lại';
       rematch.classList.toggle('hidden', window.Net && Net.mode === 'guest');
     }
     this.show('matchend');

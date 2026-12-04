@@ -147,6 +147,47 @@ window.Config = {
     MAX_FUEL: 1.5, THRUST: 3900, MAX_UP: 520, REGEN: 0.85, REGEN_DELAY: 0.25,
   },
 
+  /* ── 🛠️ GADGET ĐẶT ĐƯỢC (C3) — 4 món, đặt tại chỗ đứng, tự hết giờ.
+   * Mỗi người có hồi chiêu riêng từng món; tối đa MAX_ACTIVE món cùng loại
+   * trên MỖI ĐỘI (đặt quá trần → món cũ nhất tự gỡ).
+   *   turret : trụ súng tự bắn mục tiêu gần nhất trong tầm
+   *   shield : màn chắn năng lượng hấp thụ đạn của ĐỊCH (đồng đội bắn xuyên)
+   *   heal   : trạm hồi máu cho người cùng đội đứng gần
+   *   drone  : drone bay quanh người đặt, quét + bắn tia yếu */
+  GADGET: {
+    ORDER: ['turret', 'shield', 'heal', 'drone'],
+    MAX_ACTIVE: { turret: 2, shield: 2, heal: 1, drone: 1 },
+    turret: {
+      name: '🔫 TRỤ SÚNG', short: 'TRỤ SÚNG', hp: 90, life: 26, cd: 14,
+      w: 26, h: 30, range: 420, fireCd: 0.55, dmg: 13, color: '#7df3ff',
+    },
+    shield: {
+      name: '🛡️ KHIÊN NĂNG LƯỢNG', short: 'KHIÊN', hp: 220, life: 20, cd: 16,
+      w: 96, h: 72, color: '#7df3ff',
+    },
+    heal: {
+      name: '➕ TRẠM HỒI MÁU', short: 'HỒI MÁU', hp: 70, life: 18, cd: 18,
+      w: 26, h: 26, radius: 110, hps: 6, color: '#7ef27a',
+    },
+    drone: {
+      name: '🛸 DRONE TRINH SÁT', short: 'DRONE', hp: 50, life: 24, cd: 20,
+      w: 20, h: 20, radius: 460, fireCd: 1.3, dmg: 7, orbit: 54, color: '#c084fc',
+    },
+  },
+
+  /* ── 🛡️ GIỮ LÕI (C3) — bảo vệ lõi năng lượng trước các đợt quái ──
+   * Quái đợt này KHÔNG đuổi người chơi mà lao thẳng vào lõi; người chơi
+   * đặt gadget + bắn tỉa để giữ lõi. Hết đợt cuối mà lõi còn sống = thắng. */
+  CORED: {
+    WAVES: 6,          // tổng số đợt phải giữ
+    CORE_HP: 1600,     // máu lõi
+    CORE_W: 64, CORE_H: 78,
+    COUNTDOWN: 5,      // giây đếm ngược trước đợt 1
+    WAVE_GAP: 6,       // giây nghỉ giữa 2 đợt
+    SPAWN_GAP: 0.45,   // giây giãn cách giữa 2 con quái trồi lên
+    PLAYER_RESPAWN: 4, // giây hồi sinh người chơi gục (giữ lõi không bị "chết đứng")
+  },
+
   /* ── 🏪 MARKET — trang bị mua bằng VÀNG tích luỹ từ Sinh tồn ──
    * Định giá theo sát thương súng (lục 16 · AK 23 · shotgun 72/phát ·
    * sniper 95 · rocket 85) và đòn quái (cắn 12 · brute 25 · kamikaze 45):

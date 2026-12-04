@@ -221,6 +221,9 @@ window.Net = {
         type: pr.type, x: pr.x, baseY: pr.baseY, w: pr.w, h: pr.h,
         hp: pr.hp, maxHp: pr.maxHp, gone: !!pr.gone, shake: Math.round((pr.shake || 0) * 100) / 100,
       })) : []),
+      /* 🛠️ C3: gadget đã đặt + trạng thái giữ lõi */
+      gadgets: (window.Gadgets ? Gadgets.snap() : []),
+      cored: (window.CoreDefense ? CoreDefense.snap() : null),
     };
     return snap;
   },
@@ -251,6 +254,8 @@ window.Net = {
           pickup: inp.isDown('pickup'), altfire: inp.isDown('altfire'),
           dash: inp.isDown('dash'), grenade: inp.isDown('grenade'), buy: inp.isDown('buy'),
           grapple: inp.isDown('grapple'), // 🪝 móc câu + giữ NHẢY = jetpack (host mô phỏng hộ)
+          // 🛠️ C3: gadget gửi CẠNH (bấm 1 lần) để host đặt/đổi đúng 1 lần mỗi tap
+          gadget: inp.wasPressed('gadget'), gadgetNext: inp.wasPressed('gadgetNext'),
         },
         /* 🌐 gửi chuột theo TOẠ ĐỘ THẾ GIỚI (cộng camera của MÁY MÌNH):
          *  • co-op  : camera guest = camera host → chính xác như cũ
@@ -337,6 +342,9 @@ window.Net = {
         hp: pr.hp, maxHp: pr.maxHp, gone: !!pr.gone, shake: pr.shake || 0,
       }));
     }
+    /* 🛠️ C3: gadget host đã đặt — guest dựng lại để vẽ */
+    if (window.Gadgets && s.gadgets) Gadgets.applySnap(s.gadgets);
+    if (window.CoreDefense && s.cored) CoreDefense.applySnap(s.cored);
 
     /* ── bot đối đầu: map theo id — y hệt cách làm với quái ── */
     if (s.bots) {

@@ -66,6 +66,9 @@ window.Player = {
       perk: null,     // 🎯 perk đầu run: 'dash2' | 'leech' | 'bounce'
       iframe: 0,      // giây bất tử (dash né đạn)
       grenCd: 0,      // 💣 hồi chiêu lựu đạn
+      /* 🛠️ C3: gadget đặt được — món đang chọn + hồi chiêu riêng từng món */
+      gadgetSel: 0,
+      gadgetCd: { turret: 0, shield: 0, heal: 0, drone: 0 },
       gunKick: 0,
       muzzleTimer: 0,
       muzzle: { x: 0, y: 0 },
@@ -470,6 +473,15 @@ window.Player = {
     /* ── 7d. 🪝 MÓC CÂU (F) — bắn theo HƯỚNG NGẮM rồi kéo người về neo ── */
     if (!shopBlocks && inp.wasPressed('grapple')) {
       if (window.Grapple) Grapple.tryCast(p, p.aimAngle);
+    }
+
+    /* ── 7e. 🛠️ GADGET (X đổi món · V đặt) — hồi chiêu chạy song song từng món ── */
+    if (p.gadgetCd) {
+      for (const k in p.gadgetCd) p.gadgetCd[k] = Math.max(0, p.gadgetCd[k] - dt);
+    }
+    if (!shopBlocks && window.Gadgets) {
+      if (inp.wasPressed('gadgetNext')) Gadgets.cycle(p);
+      if (inp.wasPressed('gadget')) Gadgets.place(p);
     }
 
     /* ── 8. Vật lý + animate ── */

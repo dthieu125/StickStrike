@@ -143,7 +143,12 @@ window.Monsters = {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const m = this.list[i];
       /* 🤝 CO-OP: mỗi con tự đuổi NGƯỜI SỐNG GẦN NHẤT (người 1 hay 2 đều bị quây) */
-      const p = Player.nearest(m.x + m.w / 2, m.y + m.h / 2);
+      let p = Player.nearest(m.x + m.w / 2, m.y + m.h / 2);
+      /* 🛡️ C3 GIỮ LÕI: quái bỏ qua người chơi, lao thẳng vào lõi */
+      if (window.CoreDefense) {
+        const core = CoreDefense.activeTarget();
+        if (core) p = core;
+      }
 
       if (m.dead) { // xác nát mờ dần rồi biến mất
         // kamikaze bị BẮN CHẾT cũng nổ — ai đứng gần cũng dính (bắn từ xa kẻo vạ!)

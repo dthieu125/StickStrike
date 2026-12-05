@@ -186,6 +186,7 @@ window.Config = {
     WAVE_GAP: 6,       // giây nghỉ giữa 2 đợt
     SPAWN_GAP: 0.45,   // giây giãn cách giữa 2 con quái trồi lên
     PLAYER_RESPAWN: 4, // giây hồi sinh người chơi gục (giữ lõi không bị "chết đứng")
+    AGGRO_RADIUS: 280, // quái giữ lõi vẫn quay sang đánh người chơi ở gần; xa hơn thì bỏ qua, lao vào lõi
   },
 
   /* ── 👻 BÓNG MA KỶ LỤC (C6) — ghi đường đi trận tốt nhất để đua lại.

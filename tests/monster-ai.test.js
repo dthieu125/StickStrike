@@ -75,6 +75,33 @@ test('GIỮ LÕI: quái bỏ người chơi, lao về lõi', () => {
   assert.ok(m.vx <= 0, 'vx không được chạy sang phải: ' + m.vx);
 });
 
+test('GIỮ LÕI: người chơi đứng GẦN → quái quay sang cắn người', () => {
+  const { G } = setup();
+  const p = playerAt(560, 300);
+  G.setGlobal('Player', { nearest: () => p, list: [p] });
+  G.setGlobal('CoreDefense', { activeTarget: () => ({ x: 90, y: 200, w: 60, h: 90, team: 'P' }) });
+  const m = G.Monsters.spawn('crawler', 500, 300, 0, 1, 1);
+  G.Monsters.update(1 / 60);
+  assert.strictEqual(m.facing, 1, 'người chơi ở bên phải → quay phải');
+  assert.ok(m.vx > 0, 'phải lao về phía người chơi: ' + m.vx);
+});
+
+test('GIỮ LÕI: boss cũng đánh người gần, người đi xa thì quay lại lõi', () => {
+  const { G } = setup();
+  const p = playerAt(560, 520);
+  G.setGlobal('Player', { nearest: () => p, list: [p] });
+  const core = { x: 90, y: 200, w: 60, h: 90, team: 'P' };
+  G.setGlobal('CoreDefense', { activeTarget: () => core });
+  const m = G.Monsters.spawn('boss', 500, 600, 0, 1, 1, { bossKind: 'shield' });
+  G.Monsters.update(1 / 60);
+  assert.strictEqual(m.facing, 1, 'boss phải quay về phía người chơi gần');
+  assert.ok(m.vx > 0, 'boss phải tiến về người chơi: ' + m.vx);
+  p.x = 1400; p.y = 520;
+  G.Monsters.update(1 / 60);
+  assert.strictEqual(m.facing, -1, 'người chơi đi xa → quay về lõi bên trái');
+  assert.ok(m.vx <= 0, 'boss không được tiếp tục đuổi người ở xa: ' + m.vx);
+});
+
 test('tank: đạn trước mặt chỉ 20%, bắn lưng đủ đòn', () => {
   const { G } = setup();
   const m = G.Monsters.spawn('tank', 500, 300, 0, 1, 1);

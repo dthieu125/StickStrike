@@ -144,10 +144,19 @@ window.Monsters = {
       const m = this.list[i];
       /* 🤝 CO-OP: mỗi con tự đuổi NGƯỜI SỐNG GẦN NHẤT (người 1 hay 2 đều bị quây) */
       let p = Player.nearest(m.x + m.w / 2, m.y + m.h / 2);
-      /* 🛡️ C3 GIỮ LÕI: quái bỏ qua người chơi, lao thẳng vào lõi */
+      /* 🛡️ C3 GIỮ LÕI: lõi vẫn là mục tiêu CHÍNH, nhưng quái chỉ bỏ qua người chơi
+       * khi người đó ở XA. Đứng gần thì quái quay sang cắn người trước (bảo vệ lõi
+       * vẫn phải giữ khoảng cách!), xa quá AGGRO_RADIUS thì tiếp tục lao vào lõi. */
       if (window.CoreDefense) {
         const core = CoreDefense.activeTarget();
-        if (core) p = core;
+        if (core) {
+          const mx = m.x + m.w / 2, my = m.y + m.h / 2;
+          const nearPlayer = p && !p.dead
+            ? Math.hypot(Level.wrapDx(p.x + p.w / 2 - mx), p.y + p.h / 2 - my)
+              <= ((Config.CORED && Config.CORED.AGGRO_RADIUS) || 280)
+            : false;
+          if (!nearPlayer) p = core;
+        }
       }
 
       if (m.dead) { // xác nát mờ dần rồi biến mất
@@ -315,7 +324,7 @@ window.Monsters = {
           m.biteCd = 1.2;
         }
       } else if (m.type === 'kamikaze') {
-        // lao CỰC nhanh, tới gần người chơi là TỰ NỔ
+        // lao CỰC nhanh, tới gần MỤC TIÊU (người chơi hoặc lõi) là TỰ NỔ
         const mv = this._wallMove(m, m.facing, 2200, dt);
         if (mv === m.facing) m.vx = _approach(m.vx, m.facing * m.speed, 2200 * dt);
         const pd = Math.hypot(Level.wrapDx(p.x + p.w / 2 - (m.x + m.w / 2)), p.y + p.h / 2 - (m.y + m.h / 2));

@@ -92,10 +92,34 @@ const server = http.createServer((req, res) => {
 });
 server.on('upgrade', onUpgrade);
 
-/* ── PHÒNG: chỉ 2 slot — người nối đầu tiên = HOST, thứ hai = GUEST ── */
-let host = null;   // { sock }
-let guest = null;
-const roomFull = [];
+/* ── PHÒNG: mỗi phòng 2 slot — người nối đầu tiên = HOST, thứ hai = GUEST ──
+ * Nhiều phòng chạy song song: mỗi phòng có mã riêng (4 ký tự).
+ *   · ?room=AUTO          → server tạo phòng mới, trả mã trong tin 'role'
+ *   · ?room=ABCD          → vào phòng ABCD (chưa có ai → làm host)
+ *   · ?room=ABCD&join=1   → CHỈ vào phòng đã có host (sai mã → 'no-room')
+ *   · không có ?room      → phòng mặc định 'MAIN' (tương thích bản cũ)
+ */
+const rooms = new Map(); // code -> { code, host, guest }
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // bỏ I/O/0/1 dễ nhầm
+
+function normCode(raw) {
+  return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+}
+
+function newRoomCode() {
+  for (let tries = 0; tries < 100; tries++) {
+    let code = '';
+    for (let i = 0; i < 4; i++) code += CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)];
+    if (code !== 'AUTO' && code !== 'MAIN' && !rooms.has(code)) return code;
+  }
+  return 'R' + crypto.randomBytes(3).toString('hex').toUpperCase(); // gần như không xảy ra
+}
+
+function getRoom(code) {
+  let room = rooms.get(code);
+  if (!room) { room = { code, host: null, guest: null }; rooms.set(code, room); }
+  return room;
+}
 
 function onUpgrade(req, sock) {
   const key = req.headers['sec-websocket-key'];
@@ -116,21 +140,42 @@ function onUpgrade(req, sock) {
     sock.destroy();
   });
 
-  /* chặn phòng quá đông (2 người là tối đa) */
-  if (host && guest) {
-    wsSend(sock, JSON.stringify({ t: 'full' }));
+  /* ── chọn phòng theo query string ── */
+  let code = 'MAIN', wantsJoin = false;
+  try {
+    const u = new URL(req.url || '/', 'http://localhost');
+    const raw = u.searchParams.get('room');
+    wantsJoin = u.searchParams.get('join') === '1';
+    if (raw !== null) {
+      const norm = normCode(raw);
+      code = norm === 'AUTO' ? newRoomCode() : (norm || 'MAIN');
+    }
+  } catch (e) { /* URL lạ → phòng mặc định */ }
+  const room = getRoom(code);
+
+  /* khách gõ mã phòng không tồn tại → báo rõ, không để họ thành host nhầm */
+  if (wantsJoin && !room.host) {
+    wsSend(sock, JSON.stringify({ t: 'no-room', code }));
     sock.end();
     return;
   }
-  const role = host ? 'guest' : 'host';
-  const me = { sock, role, buf: Buffer.alloc(0) };
-  if (role === 'host') host = me; else guest = me;
 
-  wsSend(sock, JSON.stringify({ t: 'role', role }));
-  console.log('[' + new Date().toLocaleTimeString() + '] ' + role.toUpperCase() + ' đã kết nối (' + sock.remoteAddress + ')');
-  if (host && guest && guest.sock) {
-    wsSend(host.sock, JSON.stringify({ t: 'peer' })); // báo host: bạn 2 đã vào
-    console.log('→ ĐỦ 2 NGƯỜI! Host bấm SINH TỔN để bắt đầu.');
+  /* chặn phòng quá đông (2 người là tối đa) */
+  if (room.host && room.guest) {
+    wsSend(sock, JSON.stringify({ t: 'full', code }));
+    sock.end();
+    return;
+  }
+  const role = room.host ? 'guest' : 'host';
+  const me = { sock, role, room, buf: Buffer.alloc(0) };
+  if (role === 'host') room.host = me; else room.guest = me;
+
+  wsSend(sock, JSON.stringify({ t: 'role', role, code }));
+  console.log('[' + new Date().toLocaleTimeString() + '] ' + role.toUpperCase()
+    + ' đã kết nối phòng ' + code + ' (' + sock.remoteAddress + ')');
+  if (room.host && room.guest && room.guest.sock) {
+    wsSend(room.host.sock, JSON.stringify({ t: 'peer' })); // báo host: bạn 2 đã vào
+    console.log('→ PHÒNG ' + code + ' ĐỦ 2 NGƯỜI! Host bấm SINH TỔN để bắt đầu.');
   }
 
   sock.on('data', (chunk) => {
@@ -138,7 +183,8 @@ function onUpgrade(req, sock) {
     /* gỡ frame WebSocket và CHUYỂN TIẾP nguyên văn tin nhắn sang máy kia */
     let msg;
     while ((msg = readFrame(me)) !== null) {
-      const other = me.role === 'host' ? guest : host;
+      const r = me.room;
+      const other = me.role === 'host' ? r.guest : r.host;
       if (other && other.sock && other.sock.writable) {
         try { wsSend(other.sock, msg); } catch (e) { /* đứt dây → onclose xử lý */ }
       }
@@ -149,12 +195,16 @@ function onUpgrade(req, sock) {
     // 🔧 chỉ dọn 1 lần (error → close có thể bắn 2 lần)
     if (me.gone) return;
     me.gone = true;
-    const other = me.role === 'host' ? guest : host;
-    if (me.role === 'host') host = null; else guest = null;
-    console.log('[' + new Date().toLocaleTimeString() + '] ' + me.role.toUpperCase() + ' đã ngắt kết nối');
+    const r = me.room;
+    const other = me.role === 'host' ? r.guest : r.host;
+    if (me.role === 'host') r.host = null; else r.guest = null;
+    console.log('[' + new Date().toLocaleTimeString() + '] ' + me.role.toUpperCase()
+      + ' đã ngắt kết nối phòng ' + r.code);
     if (other && other.sock && other.sock.writable) {
       wsSend(other.sock, JSON.stringify({ t: 'bye' }));
     }
+    // phòng trống → dọn khỏi danh sách (trừ phòng mặc định, giữ cho tương thích)
+    if (!r.host && !r.guest && r.code !== 'MAIN') rooms.delete(r.code);
   });
   /* 🔧 máy kia đóng tab / rút mạng (gửi FIN) → PHẢI đáp lại FIN thì socket mới
    * 'close' thật: trả phòng trống cho người khác vào, báo 'bye' cho máy còn lại
@@ -215,8 +265,7 @@ function wsSend(sock, str, opcode) {
 /* Chạy trực tiếp (`node server.js` / `npm start`) mới mở cổng —
  * `require('./server.js')` từ tests chỉ lấy server ra, không chiếm cổng. */
 function start(portWanted, cb) {
-  host = null;      // phòng luôn bắt đầu TRỐNG (tests mở/đóng server nhiều lần)
-  guest = null;
+  rooms.clear();    // phòng luôn bắt đầu TRỐNG (tests mở/đóng server nhiều lần)
   server.listen(portWanted === undefined ? PORT : portWanted, () => {
     const port = server.address().port;
     banner(port);
@@ -240,7 +289,7 @@ function banner(port) {
   console.log('');
 }
 
-module.exports = { server, start, PORT, ROOT, lanIPs, MIME };
+module.exports = { server, start, PORT, ROOT, lanIPs, MIME, rooms };
 
 /* chạy trực tiếp mới mở cổng (require từ tests thì không) */
 if (require.main === module) start();

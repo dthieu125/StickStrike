@@ -99,7 +99,7 @@ function loadGame(files, opts) {
     hidden: false,
   };
   win.document = doc;
-  const sandbox = { window: win, document: doc, console, Math, Date, JSON };
+  const sandbox = { window: win, document: doc, location: win.location, console, Math, Date, JSON };
   /* Code game đọc global trực tiếp (`Config`, `Weapons`...) lẫn qua `window.X`.
    * Trình duyệt gộp 2 thứ làm một; ở đây phải tự soi lại sau mỗi file. */
   sandbox.mirror = () => {

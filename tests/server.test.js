@@ -105,7 +105,7 @@ test('file không tồn tại → 404', withServer(async (port) => {
 /* ═══════════ WebSocket: bắt tay + chuyển tiếp 2 người ═══════════ */
 
 /* client WebSocket tối giản (chỉ TEXT) — đủ để test relay, không cần thư viện */
-function wsClient(port) {
+function wsClient(port, urlPath = '/') {
   return new Promise((resolve, reject) => {
     const key = crypto.randomBytes(16).toString('base64');
     const sock = net.connect(port, '127.0.0.1');
@@ -165,7 +165,7 @@ function wsClient(port) {
     };
 
     sock.write(
-      'GET / HTTP/1.1\r\nHost: 127.0.0.1:' + port + '\r\nUpgrade: websocket\r\n' +
+      'GET ' + urlPath + ' HTTP/1.1\r\nHost: 127.0.0.1:' + port + '\r\nUpgrade: websocket\r\n' +
       'Connection: Upgrade\r\nSec-WebSocket-Key: ' + key + '\r\nSec-WebSocket-Version: 13\r\n\r\n'
     );
   });
@@ -174,10 +174,16 @@ function wsClient(port) {
 test('WS: 2 máy nhận role host/guest, host thấy peer, tin nhắn chuyển tiếp nguyên văn',
   withServer(async (port) => {
     const host = await wsClient(port);
-    assert.deepStrictEqual(JSON.parse(await host.next()), { t: 'role', role: 'host' });
+    const hRole = JSON.parse(await host.next());
+    assert.strictEqual(hRole.t, 'role');
+    assert.strictEqual(hRole.role, 'host');
+    assert.strictEqual(hRole.code, 'MAIN'); // không ?room → phòng mặc định
 
     const guest = await wsClient(port);
-    assert.deepStrictEqual(JSON.parse(await guest.next()), { t: 'role', role: 'guest' });
+    const gRole = JSON.parse(await guest.next());
+    assert.strictEqual(gRole.t, 'role');
+    assert.strictEqual(gRole.role, 'guest');
+    assert.strictEqual(gRole.code, 'MAIN');
 
     assert.deepStrictEqual(JSON.parse(await host.next()), { t: 'peer' });
 
@@ -217,6 +223,73 @@ test('WS: người thứ 3 bị báo phòng đầy, guest thoát thì host nhậ
     host.close();
     await new Promise((res) => setTimeout(res, 60));
   }));
+
+test('WS: nhiều phòng song song — mã riêng, không lẫn tin nhắn',
+  withServer(async (port) => {
+    // phòng A: host xin mã tự động
+    const hostA = await wsClient(port, '/?room=AUTO');
+    const roleA = JSON.parse(await hostA.next());
+    assert.strictEqual(roleA.role, 'host');
+    assert.match(roleA.code, /^[A-Z0-9]{4}$/);
+    assert.notStrictEqual(roleA.code, 'AUTO');
+
+    // phòng B: host xin mã khác
+    const hostB = await wsClient(port, '/?room=AUTO');
+    const roleB = JSON.parse(await hostB.next());
+    assert.strictEqual(roleB.role, 'host');
+    assert.notStrictEqual(roleB.code, roleA.code, 'mỗi phòng một mã riêng');
+
+    // guest vào đúng phòng A bằng mã
+    const guestA = await wsClient(port, '/?room=' + roleA.code + '&join=1');
+    const gA = JSON.parse(await guestA.next());
+    assert.strictEqual(gA.role, 'guest');
+    assert.strictEqual(gA.code, roleA.code);
+    assert.strictEqual(JSON.parse(await hostA.next()).t, 'peer');
+
+    // tin nhắn phòng A KHÔNG sang phòng B
+    guestA.send(JSON.stringify({ t: 'in', only: 'A' }));
+    assert.strictEqual(JSON.parse(await hostA.next()).only, 'A');
+
+    // phòng A đầy → người thứ 3 bị chặn
+    const thirdA = await wsClient(port, '/?room=' + roleA.code + '&join=1');
+    const full = await Promise.race([
+      thirdA.next().catch(() => 'closed'),
+      new Promise((res) => setTimeout(() => res('im-lang'), 500)),
+    ]);
+    assert.ok(full === 'closed' || (full !== 'im-lang' && JSON.parse(full).t === 'full'), 'nhận: ' + full);
+    thirdA.close();
+
+    hostA.close(); guestA.close(); hostB.close();
+    await new Promise((res) => setTimeout(res, 60));
+  }));
+
+test('WS: gõ sai mã phòng → no-room, không chiếm slot host', withServer(async (port) => {
+  const guest = await wsClient(port, '/?room=ZZZZ&join=1');
+  const msg = JSON.parse(await guest.next());
+  assert.strictEqual(msg.t, 'no-room');
+  assert.strictEqual(msg.code, 'ZZZZ');
+  guest.close();
+  await new Promise((res) => setTimeout(res, 60));
+  // phòng ZZZZ không được tạo → người sau vào làm host bình thường
+  const host = await wsClient(port, '/?room=ZZZZ');
+  assert.strictEqual(JSON.parse(await host.next()).role, 'host');
+  host.close();
+  await new Promise((res) => setTimeout(res, 60));
+}));
+
+test('WS: host thoát → guest nhận bye, phòng trống được dọn', withServer(async (port) => {
+  const host = await wsClient(port, '/?room=AUTO');
+  const code = JSON.parse(await host.next()).code;
+  const guest = await wsClient(port, '/?room=' + code + '&join=1');
+  await guest.next();      // role
+  await host.next();       // peer
+  host.close();
+  assert.strictEqual(JSON.parse(await guest.next()).t, 'bye');
+  guest.close();
+  await new Promise((res) => setTimeout(res, 80));
+  const { rooms } = require('../server.js');
+  assert.strictEqual(rooms.has(code), false, 'phòng trống phải bị xoá');
+}));
 
 test('không có header Sec-WebSocket-Key → huỷ kết nối', withServer(async (port) => {
   const closed = await new Promise((resolve) => {

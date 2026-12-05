@@ -73,7 +73,18 @@ window.Menu = {
       AudioFX.ensure(); AudioFX.click();
       if (!window.Net) return;
       const ip = $('netIP').value;
-      if (Net.join(ip)) this._netPoll();
+      const room = ($('netRoom') && $('netRoom').value) || '';
+      if (Net.join(ip, room)) this._netPoll();
+    };
+    // 🔑 COPY mã phòng — gửi nhanh cho bạn qua chat
+    $('btnNetCopy').onclick = () => {
+      AudioFX.click();
+      const code = (window.Net && Net.room) || '';
+      if (!code) return;
+      const done = () => window.showToast && showToast('📋 Đã copy mã phòng ' + code);
+      if (window.navigator && window.navigator.clipboard && window.navigator.clipboard.writeText) {
+        window.navigator.clipboard.writeText(code).then(done, () => window.showToast && showToast('🔑 Mã phòng: ' + code));
+      } else window.showToast && showToast('🔑 Mã phòng: ' + code);
     };
     // máy chủ bấm SINH TỔN khi đã đủ 2 người — dùng đúng map đang chọn ở menu
     this.el.netStart.onclick = () => {
@@ -929,9 +940,14 @@ window.Menu = {
       let s = Net.status || 'Đang chờ...';
       if (Net.mode === 'host') s = Net.peer
         ? '✅ Bạn 2 ĐÃ VÀO PHÒNG — bấm SINH TỔN hoặc ĐỐI ĐẦU để bắt đầu!'
-        : '✅ Phòng đã mở — chờ bạn 2 vào (máy 2 gõ IP rồi bấm VÀO PHÒNG)...';
+        : '✅ Phòng ' + (Net.room || '') + ' đã mở — chờ bạn 2 vào (gõ IP + mã phòng rồi bấm VÀO PHÒNG)...';
       const ready = Net.mode === 'host' && Net.peer;
       this.el.netStatus.textContent = s;
+      // 🔑 hiện mã phòng khi đã có (host nhận từ server, guest xác nhận đúng phòng)
+      const box = document.getElementById('roomBox');
+      const codeEl = document.getElementById('netRoomCode');
+      if (box) box.classList.toggle('hidden', !Net.room);
+      if (codeEl) codeEl.textContent = Net.room || '—';
       this.el.netStart.classList.toggle('hidden', !ready);
       const dmBtn = document.getElementById('btnNetDM');
       if (dmBtn) dmBtn.classList.toggle('hidden', !ready);

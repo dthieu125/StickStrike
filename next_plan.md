@@ -1117,7 +1117,7 @@ ELITE_AFFIX: {
 - [x] Overlay debug `?debug`: FPS, số entity, hitbox. → `js/ui/debug.js` (`DebugOverlay`, F3 bật/tắt, `tests/debug.test.js`)
 - [x] Audio bus riêng cho nhạc/SFX (A2).
 - [x] localStorage có version + migrate + reset (A2).
-- [ ] `server.js` nhiều phòng + room code (A4 — hiện 1 phòng, tối đa 2 người).
+- [x] `server.js` nhiều phòng + room code (A4) → mỗi phòng 2 slot, `?room=AUTO` cấp mã 4 ký tự, `?room=CODE&join=1` vào đúng phòng; UI mã phòng + COPY (`tests/server.test.js`, `tests/net.test.js`).
 - [ ] Net: interpolation/prediction nếu muốn online thật (hiện snapshot ~20Hz).
 - [x] `.gitignore` + README ngắn.
 - [x] Commit menu redesign đang dở **trước khi** làm bất cứ mục nào.

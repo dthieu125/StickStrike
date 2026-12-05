@@ -11,6 +11,7 @@ window.Net = {
   ws: null,
   peer: false,        // đã thấy máy kia (host: guest đã vào; guest: đã nối được host)
   status: '',
+  room: '',           // 🔑 mã phòng (host được server cấp, guest gõ đúng mã)
   localIdx: 0,        // máy mình điều khiển người chơi thứ mấy (host=0, guest=1)
 
   /* ── GOM EVENT hiệu ứng trong 1 frame (host) → gửi kèm snapshot ── */
@@ -30,9 +31,10 @@ window.Net = {
     this._reset('host');
     const secure = location.protocol === 'https:';
     const scheme = secure ? 'wss://' : 'ws://';
-    return this._open(scheme + (location.hostname || 'localhost') + ':' + this.defaultPort(), 'host');
+    // ?room=AUTO → server cấp mã phòng mới (4 ký tự) rồi trả trong tin 'role'
+    return this._open(scheme + (location.hostname || 'localhost') + ':' + this.defaultPort() + '?room=AUTO', 'host');
   },
-  join(ip) {
+  join(ip, roomCode) {
     this._reset('guest');
     if (!ip || !ip.trim()) return false;
     // gõ được: IP LAN · IP Tailscale (100.x…) · "ip:cổng" · tên miền tunnel
@@ -40,12 +42,17 @@ window.Net = {
     // gõ sẵn ws:// hay wss:// (tunnel HTTPS) thì GIỮ NGUYÊN giao thức đó
     const scheme = /^wss:\/\//.test(ip.trim()) ? 'wss://' : 'ws://';
     const addr = ip.trim().replace(/^wss?:\/\//, '');
-    const url = /:\d+$/.test(addr) ? scheme + addr : scheme + addr + ':' + this.defaultPort();
+    let url = /:\d+$/.test(addr) ? scheme + addr : scheme + addr + ':' + this.defaultPort();
+    // 🔑 mã phòng: có mã → join đúng phòng; không mã → phòng mặc định MAIN (bản cũ)
+    const code = String(roomCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    const sep = url.indexOf('?') === -1 ? '?' : '&';
+    url += sep + (code ? 'room=' + encodeURIComponent(code) + '&join=1' : 'room=MAIN');
     return this._open(url, 'guest');
   },
   _reset(mode) {
     this.mode = mode; this.peer = false; this._fxQueue = [];
     this.localIdx = mode === 'host' ? 0 : 1;
+    this.room = '';
     if (this.ws) { try { this.ws.close(); } catch (e) { /* bỏ qua */ } }
     this.ws = null;
   },
@@ -56,8 +63,21 @@ window.Net = {
     this.ws.onmessage = (e) => {
       let m;
       try { m = JSON.parse(e.data); } catch (err) { return; }
-      if (m.t === 'full') { this.status = '❌ Phòng đã đủ 2 người!'; this.mode = 'off'; return; }
-      if (m.t === 'role') { this.status = role === 'host' ? '✅ Phòng đã mở — chờ bạn 2...' : '✅ Đã vào phòng — chờ máy chủ bắt đầu...'; return; }
+      if (m.t === 'full') {
+        this.status = '❌ Phòng ' + (m.code || this.room || '') + ' đã đủ 2 người!';
+        this.mode = 'off'; return;
+      }
+      if (m.t === 'no-room') {
+        this.status = '❌ Không tìm thấy phòng ' + (m.code || '') + ' — nhờ máy chủ TẠO PHÒNG trước.';
+        this.mode = 'off'; this.ws = null; return;
+      }
+      if (m.t === 'role') {
+        if (m.code) this.room = m.code;
+        this.status = role === 'host'
+          ? (this.room ? '✅ Đã mở phòng ' + this.room + ' — chờ bạn 2...' : '✅ Phòng đã mở — chờ bạn 2...')
+          : '✅ Đã vào phòng ' + (this.room || '') + ' — chờ máy chủ bắt đầu...';
+        return;
+      }
       if (m.t === 'peer') { this.peer = true; if (window.showToast) showToast('👥 Bạn 2 đã vào phòng — chọn map rồi bấm SINH TỔN!'); return; }
       if (m.t === 'bye') { this.onDisconnect(); return; }
       if (this.onMsg) this.onMsg(m);
@@ -78,6 +98,7 @@ window.Net = {
       try { this.ws.send(JSON.stringify({ t: 'bye' })); } catch (e) { /* bỏ qua */ }
     }
     this.mode = 'off'; this.peer = false; this.status = ''; this._fxQueue = [];
+    this.room = '';
     this._monMap = {}; this._botMap = {}; this.snap = null;
     if (this.ws) { try { this.ws.close(); } catch (e) { /* bỏ qua */ } }
     this.ws = null; this.onMsg = null;

@@ -58,6 +58,13 @@
 
 **Thứ tự làm đề xuất:** `8 → 9 → A1 → A2 → A3 → A4 → A5 → A6 → B1 → B2 → B5 → C4 → C5 → C1 → C3 → C2 → C7 → C6`.
 
+### 1.1 Đợt chỉnh UI / cân bằng (05/12/2026)
+- [x] Bỏ nút trùng **🎯 PHÒNG TẬP · BẮN THỬ** ở menu — bảng DPS đã có nút **VÀO MAP TẬP BẮN**.
+- [x] Đổi tên súng `revolver`: **Lục lọi 6 ngoáy → Súng lục 6 viên** (giữ id/save cũ; thêm "6 viên" để không trùng tên súng lục khởi đầu).
+- [x] Giữ lõi: quái + boss đánh người chơi đứng gần (≤ `Config.CORED.AGGRO_RADIUS` 280px); xa hơn thì bỏ qua và lao vào lõi.
+- [x] Lõi có hào quang lớn + cột sáng + tia năng lượng xoay (vẽ canvas, không thêm asset).
+- [x] Map giữ lõi riêng **`Maps.cored`**: sàn liền mạch, không hố/tường cao, spawn 2 đầu map chạm sàn.
+
 ---
 
 ## 2. MỤC 8 — NÂNG CẤP BOT
@@ -1002,7 +1009,7 @@ ELITE_AFFIX: {
 > - Đạn/nổ của địch chạm khiên → `Gadgets.shieldAt/hurt` hấp thụ trước khi tới người; nổ của quái (`shooterTeam === 'M'`) gọi `CoreDefense.damageAt` để trừ máu lõi.
 >
 > **Mode GIỮ LÕI (`js/game/cored.js` — file mới, `window.CoreDefense` + `mode = 'cored'`):**
-> - Lõi năng lượng đặt gần giữa map; quái trồi theo **6 đợt** và lao THẲNG vào lõi (`Monsters.update` đọc `CoreDefense.activeTarget()`), không đuổi người chơi.
+> - Lõi năng lượng đặt gần giữa map; quái trồi theo **6 đợt** và ưu tiên lao vào lõi (`Monsters.update` đọc `CoreDefense.activeTarget()`). Người chơi đứng gần (≤ `AGGRO_RADIUS`) thì quái quay sang cắn người trước; xa hơn thì bỏ qua và tiếp tục lao vào lõi.
 > - Trạng thái `idle → countdown → active → gap → … → won/lost`; lõi 1600 HP, đợt cuối có boss nhỏ; dọn sạch đợt cuối mà lõi còn sống = thắng.
 > - Người chơi gục được **hồi sinh sau 4s** ngay tại spawn (giữ lõi không bị “chết đứng”), có iframe ngắn.
 > - Menu chính thêm **🛡️ GIỮ LÕI**; màn kết thúc riêng (`Menu.showCoreEnd`) + nút **🛡️ Giữ lại** (rematch đúng map vừa chơi).

@@ -118,8 +118,7 @@ window.Menu = {
     };
     $('btnMissionsBack').onclick = () => { AudioFX.click(); this.show('menu'); };
     $('btnTips').onclick = () => { AudioFX.click(); this.show('tips'); };
-    // 🎯 PHÒNG TẬP · BẮN THỬ — vào map riêng (bia vòng · bù nhìn · boss tự hồi máu · đạn ∞)
-    $('btnPractice').onclick = () => { AudioFX.click(); this.game.startPractice(); };
+    // 🎯 PHÒNG TẬP — vào map bắn thử từ bảng DPS (bia vòng · bù nhìn · boss tự hồi máu · đạn ∞)
     $('btnTrainPlay').onclick = () => { AudioFX.click(); this.game.startPractice(); };
     // 🎯 PHÒNG TẬP · DPS — đo mọi súng rồi hiện bảng
     $('btnTraining').onclick = () => { AudioFX.click(); this.show('training'); this.trainingRender(); };

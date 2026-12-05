@@ -1123,7 +1123,7 @@ ELITE_AFFIX: {
 - [x] Commit menu redesign đang dở **trước khi** làm bất cứ mục nào.
 - [x] Test + `npm test` + `jsconfig.json` + `// @ts-check` (A5 — 31 test, tsc sạch).
 - [x] Bật `// @ts-check` thêm vài file nữa (bắt đầu từ file nhỏ: `js/engine/*.js`). → cả 8 file `js/engine/*.js` đã bật, thêm khai báo `Rng` vào `globals.d.ts`; `npx -p typescript tsc -p jsconfig.json` sạch.
-- [ ] Thêm test cho Bot AI / Monster AI (hiện mới test spawn + config).
+- [x] Thêm test cho Bot AI / Monster AI (hiện mới test spawn + config). → `tests/bot-ai.test.js` (tuần tra, dò tường, dash, lựu đạn, engage/mất dấu) + `tests/monster-ai.test.js` (đuổi người, ưu tiên lõi, giáp tank, weak spot boss, kamikaze nổ).
 
 ---
 

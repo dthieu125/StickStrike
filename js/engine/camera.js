@@ -1,8 +1,9 @@
+// @ts-check
 /* =========================================================
  * CAMERA — bám theo người chơi, giới hạn trong map,
  * có sẵn rung màn hình (dùng ở giai đoạn 2 khi bắn).
  * ========================================================= */
-window.Camera = {
+window.Camera = /** @type {any} */ ({
   x: 0,      // góc trên-trái của khung nhìn (theo toạ độ map)
   y: 0,
   shake: 0,  // cường độ rung hiện tại
@@ -55,4 +56,4 @@ window.Camera = {
     if (level.pxH <= viewH) return (level.pxH - viewH) / 2;
     return Math.max(0, Math.min(level.pxH - viewH, y));
   },
-};
+});

@@ -1,3 +1,4 @@
+// @ts-check
 /* =========================================================
  * 🎲 RNG — nguồn ngẫu nhiên CÓ SEED dùng chung
  *
@@ -14,7 +15,7 @@
  * `mulberry32` là hàm băm nhỏ, dãy số trông ngẫu nhiên nhưng chạy lại đúng
  * y hệt từ cùng 1 seed. (Chuyển từ level.js sang đây để dùng chung.)
  * ========================================================= */
-window.Rng = {
+window.Rng = /** @type {any} */ ({
   seed: 1,
   _f: null,
 
@@ -71,4 +72,4 @@ window.Rng = {
     }
     return { key, seed: (h >>> 0) % 0x7FFFFFFF || 1 };
   },
-};
+});

@@ -1,9 +1,10 @@
+// @ts-check
 /* =========================================================
  * TIME — đồng hồ game, có HITSTOP
  * Hitstop = khựng thời gian vài chục mili-giây khi bắn trúng đầu/
  * hạ gục → cú "giật tay" đã đưa như game bắn súng lớn.
  * ========================================================= */
-window.Time = {
+window.Time = /** @type {any} */ ({
   hitstopT: 0,
   hitstopCd: 0,
   /* 🚦 CHỐNG LAG GĐ 23: súng liên thanh trúng đầu liên tục (36 phát/s × 28% trúng đầu)
@@ -42,4 +43,4 @@ window.Time = {
   },
 
   reset() { this.hitstopT = 0; this.hitstopCd = 0; },
-};
+});

@@ -1,3 +1,4 @@
+// @ts-check
 /* =========================================================
  * ⚙️ SETTINGS — tuỳ chọn âm thanh / hiệu ứng dùng chung toàn game
  *
@@ -6,7 +7,7 @@
  *  AudioFX đọc để đặt âm lượng, Particles đọc mật độ hạt,
  *  PWA đọc cường độ rung, Player đọc tự nạp đạn...
  * ========================================================= */
-window.Settings = {
+window.Settings = /** @type {any} */ ({
   KEY: 'ss_settings',
 
   /* giá trị 0..1 (riêng dmgNum / autoReload / pauseHidden là bật/tắt 0-1) */
@@ -69,4 +70,4 @@ window.Settings = {
   apply() {
     if (window.AudioFX && AudioFX.applyVolumes) AudioFX.applyVolumes();
   },
-};
+});

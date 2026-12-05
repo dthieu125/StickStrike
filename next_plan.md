@@ -1122,7 +1122,7 @@ ELITE_AFFIX: {
 - [x] `.gitignore` + README ngắn.
 - [x] Commit menu redesign đang dở **trước khi** làm bất cứ mục nào.
 - [x] Test + `npm test` + `jsconfig.json` + `// @ts-check` (A5 — 31 test, tsc sạch).
-- [ ] Bật `// @ts-check` thêm vài file nữa (bắt đầu từ file nhỏ: `js/engine/*.js`).
+- [x] Bật `// @ts-check` thêm vài file nữa (bắt đầu từ file nhỏ: `js/engine/*.js`). → cả 8 file `js/engine/*.js` đã bật, thêm khai báo `Rng` vào `globals.d.ts`; `npx -p typescript tsc -p jsconfig.json` sạch.
 - [ ] Thêm test cho Bot AI / Monster AI (hiện mới test spawn + config).
 
 ---

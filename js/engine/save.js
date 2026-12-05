@@ -1,3 +1,4 @@
+// @ts-check
 /* =========================================================
  * 💾 SAVE — một cửa duy nhất cho localStorage của game
  *
@@ -7,7 +8,7 @@
  *  · Xuất / nhập 1 file JSON để đổi máy hoặc sao lưu.
  *  · Xoá hết = chỉ xoá khoá 'ss_*', không đụng dữ liệu web khác.
  * ========================================================= */
-window.Save = {
+window.Save = /** @type {any} */ ({
   VERSION: 1,
   PREFIX: 'ss_',
   VER_KEY: 'ss_saveVer',
@@ -108,4 +109,4 @@ window.Save = {
     if (v < this.VERSION) this.set(this.VER_KEY, this.VERSION);
     return v;
   },
-};
+});

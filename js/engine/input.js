@@ -1,3 +1,4 @@
+// @ts-check
 /* =========================================================
  * INPUT — bàn phím + chuột
  * Phím:   Input.isDown('left')      → đang giữ?
@@ -59,8 +60,8 @@
 
   window.addEventListener('keydown', (e) => {
     // đang gõ trong ô nhập (tên map, IP phòng...) → không cướp phím, không chặn dấu cách
-    const tg = (e.target && e.target.tagName) || '';
-    if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+    const tg = (e.target && /** @type {any} */ (e.target).tagName) || '';
+    if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (e.target && /** @type {any} */ (e.target).isContentEditable)) return;
     if (e.code === 'Space' || e.code.indexOf('Arrow') === 0) e.preventDefault();
     if (e.repeat) return;
     const action = actionOf(e.code);
@@ -79,7 +80,7 @@
   });
 
   /* ── Chuột (tính đúng toạ độ khi canvas bị scale bằng CSS) ── */
-  const canvas = document.getElementById('game');
+  const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('game'));
 
   function toCanvas(e) {
     const rect = canvas.getBoundingClientRect();
@@ -132,7 +133,7 @@
     if (e.pointerType === 'touch') mouse.down = false;
   });
 
-  window.Input = {
+  window.Input = /** @type {any} */ ({
     isDown: (action) => !!down[action],
     wasPressed: (action) => !!pressed[action],
     mouse,
@@ -190,5 +191,5 @@
       const arr = BINDS[action];
       return arr && arr.length ? this.keyName(arr[0]) : '—';
     },
-  };
+  });
 })();

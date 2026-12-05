@@ -1,3 +1,4 @@
+// @ts-check
 /* =========================================================
  * GAME LOOP — tim của game, chạy 60 lần/giây (60 FPS)
  * Mỗi frame: update(dt) cập nhật logic → render() vẽ hình.
@@ -7,7 +8,7 @@
  * + có try/catch → nếu một bug nào đó xảy ra, game KHÔNG chết im lặng
  * mà tiếp tục chạy và hiện lỗi lên màn hình (dễ báo lỗi và sửa).
  * ========================================================= */
-window.GameLoop = {
+window.GameLoop = /** @type {any} */ ({
   error: null, // lỗi gần nhất (main.js đọc để hiện toast)
 
   /* ⚡ B5 — BƯỚC MÔ PHỎNG CỐ ĐỊNH (fixed timestep):
@@ -82,7 +83,7 @@ window.GameLoop = {
   _paintError(err) {
     try {
       if (!this._ctx) {
-        const cv = document.getElementById('game');
+        const cv = /** @type {HTMLCanvasElement | null} */ (document.getElementById('game'));
         this._ctx = cv ? cv.getContext('2d') : null;
       }
       const c = this._ctx;
@@ -102,4 +103,4 @@ window.GameLoop = {
       c.restore();
     } catch (_) { /* trượt luôn thì thôi — tránh lỗi trong lỗi */ }
   },
-};
+});

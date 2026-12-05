@@ -1,3 +1,4 @@
+// @ts-check
 /* =========================================================
  * AUDIO — âm thanh TỰ TỔNG HỢP bằng Web Audio API
  * Không cần file mp3 nào: tiếng súng = hơi Noise + sóng âm (tone)
@@ -6,7 +7,7 @@
  * Lưu ý trình duyệt: phải có 1 cú click chuột đầu tiên mới được phép
  * phát tiếng → AudioFX.ensure() được gọi lúc bạn nhấn chuột.
  * ========================================================= */
-window.AudioFX = {
+window.AudioFX = /** @type {any} */ ({
   ctx: null,
   master: null,   // 🔊 bus TỔNG — mọi tiếng đều đi qua đây
   sfxBus: null,   // 💥 bus hiệu ứng (súng, nổ, UI...)
@@ -17,7 +18,7 @@ window.AudioFX = {
   // gọi khi có cú click đầu tiên
   ensure() {
     if (!this.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
+      const AC = /** @type {any} */ (window).AudioContext || /** @type {any} */ (window).webkitAudioContext;
       if (!AC) return;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
@@ -235,4 +236,4 @@ window.AudioFX = {
     if (this._musicTimer) { clearTimeout(this._musicTimer); this._musicTimer = null; }
     if (this._drones) { this._drones.forEach((d) => d.stop()); this._drones = null; }
   },
-};
+});

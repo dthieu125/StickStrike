@@ -1125,6 +1125,8 @@ ELITE_AFFIX: {
 - [x] Bật `// @ts-check` thêm vài file nữa (bắt đầu từ file nhỏ: `js/engine/*.js`). → cả 8 file `js/engine/*.js` đã bật, thêm khai báo `Rng` vào `globals.d.ts`; `npx -p typescript tsc -p jsconfig.json` sạch.
 - [x] Thêm test cho Bot AI / Monster AI (hiện mới test spawn + config). → `tests/bot-ai.test.js` (tuần tra, dò tường, dash, lựu đạn, engage/mất dấu) + `tests/monster-ai.test.js` (đuổi người, ưu tiên lõi, giáp tank, weak spot boss, kamikaze nổ).
 
+> ✅ **Trạng thái §4.4:** đã xong toàn bộ — overlay `?debug` (F3), nhiều phòng + mã phòng, nội suy snapshot cho guest, `@ts-check` toàn bộ `js/engine`, test Bot/Monster AI. `npm test` 182/182 pass, `tsc` sạch.
+
 ---
 
 ## 5. Lộ trình gợi ý

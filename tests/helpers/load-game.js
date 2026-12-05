@@ -123,6 +123,7 @@ function loadGame(files) {
     'js/game/runsave.js',
     'js/game/daily.js',
     'js/game/training.js',
+    'js/game/ghost.js',
     'js/game/gadgets.js',
     'js/game/cored.js',
     'js/entities/monster.js',

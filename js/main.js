@@ -445,6 +445,7 @@
       if (window.Practice) Practice.clear();
       if (window.Gadgets) Gadgets.clear();          // 🛠️ C3: dọn gadget
       if (window.CoreDefense) CoreDefense.reset();  // 🛡️ C3: dọn lõi
+      if (window.Ghost) Ghost.reset();              // 👻 C6: bỏ bản ghi dở khi thoát giữa trận
       Combatants.reset();
       Player.obj = null; Player.list = [];
       Level.splatterClear && Level.splatterClear();
@@ -469,6 +470,7 @@
     if (window.Hazards) Hazards.clear();
     if (window.Gadgets) Gadgets.clear();          // 🛠️ C3: gadget của trận trước
     if (window.CoreDefense) CoreDefense.reset();  // 🛡️ C3: lõi của trận trước
+    if (window.Ghost) Ghost.reset();              // 👻 C6: dừng ghi bóng ma trận cũ
     Combatants.reset();
     Time.reset();
   }
@@ -817,6 +819,7 @@
 
     if (mode === 'wave') {
       Wave.update(dt);
+      if (window.Ghost) Ghost.update(dt, Wave); // 👻 C6: ghi + phát lại bóng ma kỷ lục
       // bấm B mở cửa hàng khi đang nghỉ giữa các đợt (đang chọn lá 🗺️ thì KHÔNG)
       if (inp.wasPressed('buy') && Wave.state === 'intermission') {
         if (Wave.resting) Shop.setOpen(false); // 🏪 đang NGHỈ tiệm: B = đóng tiệm → chọn lại đường
@@ -928,6 +931,7 @@
       Monsters.draw(ctx, time);
       Bots.draw(ctx);
       Pickups.draw(ctx); // súng rải + túi máu (cả wave lẫn DM)
+      if (window.Ghost && mode === 'wave') Ghost.draw(ctx, time); // 👻 C6: bóng ma kỷ lục (chỉ SINH TỒN)
 
       // 🪝 dây móc câu — vẽ TRƯỚC người (nằm sau nhân vật)
       if (window.Grapple) Grapple.draw(ctx);
@@ -1235,6 +1239,14 @@
       ctx.font = '600 14px "Segoe UI", system-ui, sans-serif';
       ctx.fillStyle = 'rgba(160,200,240,0.8)';
       ctx.fillText(sub + '   ·   Điểm: ' + Wave.score, viewW / 2, 42);
+
+      // 👻 C6: bóng ma đang hơn/kém mình bao nhiêu điểm
+      const gh = window.Ghost ? Ghost.hudInfo() : null;
+      if (gh) {
+        ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = gh.delta >= 0 ? 'rgba(125,243,255,0.9)' : 'rgba(255,180,120,0.9)';
+        ctx.fillText(gh.text, viewW / 2, 64);
+      }
 
       /* 🎯 PERK ĐẦU RUN — hiện ở màn đếm ngược wave 1, chọn 1/2/3 */
       if (window.RunPerk && RunPerk.offers && Wave.state === 'countdown') {
@@ -1651,6 +1663,7 @@
   }
   if (window.Cosmetics) Cosmetics.load();         // 🎨 đồ trang trí đã mua + đang mặc
   if (window.Dailies) Dailies.load();             // 🎯 3 nhiệm vụ của hôm nay
+  if (window.Ghost) Ghost.init();                 // 👻 bóng ma kỷ lục (bật/tắt đã lưu)
   KeySettings.init();         // nạp phím đã đổi (⌨️ PHÍM CHỨC NĂNG)
   Nodes.init();               // 🗺️ bảng chọn đường roguelite (ẩn mặc định)
   if (window.Mobile) Mobile.init(); // 📱 chọn thiết bị (máy cảm ứng → tự bật mobile)

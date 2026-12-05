@@ -53,7 +53,7 @@
 | C3 | Gadget đặt được + mode giữ lõi | Ý tưởng mới | 3–5 buổi | ✅ |
 | C4 | Tiến hóa súng cấp 10 + perk đầu run | Chiều sâu | 2–3 buổi | ✅ |
 | C5 | Cosmetics + nhiệm vụ ngày | Meta | 2–3 buổi | ✅ |
-| C6 | Ghost race / replay | Ý tưởng mới | 2–4 buổi | ⬜ |
+| C6 | Ghost race / replay | Ý tưởng mới | 2–4 buổi | ✅ |
 | C7 | Map editor trong game | Công cụ | 3–5 buổi | ✅ |
 
 **Thứ tự làm đề xuất:** `8 → 9 → A1 → A2 → A3 → A4 → A5 → A6 → B1 → B2 → B5 → C4 → C5 → C1 → C3 → C2 → C7 → C6`.
@@ -1068,6 +1068,22 @@ ELITE_AFFIX: {
 - Ghi input + seed của run tốt nhất.
 - Đua với "bóng ma" của chính mình/bạn bè.
 - **File:** `main.js`, `player.js`, `rng.js`.
+
+> ✅ **Trạng thái:** đã implement.
+>
+> **Ghi + phát lại (`js/game/ghost.js` — file mới, `window.Ghost`):**
+> - Ghi **đường chạy + trạng thái** của người chơi trong trận SINH TỒN ~6,7 mẫu/giây (toạ độ, hướng, runPhase, súng, máu, wave, điểm) + `seed` của trận. Dùng mẫu thay vì replay input thô để không lệch do frame/hitstop giữa các máy — vẫn tái hiện đúng đường chạy để đua.
+> - Mẫu lưu toạ độ **GỐC** của map (trừ `Level.offsetX`), lúc vẽ mới cộng offset hiện tại → đổi cỡ cửa sổ / mở máy khác vẫn khớp; nội suy mượt và xử lý map vòng tròn (không chạy ngang cả map khi qua mép).
+> - Lưu **bản tốt nhất theo từng map** ở khoá mới `ss_ghost` (điểm → wave → thời gian sống); bật/tắt ở `ss_ghostOn`. Không đụng save cũ.
+> - Tối đa 10 phút hoặc 4000 mẫu/trận (`Config.GHOST`) để localStorage gọn.
+>
+> **Đua + giao diện:**
+> - Trong trận: bóng ma trong suốt màu xanh chạy lại đường cũ; HUD giữa màn hình báo **HƠN / KÉM / NGANG** điểm so với bóng ma tại cùng thời điểm.
+> - Menu 🛠️ TIỆN ÍCH thêm **👻 BÓNG MA KỶ LỤC: BẬT/TẮT**, **📤 MÃ BÓNG MA** (copy mã `SSG1:` để gửi bạn bè) và **📥 NHẬP BÓNG MA** (dán mã để đua cùng).
+> - Màn kết thúc báo **👻 KỶ LỤC BÓNG MA MỚI!** khi phá kỷ lục, hoặc nhắc kỷ lục hiện tại.
+> - Co-op: máy host ghi/phát bóng ma của host; máy guest không tự ghi (chỉ vẽ thế giới theo snapshot) — không ảnh hưởng trận.
+>
+> **Đã kiểm chứng:** `npm test` → **150/150 pass** (`tests/ghost.test.js`: 14 test — mặc định bật + lưu toggle, mẫu đầu trừ offset, ghi đúng nhịp + cập nhật điểm, lưu bản đầu, không ghi đè bản thấp hơn, cùng điểm xét wave, tắt/guest không ghi, nội suy vị trí, map vòng tròn, HUD hơn/kém, share/import round-trip, chặn mã hỏng, reset giữ kỷ lục). `node --check` sạch trên toàn bộ file đã sửa.
 
 #### C7. Map editor trong game
 - Tô tile bằng chuột, đặt spawn/hazard, Test ngay, xuất mã chia sẻ.

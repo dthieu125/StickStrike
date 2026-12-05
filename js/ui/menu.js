@@ -114,6 +114,45 @@ window.Menu = {
     $('btnTraining').onclick = () => { AudioFX.click(); this.show('training'); this.trainingRender(); };
     $('btnTrainRun').onclick = () => { AudioFX.click(); this.trainingRender(); };
     $('btnTrainBack').onclick = () => { AudioFX.click(); this.show('menu'); };
+    // 👻 C6 — bật/tắt bóng ma + chia sẻ/nhập mã với bạn bè
+    $('btnGhost').onclick = () => {
+      AudioFX.click();
+      if (!window.Ghost) return;
+      const on = Ghost.toggle();
+      this._refreshGhost();
+      if (window.showToast) {
+        window.showToast(on
+          ? '👻 Bóng ma BẬT — trận SINH TỒN sẽ ghi đường đi tốt nhất để đua lại'
+          : '👻 Bóng ma TẮT — không ghi, không vẽ bóng ma');
+      }
+    };
+    $('btnGhostExport').onclick = () => {
+      AudioFX.click();
+      if (!window.Ghost) return;
+      const code = Ghost.shareCode(this.maps[this.mapIndex]);
+      if (!code) {
+        if (window.showToast) window.showToast('❌ Map này chưa có bóng ma — chơi 1 trận SINH TỒN trước đã');
+        return;
+      }
+      const done = () => { if (window.showToast) window.showToast('📤 Đã copy mã bóng ma — gửi cho bạn bè!'); };
+      const fallback = () => {
+        if (window.prompt) window.prompt('📤 MÃ BÓNG MA — bấm Ctrl+C để copy:', code);
+      };
+      try {
+        if (window.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(done, fallback);
+        } else fallback();
+      } catch (e) { fallback(); }
+    };
+    $('btnGhostImport').onclick = () => {
+      AudioFX.click();
+      if (!window.Ghost) return;
+      const code = window.prompt ? window.prompt('📥 Dán mã bóng ma (SSG1:...) bạn bè gửi:') : null;
+      if (!code) return;
+      const r = Ghost.importShare(code);
+      if (window.showToast) window.showToast(r.msg);
+      this._refreshGhost();
+    };
     $('btnTipsBack').onclick = () => { AudioFX.click(); this.show('menu'); };
     // ⚙️ CÀI ĐẶT — mỗi mục 1 DÒNG, bấm mở hộp thoại riêng (✔ OK lưu · ✖ HUỶ bỏ)
     $('btnSettings').onclick = () => { AudioFX.click(); this.show('settings'); this._setRefresh(); };
@@ -747,6 +786,18 @@ window.Menu = {
   _updateMapName() {
     const def = Maps[this.maps[this.mapIndex]];
     this.el.mapName.textContent = def ? def.name : '❔ Map';
+    this._refreshGhost();
+  },
+
+  /* 👻 C6: cập nhật nút bật/tắt + kỷ lục bóng ma của map đang chọn */
+  _refreshGhost() {
+    const b = document.getElementById('btnGhost');
+    if (!b) return;
+    const on = !!(window.Ghost && Ghost.enabled);
+    b.textContent = '👻 BÓNG MA KỶ LỤC: ' + (on ? 'BẬT' : 'TẮT');
+    b.title = on
+      ? ('Đang đua với bóng ma: ' + (window.Ghost ? Ghost.label(this.maps[this.mapIndex]) : 'chưa có'))
+      : 'Bật để ghi + đua với bóng ma tốt nhất của map';
   },
 
   /* Cập nhật CHỮ GỢI Ý PHÍM theo bind hiện tại — đổi phím ở menu là chữ tự đổi theo */
@@ -782,6 +833,7 @@ window.Menu = {
     // thống kê VÀNG kiếm được từ Sinh tồn (yêu cầu người chơi)
     if (window.Gold) line += ` · 💰 đã kiếm tổng ${Gold.earned} vàng`;
     this.el.records.textContent = line;
+    this._refreshGhost(); // 👻 cập nhật nhãn bóng ma theo map hiện tại
 
     // 💾 nút TIẾP TỤC: chỉ hiện khi có checkpoint hợp lệ của trận chơi đơn
     const cont = document.getElementById('btnContinue');
@@ -898,10 +950,22 @@ window.Menu = {
         b.wave + ' · ' + b.score + ' điểm</span>' +
         '<br><span class="market-note">Chia sẻ: ' + Daily.shareText(wave, score).replace(/\n/g, ' · ') + '</span>';
     }
+    // 👻 C6: kết quả đua với bóng ma kỷ lục (chỉ máy tự mô phỏng)
+    let ghostLine = '';
+    if (window.Ghost && !(window.Net && Net.mode === 'guest')) {
+      const gr = Ghost.lastResult;
+      if (gr && gr.saved) {
+        ghostLine = '<br><span class="record">👻 KỶ LỤC BÓNG MA MỚI! Wave ' +
+          gr.wave + ' · ' + gr.score + ' điểm</span>';
+      } else if (gr && gr.bestScore) {
+        ghostLine = '<br><span class="market-note">👻 Bóng ma kỷ lục: Wave ' +
+          gr.bestWave + ' · ' + gr.bestScore + ' điểm — bấm 👻 ở menu để bật/tắt</span>';
+      }
+    }
     this.el.goStats.innerHTML =
       `Sống sót đến <b>Wave ${wave}</b> · <b>${score} điểm</b>` +
       (waveRecord ? '<br><span class="record">🌟 KỶ LỤC WAVE MỚI!</span>' : '') +
-      (scoreRecord ? '<br><span class="record">🌟 KỶ LỤC ĐIỂM MỚI!</span>' : '') + dailyLine;
+      (scoreRecord ? '<br><span class="record">🌟 KỶ LỤC ĐIỂM MỚI!</span>' : '') + dailyLine + ghostLine;
     // 📊 THỐNG KÊ CHI TIẾT + 🏆 thành tựu vừa mở trong trận
     const detail = document.getElementById('goDetail');
     if (detail) {

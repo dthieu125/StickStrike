@@ -85,6 +85,8 @@ window.Wave = {
     window.Nodes && Nodes.hide();
     this.state = 'countdown';
     this.timer = Config.WAVE.COUNTDOWN;
+    // 👻 C6: bắt đầu ghi bóng ma của trận (tắt/guest thì Ghost tự bỏ qua)
+    if (window.Ghost) Ghost.start((window.Game && Game._waveMap) || 'deck', this.seed);
   },
 
   reset() {
@@ -506,6 +508,8 @@ window.Wave = {
       const r = Daily.submit(this.num, this.score);
       if (r.better) Save.set('ss_dailyBeat', Game._dailyKey);
     }
+    // 👻 C6: chốt bóng ma (lưu nếu trận này tốt hơn kỷ lục của map)
+    if (window.Ghost) Ghost.stop(this);
     Menu.showGameOver(this.num, this.score, Math.max(bestWave, this.num) === this.num, Math.max(bestScore, this.score) === this.score);
   },
 };

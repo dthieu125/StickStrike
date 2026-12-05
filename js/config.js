@@ -188,6 +188,14 @@ window.Config = {
     PLAYER_RESPAWN: 4, // giây hồi sinh người chơi gục (giữ lõi không bị "chết đứng")
   },
 
+  /* ── 👻 BÓNG MA KỶ LỤC (C6) — ghi đường đi trận tốt nhất để đua lại.
+   * Mẫu ~6,7 lần/giây; tối đa 10 phút hoặc 4000 mẫu (giữ localStorage gọn). */
+  GHOST: {
+    SAMPLE_DT: 0.15,
+    MAX_T: 600,
+    MAX_SAMPLES: 4000,
+  },
+
   /* ── 🏪 MARKET — trang bị mua bằng VÀNG tích luỹ từ Sinh tồn ──
    * Định giá theo sát thương súng (lục 16 · AK 23 · shotgun 72/phát ·
    * sniper 95 · rocket 85) và đòn quái (cắn 12 · brute 25 · kamikaze 45):

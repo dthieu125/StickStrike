@@ -1114,7 +1114,7 @@ ELITE_AFFIX: {
 ---
 
 ### 4.4 Nhóm D — Nợ kỹ thuật
-- [ ] Overlay debug `?debug`: FPS, số entity, hitbox.
+- [x] Overlay debug `?debug`: FPS, số entity, hitbox. → `js/ui/debug.js` (`DebugOverlay`, F3 bật/tắt, `tests/debug.test.js`)
 - [x] Audio bus riêng cho nhạc/SFX (A2).
 - [x] localStorage có version + migrate + reset (A2).
 - [ ] `server.js` nhiều phòng + room code (A4 — hiện 1 phòng, tối đa 2 người).

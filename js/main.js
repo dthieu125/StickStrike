@@ -963,6 +963,8 @@
       Particles.draw(ctx);
     }
 
+    if (window.DebugOverlay) DebugOverlay.drawWorld(ctx); // 🐞 ?debug: hitbox thế giới
+
     ctx.restore();
 
     if (mode !== 'menu') {
@@ -986,6 +988,8 @@
     if (mode === 'menu' && window.Market && Market.open) {
       Market.updateAndDraw(ctx, Input.mouse);
     }
+
+    if (window.DebugOverlay) DebugOverlay.drawHud(ctx, viewW, viewH, fps); // 🐞 ?debug: FPS + số entity
   }
 
   /* viền đỏ khi bị đánh / máu thấp */

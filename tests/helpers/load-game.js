@@ -45,11 +45,11 @@ function fakeCanvas() {
 }
 
 /* ── window giả: localStorage trong RAM, addEventListener no-op ── */
-function fakeWindow() {
+function fakeWindow(opts) {
   const store = new Map();
   const win = {
     document: null,
-    location: { href: 'http://localhost/', hostname: 'localhost', port: '7331', protocol: 'http:' },
+    location: { href: 'http://localhost/', hostname: 'localhost', port: '7331', protocol: 'http:', search: (opts && opts.search) || '' },
     navigator: { vibrate: () => true, maxTouchPoints: 0 },
     localStorage: {
       getItem: (k) => (store.has(k) ? store.get(k) : null),
@@ -84,9 +84,10 @@ function runFile(sandbox, rel) {
 /**
  * Nạp các file game cần cho test logic.
  * @param {string[]} [files] danh sách đường dẫn tương đối (mặc định: bộ tối thiểu)
+ * @param {{search?: string}} [opts] tuỳ chọn môi trường (vd. query string cho ?debug)
  */
-function loadGame(files) {
-  const win = fakeWindow();
+function loadGame(files, opts) {
+  const win = fakeWindow(opts);
   const doc = {
     createElement: (tag) => (tag === 'canvas' ? fakeCanvas() : { style: {}, appendChild() {}, setAttribute() {} }),
     getElementById: () => null,

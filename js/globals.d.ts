@@ -59,6 +59,7 @@ declare const Grapple: any;
 declare const Gadgets: any;
 declare const CoreDefense: any;
 declare const Ghost: any;
+declare const DebugOverlay: any;
 declare const Menu: any;
 
 /* ── hàm tiện ích dùng chung ── */
@@ -75,7 +76,7 @@ interface Window {
   MapEditor: any; Player: any; Shop: any; Market: any; MarketGuns: any;
   Gold: any; Gear: any; Keeper: any; Achievements: any; KeySettings: any;
   Nodes: any; Net: any; Mobile: any; PWA: any; Menu: any; Game: any;
-  Grapple: any; Gadgets: any; CoreDefense: any; Ghost: any;
+  Grapple: any; Gadgets: any; CoreDefense: any; Ghost: any; DebugOverlay: any;
   drawStickman: any; shadeColor: any; showToast: any;
 }
 

@@ -1,8 +1,9 @@
 /* =========================================================
  * CORE DEFENSE — 🛡️ GIỮ LÕI (C3)
- * Một lõi năng lượng đứng giữa map. Quái trồi lên theo ĐỢT và lao
- * THẲNG vào lõi (không đuổi người chơi). Người chơi đặt gadget + bắn
- * để giữ lõi qua đủ số đợt.
+ * Một lõi năng lượng đứng giữa map. Quái trồi lên theo ĐỢT và ưu tiên
+ * lao vào lõi; nếu người chơi đứng GẦN (trong AGGRO_RADIUS) thì quay
+ * sang cắn người trước, xa quá thì bỏ qua và tiếp tục lao vào lõi.
+ * Người chơi đặt gadget + bắn để giữ lõi qua đủ số đợt.
  *
  * • Trạng thái: idle → countdown → active → gap → ... → won/lost
  * • Monsters.update đọc CoreDefense.activeTarget() để đổi mục tiêu sang lõi.
@@ -227,18 +228,54 @@ window.CoreDefense = {
     const cx = c.x + c.w / 2;
     const cy = c.y + c.h / 2;
     const pulse = 0.5 + 0.5 * Math.sin(time * 3);
+    const spin = time * 0.6;
     ctx.save();
     if (c.dead) ctx.globalAlpha = 0.4;
-    // hào quang
-    ctx.fillStyle = 'rgba(125,243,255,' + (0.08 + pulse * 0.08).toFixed(3) + ')';
-    ctx.beginPath(); ctx.arc(cx, cy, 56 + pulse * 6, 0, Math.PI * 2); ctx.fill();
+
+    /* hào quang lớn + cột sáng: dùng 'lighter' để lõi nổi bật trên nền tối */
+    ctx.globalCompositeOperation = 'lighter';
+    const halo = ctx.createRadialGradient(cx, cy, 4, cx, cy, 84 + pulse * 10);
+    halo.addColorStop(0, c.dead ? 'rgba(255,90,90,0.30)' : 'rgba(180,250,255,0.42)');
+    halo.addColorStop(0.45, c.dead ? 'rgba(255,90,90,0.10)' : 'rgba(125,243,255,0.16)');
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(cx, cy, 84 + pulse * 10, 0, Math.PI * 2); ctx.fill();
+
+    /* cột sáng dọc phía trên lõi */
+    const beam = ctx.createLinearGradient(0, c.y - 120, 0, cy);
+    beam.addColorStop(0, 'rgba(125,243,255,0)');
+    beam.addColorStop(1, 'rgba(125,243,255,' + (0.10 + pulse * 0.10).toFixed(3) + ')');
+    ctx.fillStyle = beam;
+    ctx.fillRect(cx - 16 - pulse * 4, c.y - 120, 32 + pulse * 8, c.h + 120);
+
+    /* tia năng lượng xoay quanh lõi */
+    ctx.strokeStyle = 'rgba(160,250,255,' + (0.20 + pulse * 0.22).toFixed(2) + ')';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
+      const a = spin + i * Math.PI / 3;
+      const r0 = 34 + pulse * 5, r1 = 50 + pulse * 8;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+      ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    /* quầng sáng dưới chân */
+    ctx.fillStyle = 'rgba(125,243,255,' + (0.06 + pulse * 0.06).toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.ellipse(cx, c.y + c.h, 46 + pulse * 6, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
     // đế
     ctx.fillStyle = '#0b1a2a';
     ctx.fillRect(c.x, c.y + c.h - 10, c.w, 10);
     ctx.fillStyle = '#1d3a52';
     ctx.fillRect(c.x + 4, c.y + c.h - 8, c.w - 8, 4);
+
     // pha lê
-    ctx.fillStyle = c.hurtFlash > 0 ? '#ff8a8a' : '#7df3ff';
+    const gem = c.dead ? '#ff6b6b' : (c.hurtFlash > 0 ? '#ff8a8a' : '#7df3ff');
+    ctx.fillStyle = gem;
     ctx.beginPath();
     ctx.moveTo(cx, c.y + 4);
     ctx.lineTo(c.x + c.w - 8, cy);
@@ -246,12 +283,22 @@ window.CoreDefense = {
     ctx.lineTo(c.x + 8, cy);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#dffbff';
+    ctx.strokeStyle = c.dead ? '#ffb3b3' : '#dffbff';
     ctx.lineWidth = 2;
     ctx.stroke();
+
+    // cạnh sáng bên trong pha lê
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, c.y + 12);
+    ctx.lineTo(cx + c.w * 0.28, cy);
+    ctx.stroke();
+
     // lõi sáng
     ctx.fillStyle = 'rgba(255,255,255,' + (0.55 + pulse * 0.35).toFixed(2) + ')';
     ctx.beginPath(); ctx.arc(cx, cy, 7 + pulse * 2, 0, Math.PI * 2); ctx.fill();
+
     // thanh máu
     const bw = 100;
     ctx.fillStyle = 'rgba(0,0,0,0.6)';

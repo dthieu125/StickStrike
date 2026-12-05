@@ -40,7 +40,7 @@ Không dùng ảnh sprite trong giai đoạn đầu — **mọi thứ vẽ bằn
 | # | Súng | Damage | Tốc độ | Đặc điểm |
 |---|---|---|---|---|
 | 1 | Súng lục (PST) | 16 | semi-auto | xịn, đạn chuẩn — súng dự phòng |
-| 2 | Lục lọi 6 ngoáy (REV) | 48 | chậm | một phát ăn ngay, giật mạnh |
+| 2 | Súng lục 6 viên (REV) | 48 | chậm | một phát ăn ngay, giật mạnh |
 | 3 | Tiểu liên SMG | 9 | rất nhanh | tản đạn nhiều, tầm gần |
 | 4 | Shotgun cận chiến | 9×8 viên | chậm | dội bzzung tầm gần, 8 mảnh đạn |
 | 5 | Súng trường AK | 23 | nhanh | súng chủ lực, auto |
@@ -373,7 +373,7 @@ Nguyên tắc: **mỗi file một việc rõ ràng**, số liệu game nằm tro
       | Súng | Alt-fire | Perk (lv 5) |
       |---|---|---|
       | Súng lục | Liên thanh ×3 (mỗi phát 80% dame) | Nòng ngắn — nạp nhanh 15% |
-      | Lục lọi | Đạn XUYÊN mọi bia ×1.5 | Đạn nóng — dame +15% |
+      | Súng lục 6 viên | Đạn XUYÊN mọi bia ×1.5 | Đạn nóng — dame +15% |
       | SMG | Xịt côn 6 phát hình quạt | Bớt phụt — tản 75% |
       | Shotgun | SLUG đặc 45 dame xuyên + tầm xa | Nạp thêm viên — +1 viên bi |
       | AK | Bộ ba 3 phát chính xác (90%) | Đạn AP — xuyên 1 bia |

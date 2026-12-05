@@ -236,7 +236,7 @@ function _drawGun(ctx, w, sx, sy, angle, kick, H, o) {
     case 'revolver':
       ctx.fillStyle = metal; ctx.fillRect(0, -3, 14, 6);
       ctx.fillStyle = dark;
-      ctx.beginPath(); ctx.arc(7, 0, 4.2, 0, Math.PI * 2); ctx.fill(); // trống 6 ngoáy
+      ctx.beginPath(); ctx.arc(7, 0, 4.2, 0, Math.PI * 2); ctx.fill(); // ổ xoay 6 viên
       ctx.fillStyle = wood; ctx.fillRect(1, 2, 4, 8);
       break;
     case 'smg':

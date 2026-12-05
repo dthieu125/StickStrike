@@ -26,7 +26,7 @@ window.Weapons = {
       perk: { name: 'Nòng ngắn', desc: 'Nạp đạn nhanh hơn thêm 15%' },
     },
     {
-      id: 'revolver', name: 'Lục lọi 6 ngoáy', short: 'REV', price: 0,
+      id: 'revolver', name: 'Súng lục 6 viên', short: 'REV', price: 0,
       damage: 48, fireDelay: 0.5, auto: false, pellets: 1, spread: 0.01,
       mag: 6, reload: 1.7, recoil: 0.6, shake: 1.6, flash: 1.4,
       kind: 'hitscan', range: 1700,

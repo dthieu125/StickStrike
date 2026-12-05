@@ -45,7 +45,7 @@ window.Player = {
       hat: C.HAT,                 // kiểu mũ (đổi ở menu)
       money: 0,                   // 💰 chế độ wave
       // kho súng ban đầu: true = đủ 10 khẩu; mảng id = đúng các khẩu đó;
-      // mặc định (wave) = súng lục + lục lọi
+      // mặc định (wave) = súng lục + súng lục 6 viên
       owned: new Set(allWeapons === true
         ? Weapons.list.map((w) => w.id)
         : (allWeapons || ['pistol', 'revolver'])),

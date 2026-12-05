@@ -325,6 +325,28 @@ window.Maps = {
     ],
   },
 
+  /* ── 🛡️ PHÁO ĐÀI GIỮ LÕI (map riêng của mode GIỮ LÕI) ──
+     Sàn LIỀN MẠCH, không hố, không tường cao: quái từ 2 đầu map luôn có
+     đường chạy thẳng tới lõi giữa map. Hai bệ một chiều 2 bên chỉ để người
+     chơi đứng bắn — quái đi xuyên qua vì bệ một chiều không chặn ngang. */
+  cored: {
+    id: 'cored', name: '🛡️ Pháo đài giữ lõi', mode: 'cored',
+    build: () => buildMap(64, 24, (m) => {
+      m.solid(0, 22, 64, 2);                    // sàn liền mạch — không hố, không kẹt
+      /* bệ ngắm một chiều cho người chơi (quái chạy xuyên qua bên dưới) */
+      m.grate(5, 18, 9);                        // bệ trái
+      m.grate(50, 18, 9);                       // bệ phải
+      m.grate(12, 19, 4);                       // bậc lên bệ trái
+      m.grate(48, 19, 4);                       // bậc lên bệ phải
+    }),
+    playerSpawn: { x: 24 * 32, y: 22 * 32 - 52 }, // đứng gần lõi, hơi lệch trái
+    spawns: {
+      /* quái trồi ở 2 đầu map, NGANG MẶT SÀN — chạy thẳng vào lõi giữa map */
+      A: [[64, 704], [160, 704], [256, 704], [352, 704]],
+      B: [[1984, 704], [1888, 704], [1792, 704], [1696, 704]],
+    },
+  },
+
   /* ── 🎯 TRƯỜNG BẮN TẬP (map riêng của PHÒNG TẬP) ──
      80×24 ô (2560px): sàn liền mạch, 2 bệ ngắm cao dần, bia vòng đồng tâm,
      bù nhìn tự dựng lại, boss giả lập tự hồi máu + rừng cây tự mọc lại.

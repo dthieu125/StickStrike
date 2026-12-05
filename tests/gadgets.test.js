@@ -313,3 +313,32 @@ test('C3 cored: snap/applySnap giữ trạng thái + lõi cho guest', () => {
   assert.ok(G.CoreDefense.core, 'guest phải dựng lại lõi');
   assert.strictEqual(G.CoreDefense.core.hp, G.Config.CORED.CORE_HP);
 });
+
+test('C3 cored: map riêng có sàn liền + spawn 2 đầu chạm sàn + đường tới lõi trống', () => {
+  const G = harness();
+  const map = G.Maps.cored;
+  assert.ok(map, 'phải có Maps.cored');
+  G.Level.load(map, 0);
+  const L = G.Level, T = L.T;
+  const floorRow = 22;
+  assert.ok(L.baseCols >= 60, 'map đủ rộng cho quái trồi 2 đầu');
+  for (let c = 0; c < L.baseCols; c++) {
+    assert.ok(L.isSolid(L.baseTiles[floorRow][c]), 'sàn phải liền mạch ở cột ' + c);
+  }
+  const mid = Math.floor(L.baseCols / 2);
+  for (const s of [...map.spawns.A, ...map.spawns.B]) {
+    assert.strictEqual(s[1], floorRow * T, 'spawn phải đứng đúng mặt sàn');
+    const c0 = Math.floor(s[0] / T);
+    const lo = Math.min(c0, mid), hi = Math.max(c0, mid);
+    for (let c = lo; c <= hi; c++) {
+      for (let r = floorRow - 4; r < floorRow; r++) {
+        assert.ok(!L.isSolid(L.baseTiles[r][c]),
+          'tường chắn đường tới lõi tại cột ' + c + ' hàng ' + r);
+      }
+    }
+  }
+  const pos = G.CoreDefense._placeCore();
+  assert.strictEqual(pos.y + G.Config.CORED.CORE_H, floorRow * T, 'lõi phải đứng trên sàn');
+  assert.ok(Math.abs(pos.x + G.Config.CORED.CORE_W / 2 - (mid * T + T / 2)) < T,
+    'lõi phải gần giữa map');
+});

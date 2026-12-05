@@ -179,7 +179,7 @@
       mapDef = Maps[this._waveMap] || Maps.deck; // map lạ/không có → Boong tàu cho an toàn
       if (!seed) this._dailyKey = null; // trận thường → không tính vào thử thách ngày
       _setupLevel(mapDef);
-      Player.create(Level.spawn, 'P', false); // wave: chỉ có súng lục + lục lọi
+      Player.create(Level.spawn, 'P', false); // wave: chỉ có súng lục + súng lục 6 viên
       // 🌐 co-op LAN: máy host TẠO THÊM người 2 (máy guest gửi phím sang, host mô phỏng hộ)
       if (window.Net && Net.mode === 'host' && Net.peer) {
         Net.initRemoteInp();  // input ẢNH của bạn 2 bắt đầu từ số 0
@@ -356,16 +356,17 @@
       showToast('⏱️ BOSS RUSH: hạ ' + Config.BOSSRUSH.COUNT + ' boss nhanh nhất có thể!');
     },
     /* 🛡️ GIỮ LÕI (C3) — bảo vệ lõi năng lượng qua các đợt quái.
-     * Quái KHÔNG đuổi người chơi mà lao thẳng vào lõi; người chơi đặt GADGET
-     * (trụ súng / khiên / trạm hồi máu / drone) + bắn tỉa để giữ lõi. */
+     * Quái ưu tiên lao vào lõi; chỉ quay sang cắn người chơi khi đứng GẦN.
+     * Người chơi đặt GADGET (trụ súng / khiên / trạm hồi máu / drone) + bắn tỉa. */
     startCoreDefense(mapId) {
       AudioFX.ensure();
       mode = 'cored'; paused = false;
       this._coreMode = true;
-      this._coreMap = mapId || this._waveMap || 'deck';
+      /* map RIÊNG cho giữ lõi: sàn liền mạch, không tường cao làm quái kẹt */
+      this._coreMap = 'cored';
       this._ffaMode = false; this._ggMode = false; this._bossRush = false;
       this._soloMode = false; this._netDMMap = null;
-      mapDef = Maps[this._coreMap] || Maps.deck;
+      mapDef = Maps.cored || Maps[mapId] || Maps.deck;
       _setupLevel(mapDef);
       Wave.reset(); Match.reset();
       if (window.BossRush) BossRush.reset();

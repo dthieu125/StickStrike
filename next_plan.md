@@ -1118,7 +1118,7 @@ ELITE_AFFIX: {
 - [x] Audio bus riêng cho nhạc/SFX (A2).
 - [x] localStorage có version + migrate + reset (A2).
 - [x] `server.js` nhiều phòng + room code (A4) → mỗi phòng 2 slot, `?room=AUTO` cấp mã 4 ký tự, `?room=CODE&join=1` vào đúng phòng; UI mã phòng + COPY (`tests/server.test.js`, `tests/net.test.js`).
-- [ ] Net: interpolation/prediction nếu muốn online thật (hiện snapshot ~20Hz).
+- [x] Net: interpolation/prediction nếu muốn online thật (hiện snapshot ~20Hz). → nội suy vị trí người/quái/bot trên máy guest (`_trackMotion`/`_interpolate`, `SNAP_DT`), nhảy xa thì đặt thẳng; host vẫn là nguồn chân lý (`tests/net.test.js`).
 - [x] `.gitignore` + README ngắn.
 - [x] Commit menu redesign đang dở **trước khi** làm bất cứ mục nào.
 - [x] Test + `npm test` + `jsconfig.json` + `// @ts-check` (A5 — 31 test, tsc sạch).

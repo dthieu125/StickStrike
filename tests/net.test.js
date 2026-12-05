@@ -76,3 +76,47 @@ test('off() xoá mã phòng', () => {
   assert.strictEqual(Net.room, '');
   assert.strictEqual(Net.mode, 'off');
 });
+
+/* ── nội suy vị trí giữa 2 snapshot (20Hz → mượt) ── */
+function withLists() {
+  const { G, Net } = load();
+  const player = { x: 0, y: 0, w: 20, h: 52 };
+  const monster = { x: 0, y: 0, w: 26, h: 26 };
+  const bot = { x: 0, y: 0, w: 20, h: 52 };
+  G.setGlobal('Player', { list: [player] });
+  G.setGlobal('Monsters', { list: [monster] });
+  G.setGlobal('Bots', { list: [bot] });
+  // lần đầu thấy entity → đặt thẳng (from = to)
+  for (const e of [player, monster, bot]) Net._trackMotion(e, { x: 0, y: 0 });
+  return { Net, player, monster, bot };
+}
+
+test('nội suy: trượt dần rồi tới đúng đích trong SNAP_DT', () => {
+  const { Net, player } = withLists();
+  Net._trackMotion(player, { x: 100, y: 40 });
+  Net._interpolate(0.025);
+  assert.ok(Math.abs(player.x - 50) < 1e-9, 'giữa đường: ' + player.x);
+  assert.ok(Math.abs(player.y - 20) < 1e-9);
+  Net._interpolate(0.025);
+  assert.strictEqual(player.x, 100);
+  assert.strictEqual(player.y, 40);
+});
+
+test('nội suy: nhảy xa (hồi sinh/dịch map) đặt thẳng', () => {
+  const { Net, player } = withLists();
+  Net._trackMotion(player, { x: 1000, y: 0 });
+  Net._interpolate(0.001);
+  assert.strictEqual(player.x, 1000);
+});
+
+test('copyFields smooth bỏ x/y, giữ trường khác', () => {
+  const { Net } = load();
+  const dst = { x: 1, y: 2, hp: 10 };
+  Net._copyFields(dst, { x: 9, y: 8, hp: 3 }, true);
+  assert.strictEqual(dst.x, 1);
+  assert.strictEqual(dst.y, 2);
+  assert.strictEqual(dst.hp, 3);
+  Net._copyFields(dst, { x: 9, y: 8 }, false);
+  assert.strictEqual(dst.x, 9);
+  assert.strictEqual(dst.y, 8);
+});

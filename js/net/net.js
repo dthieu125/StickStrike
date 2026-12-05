@@ -251,8 +251,9 @@ window.Net = {
 
   /* ═══════════════════ BÊN GUEST ═══════════════════ */
   snap: null,        // snapshot mới nhất (chưa áp)
+  SNAP_DT: 0.05,     // host gửi ~20Hz → trượt vị trí trong đúng khoảng này
 
-/* guest tick: gửi input ~30Hz + áp snapshot mới (nếu có) */
+/* guest tick: gửi input ~30Hz + áp snapshot mới (nếu có) + nội suy cho mượt */
   tickGuest(dt) {
     this._inT -= dt;
     if (this._inT <= 0 && window.Input) {
@@ -289,6 +290,48 @@ window.Net = {
       });
     }
     if (this.snap) { this._applySnap(this.snap); this.snap = null; }
+    this._interpolate(dt); // 🎞️ trượt vị trí giữa 2 snapshot (20Hz → mượt)
+  },
+
+  /* ── NỘI SUY VỊ TRÍ ──
+   * Host gửi snapshot 20Hz. Mỗi lần nhận, ghi "đang ở đâu" (from) và "sẽ tới đâu"
+   * (to), rồi mỗi frame trượt dần trong SNAP_DT. Nhảy xa bất thường (hồi sinh,
+   * dịch map) thì đặt thẳng để khỏi trượt xuyên map. */
+  _trackMotion(dst, src) {
+    if (typeof src.x !== 'number' || typeof src.y !== 'number') return;
+    if (typeof dst._netFromX !== 'number') { // lần đầu thấy → đặt thẳng
+      dst._netFromX = src.x; dst._netFromY = src.y;
+    } else {
+      dst._netFromX = dst.x; dst._netFromY = dst.y;
+    }
+    dst._netToX = src.x; dst._netToY = src.y;
+    dst._netT = 0;
+  },
+
+  _interpolate(dt) {
+    const S = this.SNAP_DT > 0 ? this.SNAP_DT : 0.05;
+    const lists = [
+      window.Player && Player.list,
+      window.Monsters && Monsters.list,
+      window.Bots && Bots.list,
+    ];
+    for (const list of lists) {
+      if (!list) continue;
+      for (const e of list) {
+        if (!e || typeof e._netToX !== 'number') continue;
+        e._netT = (e._netT || 0) + dt;
+        const a = Math.min(1, e._netT / S);
+        const dx = e._netToX - e._netFromX;
+        const dy = e._netToY - e._netFromY;
+        // nhảy > 400px = hồi sinh/dịch map → đặt thẳng, không trượt
+        if (Math.abs(dx) > 400 || Math.abs(dy) > 400) {
+          e.x = e._netToX; e.y = e._netToY;
+        } else {
+          e.x = e._netFromX + dx * a;
+          e.y = e._netFromY + dy * a;
+        }
+      }
+    }
   },
 
   /* ÁP snapshot: ghi đè dữ liệu vào các entity đã tạo — draw code dùng lại nguyên xi */
@@ -327,7 +370,8 @@ window.Net = {
         this._monMap[sm.id] = m;
         m._netId = sm.id;
       }
-      this._copyFields(m, sm);
+      this._copyFields(m, sm, true);
+      this._trackMotion(m, sm);
       if (m.dead) m.deadT = Math.max(m.deadT || 0, sm.deadT || 0);
     }
     for (let i = M.list.length - 1; i >= 0; i--) {
@@ -380,7 +424,8 @@ window.Net = {
           this._botMap[sb.id] = b;
           b._netId = sb.id;
         }
-        this._copyFields(b, sb);
+        this._copyFields(b, sb, true);
+        this._trackMotion(b, sb);
         // tham chiếu súng phải trỏ lại OBJECT thật trong danh sách (copy chỉ gửi id)
         b.weapon = Weapons.list.find((w) => w.id === (sb.weapon || 'pistol')) || Weapons.list[0];
       }
@@ -411,10 +456,12 @@ window.Net = {
     if (s.fx && s.fx.length) this._playFx(s.fx);
   },
 
-  /* ghi đè an toàn: chỉ các TRƯỜNG dữ liệu có trong bản chụp */
-  _copyFields(dst, src) {
+  /* ghi đè an toàn: chỉ các TRƯỜNG dữ liệu có trong bản chụp.
+   * smooth=true → bỏ x/y (để _trackMotion nội suy thay vì nhảy cứng). */
+  _copyFields(dst, src, smooth) {
     for (const k in src) {
       if (k === 'id') continue;
+      if (smooth && (k === 'x' || k === 'y')) continue;
       dst[k] = src[k];
     }
   },
@@ -424,7 +471,8 @@ window.Net = {
     for (let i = 0; i < Player.list.length && i < pls.length; i++) {
       const v = Player.list[i];
       const sp = pls[i];
-      this._copyFields(v, sp);
+      this._copyFields(v, sp, true);
+      this._trackMotion(v, sp);
       // Set kho súng + mảng ∞ cần "giải mã" lại
       if (sp.owned) v.owned = new Set(sp.owned);
       if (sp.spare) v.spare = sp.spare.map((x) => (x === -1 ? Infinity : x));

@@ -107,6 +107,7 @@ window.Bullets = {
           const isHead = cy < c.y + c.h * (c.headRatio || 0.28);
           const dmg = Math.round(w.damage * (isHead ? (w.headMult || 2) : 1));
           const applied = c.hit(dmg, isHead, cx, cy, shooterTeam, owner);
+          if (window.Ultimate) Ultimate.onDamage(owner, applied); // ⚡ nạp thần kỹ
           // 🌐 co-op: báo máy guest văng máu + tiếng trúng đạn (vẽ lại cho giống)
           if (window.Net && Net.mode === 'host') Net.fx({ k: 'hit', x: cx, y: cy, a: angle, c: c.bloodColor });
 
@@ -194,6 +195,7 @@ window.Bullets = {
       });
       const dmg = Math.round(w.damage * (ch.mul || 0.6));
       const applied = best.hit(dmg, false, tx, ty, shooterTeam, owner, 'chain');
+      if (window.Ultimate) Ultimate.onDamage(owner, applied); // ⚡ nạp thần kỹ
       Particles.sparks(tx, ty, 0, 6, '#9ff3ff');
       if (window.Net && Net.mode === 'host') Net.fx({ k: 'hit', x: tx, y: ty, a: 0, c: best.bloodColor });
       if (applied > 0 && best.bloodColor) Particles.blood(tx, ty, 0, 3, best.bloodColor);
@@ -280,6 +282,7 @@ window.Bullets = {
             : Config.EXPLODE.THROUGH_WALL));
         }
         const applied = c.hit(dmg, false, tx, ty, shooterTeam, owner, 'explode');
+        if (window.Ultimate) Ultimate.onDamage(owner, applied); // ⚡ nạp thần kỹ
         appliedTotal += (applied || 0);
         // 🎯 nổ cũng báo trúng (không headshot) — người chơi + bạn 2 qua mạng
         if (window.Feedback && applied > 0 && window.Player

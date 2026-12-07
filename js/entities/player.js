@@ -79,6 +79,10 @@ window.Player = {
         ? { helmet: !!Gear.state.helmet, armor: !!Gear.state.armor, shield: Gear.state.shield || 0 }
         : null,                   // 🪖 TRANG BỊ RIÊNG TỪNG NGƯỜI (co-op: mỗi máy 1 bộ)
       reviveT: 0,                 // 🤝 co-op: đồng đội đang cứu (giây tích luỹ)
+      /* ⚡ THẦN KỸ — chiêu đã chọn + thanh nạp riêng từng người */
+      ultSkill: (window.Ultimate ? Ultimate.selected() : 'timestop'),
+      ultCharge: 0,
+      ultFrenzyT: 0,
 
       hit(dmg, isHead, hx, hy, shooterTeam, owner) {
         if (this.dead || this.hp <= 0) return 0;
@@ -162,6 +166,7 @@ window.Player = {
         if (this.hp <= 0) {
           this.hp = 0;
           this.dead = true; // wave/match sẽ xử lý tiếp
+          this.ultCharge = 0; this.ultFrenzyT = 0; // ⚡ gục = mất thanh thần kỹ
           if (window.Cosmetics) Cosmetics.killFx(this, this); // 💀 hiệu ứng chết của chính mình
           if (window.Stats) Stats.onDeath(this); // 💀 ghi nhận gục (thành tựu Bất bại)
         }
@@ -532,8 +537,11 @@ window.Player = {
     const s = (window.GunUp ? GunUp.stats(w) : w);
     // modifier wave: HOẢ LỰC (thường +25% · hiếm +50%), BẮN NHANH (tốc delay giảm 25%/50%)
     const mods = (window.Wave && Wave.mods && Wave.state !== 'idle') ? Wave.mods : null;
-    const w2 = (mods && mods.dmg) ? { ...s, damage: s.damage * (1 + mods.dmg) } : s;
-    const rate = (mods && mods.rate) ? (1 - mods.rate) : 1;
+    const ultD = (window.Ultimate ? Ultimate.dmgMul(p) : 1); // 🔥 CUỒNG NỘ
+    const ultR = (window.Ultimate ? Ultimate.rateMul(p) : 1);
+    const baseDmg = s.damage * (1 + ((mods && mods.dmg) || 0)) * ultD;
+    const w2 = (mods && mods.dmg) || ultD !== 1 ? { ...s, damage: baseDmg } : s;
+    const rate = ((mods && mods.rate) ? (1 - mods.rate) : 1) * ultR;
 
     p.mags[p.wi]--;
     p.cooldown = w.fireDelay * rate;
@@ -593,9 +601,11 @@ window.Player = {
    * Tiêu 1 viên băng + cooldown riêng dài hơn bắn thường. */
   fireAlt(p, w) {
     if (p.mags[p.wi] <= 0) { this.startReload(p, w); AudioFX.empty(); return; }
-    const s = (window.GunUp ? GunUp.stats(w) : w);
+    const s0 = (window.GunUp ? GunUp.stats(w) : w);
+    const ultD = (window.Ultimate ? Ultimate.dmgMul(p) : 1); // 🔥 CUỒNG NỘ
+    const s = ultD !== 1 ? { ...s0, damage: s0.damage * ultD } : s0;
     p.mags[p.wi]--;
-    p.cooldown = w.alt.delay;
+    p.cooldown = w.alt.delay * (window.Ultimate ? Ultimate.rateMul(p) : 1);
     p.gunKick = Math.min(1, w.recoil);
     p.muzzleTimer = 0.05;
     const m = this.muzzlePos(p, w);

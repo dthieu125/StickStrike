@@ -18,7 +18,7 @@
 
 | # | Tính năng | Nhóm | Công | Trạng thái |
 |---|-----------|------|------|------------|
-| 1 | ⚡ Thần kỹ (ultimate) | Cảm giác/chiều sâu | 1–1.5 buổi | ⏳ chờ |
+| 1 | ⚡ Thần kỹ (ultimate) | Cảm giác/chiều sâu | 1–1.5 buổi | ✅ xong 07/12/2026 |
 | 2 | 🗡️ Cận chiến + đỡ đạn (parry) | Kỹ năng | 2 buổi | ⏳ chờ |
 | 3 | 📢 Ping + marker co-op | Co-op QoL | 0.5 buổi | ✅ xong 07/12/2026 |
 | 4 | 🤖 Bot đồng đội có lệnh | Co-op / AI | 1.5–2 buổi | ⏳ chờ |
@@ -47,7 +47,7 @@
   `js/main.js` (gọi update/draw + `_netMsg` + `_playFx`), `js/net/net.js`, `index.html`, `js/entities/player.js` (chặn bắn khi mở bánh), `css/style.css` nếu cần.
 - **Test:** `tests/ping.test.js` — gửi/thêm marker, hết hạn, hồi chiêu, chọn hướng theo chuột, host/guest message, giới hạn số marker.
 
-### 1. ⚡ Thần kỹ (ultimate)  ⏳
+### 1. ⚡ Thần kỹ (ultimate)  ✅ xong 07/12/2026
 **Mục tiêu:** đòn bùng nổ mỗi trận, nạp bằng sát thương gây ra (không dùng vàng).
 - 3 thần kỹ chọn trước trận ở menu (mặc định ⏳ NGỪNG THỜI GIAN):
   - ⏳ **NGỪNG THỜI GIAN** (3s): quái/bot chậm 85%, người chơi giữ tốc độ.
@@ -129,3 +129,4 @@
 |------|-----|--------|---------|
 | 07/12/2026 | plan | — | Tạo file kế hoạch |
 | 07/12/2026 | 3 | — | 📢 Ping: bánh 4 loại (Z), marker thế giới + mũi tên mép, đồng bộ host/guest, nút 📢 mobile, test `ping.test.js` |
+| 07/12/2026 | 1 | — | ⚡ Thần kỹ: 3 chiêu (time stop/oanh kích/cuồng nộ), nạp theo sát thương, thanh HUD, phím Y, chọn ở Cài đặt, co-op + mobile, test `ultimate.test.js` |

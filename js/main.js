@@ -473,6 +473,7 @@
     if (window.CoreDefense) CoreDefense.reset();  // 🛡️ C3: lõi của trận trước
     if (window.Ghost) Ghost.reset();              // 👻 C6: dừng ghi bóng ma trận cũ
     if (window.Ping) Ping.reset();                // 📢 xoá marker của trận trước
+    if (window.Ultimate) { Ultimate.stopT = 0; Ultimate.flashT = 0; } // ⚡ xoá hiệu ứng thần kỹ
     Combatants.reset();
     Time.reset();
   }
@@ -504,6 +505,7 @@
     Net.send({ t: 'gear', g: { helmet: !!g.helmet, armor: !!g.armor, shield: g.shield || 0 } });
     // 🔫 súng ĐỘC QUYỀN mình mua ở chợ — host mở khoá GIỮ HỘ (đạn giới hạn)
     if (window.MarketGuns) Net.send({ t: 'guns', ids: MarketGuns.owned() });
+    if (window.Ultimate) Net.send({ t: 'ultsel', id: Ultimate.selected() }); // ⚡ chiêu đã chọn của mình
     Menu.hideAll();
     AudioFX.startMusic();
     showToast('🤝 Đã vào trận! Bạn là NGƯỜI 2 (màu cam) — giữ gần đồng đội để cứu nhau.');
@@ -531,6 +533,7 @@
     Net.send({ t: 'gear', g: { helmet: !!g.helmet, armor: !!g.armor, shield: g.shield || 0 } });
     // 🔫 súng ĐỘC QUYỀN mình mua ở chợ — host mở khoá GIỮ HỘ (đạn giới hạn)
     if (window.MarketGuns) Net.send({ t: 'guns', ids: MarketGuns.owned() });
+    if (window.Ultimate) Net.send({ t: 'ultsel', id: Ultimate.selected() }); // ⚡ chiêu đã chọn của mình
     Match.start(mapDef, 0);  // KHÔNG tạo bot — bot thật do host mô phỏng, snapshot dựng lại
     Net._monMap = {}; Net._botMap = {};
     _gNodeOpen = false; _gOverShown = false; _gEndShown = false;
@@ -564,6 +567,7 @@
     const g = (window.Gear && Gear.state) ? Gear.state : {};
     Net.send({ t: 'gear', g: { helmet: !!g.helmet, armor: !!g.armor, shield: g.shield || 0 } });
     if (window.MarketGuns) Net.send({ t: 'guns', ids: MarketGuns.owned() });
+    if (window.Ultimate) Net.send({ t: 'ultsel', id: Ultimate.selected() }); // ⚡ chiêu đã chọn của mình
     Menu.hideAll();
     AudioFX.startMusic();
     showToast('🛡️ GIỮ LÕI — bạn là NGƯỜI 2 (cam) · quái lao vào lõi, đặt gadget để chặn!');
@@ -643,6 +647,16 @@
           const px = Number.isFinite(m.x) ? m.x : (p2 ? p2.x + p2.w / 2 : 0);
           const py = Number.isFinite(m.y) ? m.y : (p2 ? p2.y - 8 : 0);
           Ping.remoteAt(m.id, px, py, 'BẠN 2');
+          break;
+        }
+        case 'ultact': { // ⚡ bạn 2 bấm Y — host mô phỏng thần kỹ cho người 2
+          const p2 = Player.list[1];
+          if (window.Ultimate && p2) Ultimate.activate(p2, { x: m.x, y: m.y });
+          break;
+        }
+        case 'ultsel': { // ⚡ bạn 2 đổi chiêu ở Cài đặt → host dùng đúng chiêu đó
+          const p2 = Player.list[1];
+          if (window.Ultimate && p2) p2.ultSkill = Ultimate.def(m.id).id;
           break;
         }
         case 'shop': // bạn 2 bấm B / nút đóng tiệm
@@ -755,10 +769,12 @@
         Level.camX = Camera.x; Level.camY = Camera.y;
       }
       // 📢 guest vẫn tự mở bánh ping + gửi {t:'ping'} sang host
-      if (window.Ping && Player.obj) {
-        const ginp = (window.Mobile && Mobile.active()) ? Mobile.input : Input;
-        Ping.update(dt, Player.obj, ginp,
-          { x: ginp.mouse.x + Camera.x, y: ginp.mouse.y + Camera.y });
+      const ginp = (window.Mobile && Mobile.active()) ? Mobile.input : Input;
+      const gmw = { x: ginp.mouse.x + Camera.x, y: ginp.mouse.y + Camera.y };
+      if (window.Ping && Player.obj) Ping.update(dt, Player.obj, ginp, gmw);
+      // ⚡ guest bấm Y → gửi yêu cầu sang host (host mô phỏng + báo lại hiệu ứng)
+      if (window.Ultimate && Player.obj && ginp.wasPressed('ult')) {
+        Ultimate.activate(Player.obj, gmw);
       }
       Net.tickGuest(dt);       // gửi input ~30Hz + áp snapshot mới nhất
       Particles.update(dt);    // hạt hiệu ứng riêng của máy mình
@@ -810,6 +826,11 @@
 
     // 📢 PING — chạy TRƯỚC Player.update để bánh đang mở chặn bắn
     if (window.Ping && p) Ping.update(dt, p, inp, mw);
+    // ⚡ THẦN KỸ — đầy thanh nạp + bấm Y (không dùng khi đang mở bánh ping)
+    if (window.Ultimate && p && inp.wasPressed('ult') && !(window.Ping && Ping.open)) {
+      Ultimate.activate(p, mw);
+    }
+    if (window.Ultimate) Ultimate.update(dt); // đếm ngược NGỪNG THỜI GIAN / CUỒNG NỘ
 
     /* 🤝 CO-OP/⚔️ ĐỐI ĐẦU LAN: host chạy mô phỏng CHO CẢ 2 người — mỗi người 1 bộ input riêng */
     const coop = window.Net && Net.mode === 'host' && Net.peer && Player.list.length > 1;
@@ -823,8 +844,8 @@
     } else {
       Player.update(p, Level, dt, mw, inp);
     }
-    Monsters.update(dt);
-    Bots.update(dt);
+    Monsters.update(dt * (window.Ultimate ? Ultimate.enemyScale() : 1)); // ⏳ time stop làm quái chậm
+    Bots.update(dt * (window.Ultimate ? Ultimate.enemyScale() : 1));
     Bullets.update(dt);
     if (window.Gadgets) Gadgets.update(dt); // 🛠️ C3: trụ súng/khiên/trạm hồi máu/drone
     Particles.update(dt);
@@ -971,6 +992,7 @@
           skin: pl.cos && pl.cos.skinPal, // 🎨 sơn súng mua ở chợ
           gun: Weapons.list[pl.wi], gunKick: pl.gunKick,
         });
+        if (window.Ultimate) Ultimate.drawAura(ctx, pl, time); // 🔥 vòng lửa CUỒNG NỘ
         if (isLocal && pl.hp > 0) { // đường ngắm + chớp nòng CHỈ của máy MÌNH
           drawAimGuide(pl);
           drawMuzzleFlash(pl);
@@ -988,6 +1010,7 @@
     ctx.restore();
 
     if (mode !== 'menu') {
+      if (window.Ultimate) Ultimate.drawOverlay(ctx, viewW, viewH, time); // ⚡ time stop / chớp sáng
       if (window.Ping) Ping.drawOverlay(ctx, viewW, viewH, Player.obj, time); // 📢 mũi tên mép + bánh chọn
       drawHud();
       // thanh hàng súng DOM — ẩn khi ở menu, hiện khi vào game
@@ -1207,6 +1230,7 @@
     ctx.font = '700 12px Consolas, monospace';
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
     ctx.fillText(Math.ceil(p.hp) + ' / ' + p.maxHp, 28, viewH - 66);
+    if (window.Ultimate) Ultimate.drawHud(ctx, p, viewW, viewH, time); // ⚡ thanh nạp thần kỹ
 
     if (mode === 'wave') {
       ctx.font = '600 16px "Segoe UI", system-ui, sans-serif';

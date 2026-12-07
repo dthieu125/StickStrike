@@ -168,6 +168,16 @@ window.Menu = {
     $('btnSettings').onclick = () => { AudioFX.click(); this.show('settings'); this._setRefresh(); };
     $('btnSettingsBack').onclick = () => { AudioFX.click(); this.show('menu'); };
     $('btnKeysOpen').onclick = () => { AudioFX.click(); this.show('keys'); };
+    // ⚡ THẦN KỸ — bấm để xoay vòng 3 chiêu (lưu ss_ult)
+    if ($('setUltRow')) $('setUltRow').onclick = () => {
+      AudioFX.click();
+      if (window.Ultimate) {
+        const id = Ultimate.cycle();
+        const d = Ultimate.def(id);
+        if (window.showToast) window.showToast('⚡ Thần kỹ: ' + d.icon + ' ' + d.name);
+      }
+      this._setRefresh();
+    };
     // 🗺️ BẢN ĐỒ CỦA TÔI — tải map mẫu / nhập map tự thiết kế
     $('btnMaps').onclick = () => { AudioFX.click(); this.show('mymaps'); this._myMapRender(); };
     $('btnMapsBack').onclick = () => { AudioFX.click(); this.show('menu'); };
@@ -672,6 +682,10 @@ window.Menu = {
       $('aiCur').textContent = lv.name + ' · ' + Math.round(lv.acc * 100) + '%';
     }
     if ($('devCur')) $('devCur').textContent = (window.Mobile && Mobile.enabled) ? '📱 MOBILE' : '🖥️ MÁY TÍNH';
+    if ($('ultCur') && window.Ultimate) {
+      const d = Ultimate.def(Ultimate.selected());
+      $('ultCur').textContent = d.icon + ' ' + d.name;
+    }
     if ($('juiceCur') && window.Settings && Settings.v) {
       const S = Settings.v;
       $('juiceCur').textContent = '🔊 ' + Math.round(S.master * 100) + '% · ✨ ' + Math.round(S.particles * 100) + '%';

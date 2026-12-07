@@ -194,6 +194,7 @@ window.Net = {
       },
       event: Wave.event ? Wave.event.id : null,
       grav: (window.Level ? Math.round((Level.gravT || 0) * 100) / 100 : 0),
+      ult: (window.Ultimate ? Math.round(Ultimate.stopT * 100) / 100 : 0), // ⏳ hiệu ứng time stop cho guest
       /* 🧱 C2: tường phá được — máu các ô nứt + danh sách ô đã vỡ */
       tiles: (window.Level ? {
         hp: { ...(Level.tileHp || {}) },
@@ -353,6 +354,7 @@ window.Net = {
     W.nodeOpen = s.wave.nodeOpen; W.resting = s.wave.resting;
     W.event = s.event ? W.EVENTS.find((e) => e.id === s.event) || null : null;
     if (window.Level && s.grav !== undefined) Level.gravT = s.grav || 0;
+    if (window.Ultimate && s.ult !== undefined) Ultimate.stopT = s.ult || 0; // ⏳ time stop host gửi
     if (window.Level && s.tiles && Level.applyTileState) Level.applyTileState(s.tiles);
     W.nextNodes = s.nodes || null;
     W.offers = s.offers || null;
@@ -515,6 +517,9 @@ window.Net = {
       } else if (ev.k === 'ping' && window.Ping) {
         // 📢 host ping → máy guest vẽ marker của ĐỒNG ĐỘI
         Ping.remoteAt(ev.id, ev.x, ev.y, 'BẠN');
+      } else if (ev.k === 'ult' && window.Ultimate) {
+        // ⚡ đồng đội dùng thần kỹ → guest thấy vòng sáng + thông báo
+        Ultimate.onRemoteFx(ev);
       }
     }
   },

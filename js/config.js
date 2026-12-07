@@ -197,6 +197,28 @@ window.Config = {
     MAX_SAMPLES: 4000,
   },
 
+  /* ── ⚡ THẦN KỸ (ultimate) — nạp bằng SÁT THƯƠNG GÂY RA, phím Y ──
+   * Mỗi người nạp riêng 0→100. Đầy 100 → bấm Y dùng chiêu đã chọn.
+   *   timestop: quái/bot chậm 85% trong 3s (người chơi giữ tốc độ)
+   *   strike  : 3 vụ nổ quanh con trỏ, mỗi quả 120 sát thương
+   *   frenzy  : 5s +60% dame · +30% tốc bắn · hồi 15% máu */
+  ULT: {
+    MAX: 100,
+    CHARGE_DMG: 0.9,     // mỗi 1 sát thương gây ra nạp 0.9 điểm (≈111 dmg là đầy)
+    DEFAULT: 'timestop',
+    SKILLS: [
+      { id: 'timestop', icon: '⏳', name: 'NGỪNG THỜI GIAN', color: '#7df3ff',
+        desc: 'Quái và bot chậm 85% trong 3 giây — bạn vẫn chạy/bắn bình thường.',
+        dur: 3, slow: 0.15 },
+      { id: 'strike', icon: '💥', name: 'OANH KÍCH', color: '#ff9f43',
+        desc: 'Gọi 3 vụ nổ quanh con trỏ, mỗi quả 120 sát thương.',
+        count: 3, damage: 120, radius: 130, offset: 110 },
+      { id: 'frenzy', icon: '🔥', name: 'CUỒNG NỘ', color: '#ff6b6b',
+        desc: '5 giây +60% sát thương, +30% tốc bắn, hồi 15% máu.',
+        dur: 5, dmg: 0.6, rate: 0.7, heal: 0.15 },
+    ],
+  },
+
   /* ── 📢 PING + MARKER CO-OP (tính năng 3) ──
    * Giữ phím ping → bánh 4 lựa chọn, thả = gửi marker tại vị trí ngắm.
    * Marker sống LIFE giây, hồi chiêu CD giữa 2 lần ping, tối đa MAX cái. */

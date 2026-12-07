@@ -28,6 +28,7 @@
     gadget:  ['KeyV'],  // 🛠️ ĐẶT GADGET đang chọn (C3)
     gadgetNext: ['KeyX'], // 🛠️ ĐỔI món gadget (C3)
     ping:    ['KeyZ'],  // 📢 PING đồng đội (giữ = mở bánh 4 lựa chọn)
+    ult:     ['KeyY'],  // ⚡ THẦN KỸ (đầy thanh nạp mới dùng được)
     mute:    ['KeyM'],
     guide:   ['KeyT'],
     buy:     ['KeyB'],

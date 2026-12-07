@@ -219,6 +219,7 @@ window.Mobile = {
           '<button class="mbtn small" id="mbGadget">🛠️</button>' +
           '<button class="mbtn small" id="mbGadgetNext">🔁</button>' +
           '<button class="mbtn small" id="mbPing">📢</button>' +
+          '<button class="mbtn small" id="mbUlt">⚡</button>' +
         '</div>';
       wrap.appendChild(root);
       this._root = root;
@@ -264,6 +265,13 @@ window.Mobile = {
       byId('mbPing').addEventListener('pointerdown', (e) => {
         e.preventDefault();
         if (window.Ping) Ping.quick('danger');
+      });
+      /* ⚡ THẦN KỸ — bấm khi thanh nạp đầy */
+      byId('mbUlt').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (window.Ultimate && window.Player && Player.obj) {
+          Ultimate.activate(Player.obj, Player.obj.mouseW || Mobile.mouse);
+        }
       });
       /* 🔄 đổi súng sang KẾ */
       byId('mbSwitch').addEventListener('pointerdown', (e) => { e.preventDefault(); this._switchWeapon(1); });

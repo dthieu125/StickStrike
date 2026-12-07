@@ -197,6 +197,24 @@ window.Config = {
     MAX_SAMPLES: 4000,
   },
 
+  /* ── 📢 PING + MARKER CO-OP (tính năng 3) ──
+   * Giữ phím ping → bánh 4 lựa chọn, thả = gửi marker tại vị trí ngắm.
+   * Marker sống LIFE giây, hồi chiêu CD giữa 2 lần ping, tối đa MAX cái. */
+  PING: {
+    CD: 2,          // hồi chiêu giữa 2 lần ping (giây)
+    LIFE: 4,        // marker tồn tại bao lâu
+    MAX: 6,         // tối đa marker cùng lúc (cũ nhất bị xoá)
+    MAX_HOLD: 2.5,  // giữ bánh quá lâu → tự gửi mục đang chọn
+    RADIUS: 28,     // bán kính vùng vẽ marker trong thế giới
+    EDGE: 46,       // lề màn hình cho mũi tên chỉ hướng khi marker ngoài khung
+    TYPES: [
+      { id: 'here',   icon: '📍', label: 'ĐẾN ĐÂY', color: '#7df3ff', ang: 0 },
+      { id: 'ammo',   icon: '📦', label: 'CẦN ĐẠN', color: '#ffe066', ang: Math.PI / 2 },
+      { id: 'help',   icon: '🆘', label: 'CỨU TÔI', color: '#ff6b6b', ang: Math.PI },
+      { id: 'danger', icon: '⚠️', label: 'NGUY HIỂM', color: '#ff9f43', ang: -Math.PI / 2 },
+    ],
+  },
+
   /* ── 🏪 MARKET — trang bị mua bằng VÀNG tích luỹ từ Sinh tồn ──
    * Định giá theo sát thương súng (lục 16 · AK 23 · shotgun 72/phát ·
    * sniper 95 · rocket 85) và đòn quái (cắn 12 · brute 25 · kamikaze 45):

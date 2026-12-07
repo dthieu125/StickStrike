@@ -20,7 +20,7 @@
 |---|-----------|------|------|------------|
 | 1 | ⚡ Thần kỹ (ultimate) | Cảm giác/chiều sâu | 1–1.5 buổi | ⏳ chờ |
 | 2 | 🗡️ Cận chiến + đỡ đạn (parry) | Kỹ năng | 2 buổi | ⏳ chờ |
-| 3 | 📢 Ping + marker co-op | Co-op QoL | 0.5 buổi | ⏳ chờ |
+| 3 | 📢 Ping + marker co-op | Co-op QoL | 0.5 buổi | ✅ xong 07/12/2026 |
 | 4 | 🤖 Bot đồng đội có lệnh | Co-op / AI | 1.5–2 buổi | ⏳ chờ |
 | 5 | 🌳 Cây kỹ năng meta (prestige) | Tiến trình | 2 buổi | ⏳ chờ |
 | 6 | 🎛️ Custom Run + mutator + BXH server | Replayability | 2–3 buổi | ⏳ chờ |
@@ -35,7 +35,7 @@
 
 ## 2. Chi tiết từng mục
 
-### 3. 📢 Ping + marker co-op  ⏳
+### 3. 📢 Ping + marker co-op  ✅ xong 07/12/2026
 **Mục tiêu:** co-op LAN không nói chuyện được vẫn báo nhau được.
 - Giữ phím **ping** (mặc định `Z`, rebind được) → mở bánh 4 lựa chọn:
   ⚠️ NGUY HIỂM · 📍 ĐẾN ĐÂY · 📦 CẦN ĐẠN · 🆘 CỨU TÔI. Thả phím = gửi.
@@ -128,3 +128,4 @@
 | Ngày | Mục | Commit | Ghi chú |
 |------|-----|--------|---------|
 | 07/12/2026 | plan | — | Tạo file kế hoạch |
+| 07/12/2026 | 3 | — | 📢 Ping: bánh 4 loại (Z), marker thế giới + mũi tên mép, đồng bộ host/guest, nút 📢 mobile, test `ping.test.js` |

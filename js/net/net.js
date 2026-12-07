@@ -512,6 +512,9 @@ window.Net = {
         Feedback.kill(ev.a, ev.b, ev.ca, ev.cb);
       } else if (ev.k === 'dmgdir' && window.Feedback) {
         Feedback.damageAngle(ev.a); // 🧭 cung đỏ chỉ hướng bị bắn
+      } else if (ev.k === 'ping' && window.Ping) {
+        // 📢 host ping → máy guest vẽ marker của ĐỒNG ĐỘI
+        Ping.remoteAt(ev.id, ev.x, ev.y, 'BẠN');
       }
     }
   },

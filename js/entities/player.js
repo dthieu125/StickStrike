@@ -323,7 +323,8 @@ window.Player = {
     if (inp.isDown('left')) dir -= 1;
     if (inp.isDown('right')) dir += 1;
 
-    const shopBlocks = window.Shop && Shop.open; // cửa hàng mở → không bắn/dash/ném
+    const shopBlocks = (window.Shop && Shop.open)
+      || (window.Ping && Ping.open); // 📢 đang mở bánh ping → không bắn/dash/ném
     const speedMax = this.moveSpeed(p); // giày + ngồi/nằm
     const accel = p.onGround ? C.ACCEL : C.AIR_ACCEL;
     const fric = p.onGround ? C.FRICTION : C.AIR_FRICTION;
@@ -407,7 +408,8 @@ window.Player = {
     /* ── 5. Đổi súng ── */
     // đang có bảng chọn (modifier 1/2/3 hoặc 🗺️ CHỌN ĐƯỜNG) → các phím số dành cho CHỌN
     const offersActive = (window.Wave && Wave.state === 'intermission' && (Wave.offers || Wave.nodeOpen))
-      || (window.Wave && Wave.state === 'countdown' && window.RunPerk && RunPerk.offers);
+      || (window.Wave && Wave.state === 'countdown' && window.RunPerk && RunPerk.offers)
+      || (window.Ping && Ping.open); // 📢 bánh ping: phím 1-4 chọn loại, không đổi súng
     if (!offersActive) {
       for (let i = 0; i < 10; i++) {
         if (inp.wasPressed('slot' + i)) this.selectWeapon(p, i);

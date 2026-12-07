@@ -472,6 +472,7 @@
     if (window.Gadgets) Gadgets.clear();          // 🛠️ C3: gadget của trận trước
     if (window.CoreDefense) CoreDefense.reset();  // 🛡️ C3: lõi của trận trước
     if (window.Ghost) Ghost.reset();              // 👻 C6: dừng ghi bóng ma trận cũ
+    if (window.Ping) Ping.reset();                // 📢 xoá marker của trận trước
     Combatants.reset();
     Time.reset();
   }
@@ -636,6 +637,14 @@
         case 'node': Wave.chooseNode(m.i); break;    // bạn 2 chọn lá 🗺️
         case 'offer': Wave.chooseOffer(m.i); break;  // bạn 2 chọn modifier ⚡
         case 'perk': if (window.RunPerk) RunPerk.choose(m.i); break; // bạn 2 chọn perk 🎯
+        case 'ping': { // 📢 bạn 2 ping — host vẽ hộ marker tại toạ độ nó gửi
+          if (!window.Ping) break;
+          const p2 = Player.list[1];
+          const px = Number.isFinite(m.x) ? m.x : (p2 ? p2.x + p2.w / 2 : 0);
+          const py = Number.isFinite(m.y) ? m.y : (p2 ? p2.y - 8 : 0);
+          Ping.remoteAt(m.id, px, py, 'BẠN 2');
+          break;
+        }
         case 'shop': // bạn 2 bấm B / nút đóng tiệm
           if (Wave.state === 'intermission') {
             if (Wave.resting) Shop.setOpen(false);
@@ -745,6 +754,12 @@
         Camera.follow(Player.obj, viewW, viewH, Level, dt);
         Level.camX = Camera.x; Level.camY = Camera.y;
       }
+      // 📢 guest vẫn tự mở bánh ping + gửi {t:'ping'} sang host
+      if (window.Ping && Player.obj) {
+        const ginp = (window.Mobile && Mobile.active()) ? Mobile.input : Input;
+        Ping.update(dt, Player.obj, ginp,
+          { x: ginp.mouse.x + Camera.x, y: ginp.mouse.y + Camera.y });
+      }
       Net.tickGuest(dt);       // gửi input ~30Hz + áp snapshot mới nhất
       Particles.update(dt);    // hạt hiệu ứng riêng của máy mình
       _guestUi();              // bấm lá/modifier/tiệm → GỬI YÊU CẦU sang host
@@ -792,6 +807,9 @@
     // 📱 chế độ mobile → dùng input ẢO (nút cảm ứng OR bàn phím); PC → Input thường
     const inp = (window.Mobile && Mobile.active()) ? Mobile.input : Input;
     const mw = { x: inp.mouse.x + Camera.x, y: inp.mouse.y + Camera.y };
+
+    // 📢 PING — chạy TRƯỚC Player.update để bánh đang mở chặn bắn
+    if (window.Ping && p) Ping.update(dt, p, inp, mw);
 
     /* 🤝 CO-OP/⚔️ ĐỐI ĐẦU LAN: host chạy mô phỏng CHO CẢ 2 người — mỗi người 1 bộ input riêng */
     const coop = window.Net && Net.mode === 'host' && Net.peer && Player.list.length > 1;
@@ -959,6 +977,7 @@
         }
       }
       Bullets.draw(ctx);
+      if (window.Ping) Ping.draw(ctx, time); // 📢 marker ping trong thế giới
       Particles.draw(ctx);
     } else {
       Particles.draw(ctx);
@@ -969,6 +988,7 @@
     ctx.restore();
 
     if (mode !== 'menu') {
+      if (window.Ping) Ping.drawOverlay(ctx, viewW, viewH, Player.obj, time); // 📢 mũi tên mép + bánh chọn
       drawHud();
       // thanh hàng súng DOM — ẩn khi ở menu, hiện khi vào game
       const bar = document.getElementById('wbar');

@@ -10,7 +10,7 @@ window.KeySettings = {
   /* tên hiển thị tiếng Việt + thứ tự sắp xếp */
   ORDER: [
     'left', 'right', 'jump', 'crouch', 'prone', 'reload', 'altfire', 'dash', 'grenade', 'grapple',
-    'gadget', 'gadgetNext', 'pickup',
+    'gadget', 'gadgetNext', 'pickup', 'ping',
     'buy', 'guide', 'mute', 'pause',
     'slot0', 'slot1', 'slot2', 'slot3', 'slot4',
     'slot5', 'slot6', 'slot7', 'slot8', 'slot9',
@@ -22,6 +22,7 @@ window.KeySettings = {
     dash: '🏃 Dash né đạn', grenade: '💣 Ném lựu đạn',
     grapple: '🪝 Móc câu (giữ Nhảy = jetpack)', pickup: 'Lụm súng / hộp đạn',
     gadget: '🛠️ Đặt gadget (C3)', gadgetNext: '🛠️ Đổi món gadget',
+    ping: '📢 Ping đồng đội (giữ = bánh chọn)',
     buy: 'Cửa hàng (giữa wave)', guide: 'Đường ngắm',
     mute: 'Tắt / bật tiếng', pause: 'Tạm dừng',
     slot0: 'Súng ô 1', slot1: 'Súng ô 2', slot2: 'Súng ô 3', slot3: 'Súng ô 4',

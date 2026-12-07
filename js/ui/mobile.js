@@ -218,6 +218,7 @@ window.Mobile = {
           '<button class="mbtn small" id="mbGrap">🪝</button>' +
           '<button class="mbtn small" id="mbGadget">🛠️</button>' +
           '<button class="mbtn small" id="mbGadgetNext">🔁</button>' +
+          '<button class="mbtn small" id="mbPing">📢</button>' +
         '</div>';
       wrap.appendChild(root);
       this._root = root;
@@ -259,6 +260,11 @@ window.Mobile = {
       /* 🛠️ C3: đặt gadget / đổi món gadget */
       byId('mbGadget').addEventListener('pointerdown', (e) => { e.preventDefault(); this._tap('gadget'); });
       byId('mbGadgetNext').addEventListener('pointerdown', (e) => { e.preventDefault(); this._tap('gadgetNext'); });
+      /* 📢 PING nhanh tại chỗ (mobile không giữ được bánh 4 hướng) */
+      byId('mbPing').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (window.Ping) Ping.quick('danger');
+      });
       /* 🔄 đổi súng sang KẾ */
       byId('mbSwitch').addEventListener('pointerdown', (e) => { e.preventDefault(); this._switchWeapon(1); });
       /* ⏬ ngồi/nằm — máy trạng thái */

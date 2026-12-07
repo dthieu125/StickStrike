@@ -27,6 +27,7 @@
     grapple: ['KeyF'],  // 🪝 MÓC CÂU (giữ NHẢY trên không = JETPACK)
     gadget:  ['KeyV'],  // 🛠️ ĐẶT GADGET đang chọn (C3)
     gadgetNext: ['KeyX'], // 🛠️ ĐỔI món gadget (C3)
+    ping:    ['KeyZ'],  // 📢 PING đồng đội (giữ = mở bánh 4 lựa chọn)
     mute:    ['KeyM'],
     guide:   ['KeyT'],
     buy:     ['KeyB'],

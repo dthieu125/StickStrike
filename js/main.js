@@ -506,6 +506,7 @@
     // 🔫 súng ĐỘC QUYỀN mình mua ở chợ — host mở khoá GIỮ HỘ (đạn giới hạn)
     if (window.MarketGuns) Net.send({ t: 'guns', ids: MarketGuns.owned() });
     if (window.Ultimate) Net.send({ t: 'ultsel', id: Ultimate.selected() }); // ⚡ chiêu đã chọn của mình
+    if (window.Meta) Net.send({ t: 'meta', s: Meta.stats() }); // 🌳 chỉ số cây kỹ năng của mình
     Menu.hideAll();
     AudioFX.startMusic();
     showToast('🤝 Đã vào trận! Bạn là NGƯỜI 2 (màu cam) — giữ gần đồng đội để cứu nhau.');
@@ -534,6 +535,7 @@
     // 🔫 súng ĐỘC QUYỀN mình mua ở chợ — host mở khoá GIỮ HỘ (đạn giới hạn)
     if (window.MarketGuns) Net.send({ t: 'guns', ids: MarketGuns.owned() });
     if (window.Ultimate) Net.send({ t: 'ultsel', id: Ultimate.selected() }); // ⚡ chiêu đã chọn của mình
+    if (window.Meta) Net.send({ t: 'meta', s: Meta.stats() }); // 🌳 chỉ số cây kỹ năng của mình
     Match.start(mapDef, 0);  // KHÔNG tạo bot — bot thật do host mô phỏng, snapshot dựng lại
     Net._monMap = {}; Net._botMap = {};
     _gNodeOpen = false; _gOverShown = false; _gEndShown = false;
@@ -568,6 +570,7 @@
     Net.send({ t: 'gear', g: { helmet: !!g.helmet, armor: !!g.armor, shield: g.shield || 0 } });
     if (window.MarketGuns) Net.send({ t: 'guns', ids: MarketGuns.owned() });
     if (window.Ultimate) Net.send({ t: 'ultsel', id: Ultimate.selected() }); // ⚡ chiêu đã chọn của mình
+    if (window.Meta) Net.send({ t: 'meta', s: Meta.stats() }); // 🌳 chỉ số cây kỹ năng của mình
     Menu.hideAll();
     AudioFX.startMusic();
     showToast('🛡️ GIỮ LÕI — bạn là NGƯỜI 2 (cam) · quái lao vào lõi, đặt gadget để chặn!');
@@ -657,6 +660,11 @@
         case 'ultsel': { // ⚡ bạn 2 đổi chiêu ở Cài đặt → host dùng đúng chiêu đó
           const p2 = Player.list[1];
           if (window.Ultimate && p2) p2.ultSkill = Ultimate.def(m.id).id;
+          break;
+        }
+        case 'meta': { // 🌳 chỉ số cây kỹ năng của bạn 2 → host mô phỏng đúng
+          const p2 = Player.list[1];
+          if ( window.Meta && p2 && m.s) Meta.apply(p2, m.s);
           break;
         }
         case 'shop': // bạn 2 bấm B / nút đóng tiệm
@@ -1720,6 +1728,7 @@
   if (window.Save) Save.migrate();          // 💾 đóng dấu phiên bản (khoá cũ giữ nguyên)
   if (window.Settings) Settings.load();     // ⚙️ âm lượng / hạt / rung / tự nạp
   Market.init();              // nạp ví vàng + trang bị đã lưu (🏪 Market)
+  if (window.Meta) Meta.load();                   // 🌳 cây kỹ năng vĩnh viễn (ss_meta)
   if (window.Stats) Stats.load();                 // 📊 tổng thống kê dài hạn
   if (window.Achievements) {                      // 🏆 thành tựu đã mở
     Achievements.load();

@@ -50,7 +50,8 @@ window.Ultimate = {
   /* Bullet gọi sau mỗi lần gây sát thương thật */
   onDamage(owner, amount) {
     if (!owner || !(amount > 0)) return;
-    this.charge(owner, amount * (this.cfg().CHARGE_DMG || 0.9));
+    const metaMul = (window.Meta ? Meta.ultMul(owner) : 1); // 🌳 META NẠP THẦN KỸ
+    this.charge(owner, amount * (this.cfg().CHARGE_DMG || 0.9) * metaMul);
   },
 
   /* hệ số sát thương / tốc bắn của CUỒNG NỘ */

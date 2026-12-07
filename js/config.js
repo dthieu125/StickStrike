@@ -197,6 +197,34 @@ window.Config = {
     MAX_SAMPLES: 4000,
   },
 
+  /* ── 🌳 CÂY KỸ NĂNG META (tính năng 5) — tiêu vàng VĨNH VIỄN ngoài trận ──
+   * 3 nhánh × 4 node × 3 cấp. Mỗi cấp cộng dồn chỉ số; mua bằng vàng tích luỹ.
+   * `per` là mức cộng MỖI CẤP (dmg/speed/reload… là phân số 0.05 = +5%). */
+  META: {
+    KEY: 'ss_meta',
+    RESPEC: 0.7,       // hoàn 70% vàng đã tiêu khi đổi hướng
+    BRANCHES: [
+      { id: 'atk', icon: '⚔️', name: 'CÔNG', color: '#ff8a65', nodes: [
+        { id: 'dmg', icon: '💥', name: 'Sát thương', per: 0.06, desc: '+6% sát thương mọi súng', costs: [150, 260, 400] },
+        { id: 'crit', icon: '🎯', name: 'Chí mạng', per: 0.05, desc: '+5% tỉ lệ chí mạng (×2 dame)', costs: [180, 300, 450] },
+        { id: 'pierce', icon: '➡️', name: 'Xuyên thấu', per: 1, desc: '+1 mục tiêu xuyên mỗi phát', costs: [220, 360, 520] },
+        { id: 'ult', icon: '⚡', name: 'Nạp thần kỹ', per: 0.15, desc: '+15% tốc nạp thần kỹ', costs: [160, 280, 420] },
+      ] },
+      { id: 'def', icon: '🛡️', name: 'THỦ', color: '#4dd0e1', nodes: [
+        { id: 'hp', icon: '❤️', name: 'Máu tối đa', per: 15, desc: '+15 máu tối đa', costs: [140, 240, 380] },
+        { id: 'dr', icon: '🧱', name: 'Giảm sát thương', per: 0.05, desc: '−5% sát thương nhận vào', costs: [170, 290, 430] },
+        { id: 'regen', icon: '💚', name: 'Hồi máu', per: 0.5, desc: '+0.5 máu/giây', costs: [200, 330, 480] },
+        { id: 'shield', icon: '🔵', name: 'Khiên khởi đầu', per: 20, desc: 'Mỗi mạng có 20 khiên hấp thụ', costs: [190, 320, 470] },
+      ] },
+      { id: 'mob', icon: '🏃', name: 'CƠ ĐỘNG', color: '#aed581', nodes: [
+        { id: 'speed', icon: '👟', name: 'Tốc chạy', per: 0.05, desc: '+5% tốc chạy', costs: [130, 220, 350] },
+        { id: 'dash', icon: '💨', name: 'Hồi lướt', per: 0.1, desc: '−10% hồi chiêu lướt', costs: [150, 250, 390] },
+        { id: 'reload', icon: '🔄', name: 'Nạp đạn', per: 0.08, desc: '−8% thời gian nạp đạn', costs: [160, 270, 410] },
+        { id: 'jump', icon: '🦘', name: 'Nhảy cao', per: 0.06, desc: '+6% lực nhảy', costs: [140, 230, 360] },
+      ] },
+    ],
+  },
+
   /* ── ⚡ THẦN KỸ (ultimate) — nạp bằng SÁT THƯƠNG GÂY RA, phím Y ──
    * Mỗi người nạp riêng 0→100. Đầy 100 → bấm Y dùng chiêu đã chọn.
    *   timestop: quái/bot chậm 85% trong 3s (người chơi giữ tốc độ)

@@ -100,6 +100,7 @@
               <div class="tools-grid">
                 <button id="btnMissions" class="btn span2" title="3 nhiệm vụ mỗi ngày — xong nhận vàng">🎯 NHIỆM VỤ NGÀY</button>
                 <button id="btnMarket" class="btn" title="Mua súng · nâng cấp · trang bị bằng vàng tích luỹ">🏪 CỬA HÀNG</button>
+                <button id="btnMeta" class="btn" title="Cây kỹ năng vĩnh viễn — tiêu vàng nâng sát thương / thủ / cơ động">🌳 CÂY KỸ NĂNG</button>
                 <button id="btnAchievements" class="btn" title="Mốc thử thách · thống kê dài hạn · tiến độ mở khoá">🏆 THÀNH TỰU</button>
                 <button id="btnMaps" class="btn" title="Tải map mẫu · nhập map tự thiết kế">🗺️ BẢN ĐỒ</button>
                 <button id="btnSettings" class="btn" title="Đường ngắm · màu áo · mũ · phím">⚙️ CÀI ĐẶT</button>
@@ -211,6 +212,22 @@
         </div>
         <p id="trainNote" class="market-note"></p>
         <div id="trainTable" class="train-table"></div>
+      </div>
+    </div>
+
+    <!-- ═══ 🌳 CÂY KỸ NĂNG META — tiêu vàng vĩnh viễn (code ở js/game/meta.js + js/ui/menu.js) ═══ -->
+    <div id="meta" class="screen hidden">
+      <div class="panel market-panel">
+        <h2>🌳 CÂY KỸ NĂNG META</h2>
+        <p id="metaWallet" class="stats">💰 Vàng của bạn: 0</p>
+        <p class="market-note">Nâng <b>vĩnh viễn</b> bằng vàng tích luỹ — áp cho mọi súng, mọi trận.
+        Mỗi node tối đa <b>3 cấp</b>, giá tăng dần. Đổi hướng hoàn lại <b>70%</b> vàng đã tiêu.</p>
+        <div id="metaBranches" class="meta-branches"></div>
+        <div class="btn-row">
+          <button id="btnMetaRespec" class="btn danger">↩️ ĐỔI HƯỚNG (hoàn 70%)</button>
+          <button id="btnMetaBack" class="btn">‹ Về menu</button>
+        </div>
+        <p id="metaMsg" class="map-msg"></p>
       </div>
     </div>
 
@@ -775,6 +792,7 @@
 <script src="js/game/ghost.js" defer></script>
 <script src="js/game/ping.js" defer></script>
 <script src="js/game/ultimate.js" defer></script>
+<script src="js/game/meta.js" defer></script>
 <script src="js/game/gadgets.js" defer></script>
 <script src="js/game/cored.js" defer></script>
   <script src="js/game/stats.js" defer></script>

@@ -150,6 +150,17 @@ window.Player = {
             }
           }
         }
+        /* 🌳 META THỦ: khiên khởi đầu hấp thụ + giảm sát thương nhận vào */
+        if (this.metaShield > 0) {
+          const ab = Math.min(this.metaShield, dmg);
+          this.metaShield -= ab;
+          dmg -= ab;
+          if (ab > 0) Particles.sparks(this.x + this.w / 2, this.y + this.h * 0.4, 0, 5, '#7df3ff');
+          if (dmg <= 0) { this.hurtFlash = Math.max(this.hurtFlash, 0.2); return; }
+        }
+        if (this.meta && this.meta.dr > 0) {
+          dmg = Math.max(1, Math.round(dmg * (1 - this.meta.dr)));
+        }
         // modifier GIÁP NẸP: sát thương nhận giảm theo ĐỘ MẶN (thường −30% · hiếm −50%) — chỉ chế độ wave
         if (window.Wave && Wave.mods && Wave.mods.armor && Wave.state !== 'idle') {
           dmg = Math.max(1, Math.round(dmg * (1 - Wave.mods.armor)));
@@ -199,6 +210,9 @@ window.Player = {
       }
     }
 
+    /* 🌳 META: máu / giáp / tốc / nạp đạn / nhảy của MÁY NÀY (co-op: host nhận gói 'meta') */
+    if (window.Meta) Meta.apply(p);
+
     Combatants.register(p);
     return p;
   },
@@ -222,6 +236,7 @@ window.Player = {
     p.vx = 0; p.vy = 0;
     p.airJumps = 0;
     p.hp = p.maxHp;
+    p.metaShield = (p.meta && p.meta.shield) || 0; // 🌳 khiên meta hồi mỗi mạng
     p.dead = false;
     p.crouch = false;
     p.prone = false;
@@ -268,8 +283,9 @@ window.Player = {
     if (p.spare[p.wi] !== Infinity && p.spare[p.wi] <= 0) { AudioFX.empty(); return; }
     // 🔧 NÂNG CẤP: nạp nhanh theo cấp · 🥊 BAO TAY: nạp nhanh hơn 30%
     const glovesMul = (window.Gear && Gear.state.gloves) ? 0.7 : 1;
+    const metaReload = p.reloadMul || 1; // 🌳 meta NẠP ĐẠN
     const reloadT = (window.GunUp ? GunUp.stats(w).reload : w.reload);
-    p.reloading = reloadT * glovesMul;
+    p.reloading = reloadT * glovesMul * metaReload;
     AudioFX.reloadStart();
   },
 
@@ -278,6 +294,7 @@ window.Player = {
     const C = Config.PLAYER;
     let s = C.SPEED;
     if (window.Gear && Gear.state.boots) s *= 1.12; // 👟 giày phản lực
+    if (p.speedMul) s *= p.speedMul;                // 🌳 meta CƠ ĐỘNG
     if (p.prone) return s * C.PRONE_SPEED;          // nằm: chậm nhất
     if (p.crouch) return s * C.CROUCH_SPEED;
     return s;
@@ -291,7 +308,7 @@ window.Player = {
     // 🎯 perk DASH KÉP: 2 lần lướt liền; hết lượt mới vào hồi chiêu chung
     if ((p.dashCharge || 0) <= 0) return false;
     p.dashCharge--;
-    if (p.dashCharge <= 0) p.dashCd = D.CD;
+    if (p.dashCharge <= 0) p.dashCd = D.CD * (p.dashCdMul || 1); // 🌳 meta HỒI LƯỚT
     p.dashDir = dir || p.facing || 1;
     p.dashT = D.TIME;
     p.iframe = D.IFRAME;
@@ -322,6 +339,10 @@ window.Player = {
 
     /* ── 0. Đang gục (deathmatch) → đợi hồi sinh, không điều khiển ── */
     if (p.hp <= 0) return;
+    // 🌳 META HỒI MÁU: hồi đều mỗi giây khi còn sống
+    if (p.meta && p.meta.regen > 0 && p.hp < p.maxHp) {
+      p.hp = Math.min(p.maxHp, p.hp + p.meta.regen * dt);
+    }
 
     /* ── 1. Chạy ── */
     let dir = 0;
@@ -399,11 +420,11 @@ window.Player = {
 
     if (p.jumpBuf > 0 && !p.prone) {
       if (p.coyote > 0) {
-        p.vy = C.JUMP_VEL;
+        p.vy = C.JUMP_VEL * (p.jumpMul || 1); // 🌳 meta NHẢY CAO
         p.coyote = 0; p.jumpBuf = 0;
         p.onGround = false;
       } else if (p.airJumps > 0) {
-        p.vy = C.JUMP_VEL * 0.92;
+        p.vy = C.JUMP_VEL * 0.92 * (p.jumpMul || 1); // 🌳 meta NHẢY CAO
         p.airJumps--;
         p.jumpBuf = 0;
       }
@@ -539,8 +560,14 @@ window.Player = {
     const mods = (window.Wave && Wave.mods && Wave.state !== 'idle') ? Wave.mods : null;
     const ultD = (window.Ultimate ? Ultimate.dmgMul(p) : 1); // 🔥 CUỒNG NỘ
     const ultR = (window.Ultimate ? Ultimate.rateMul(p) : 1);
-    const baseDmg = s.damage * (1 + ((mods && mods.dmg) || 0)) * ultD;
-    const w2 = (mods && mods.dmg) || ultD !== 1 ? { ...s, damage: baseDmg } : s;
+    // 🌳 META CÔNG: +dmg% và roll chí mạng ×2
+    const metaD = 1 + ((p.meta && p.meta.dmg) || 0);
+    const crit = (window.Meta ? Meta.critMul(p) : 1);
+    const baseDmg = s.damage * (1 + ((mods && mods.dmg) || 0)) * ultD * metaD * crit;
+    const pierceMeta = (p.meta && p.meta.pierce) || 0;
+    const w2 = (mods && mods.dmg) || ultD !== 1 || metaD !== 1 || crit !== 1 || pierceMeta > 0
+      ? { ...s, damage: baseDmg, pierceBase: Math.max(s.pierceBase || 0, pierceMeta) }
+      : s;
     const rate = ((mods && mods.rate) ? (1 - mods.rate) : 1) * ultR;
 
     p.mags[p.wi]--;
@@ -603,7 +630,10 @@ window.Player = {
     if (p.mags[p.wi] <= 0) { this.startReload(p, w); AudioFX.empty(); return; }
     const s0 = (window.GunUp ? GunUp.stats(w) : w);
     const ultD = (window.Ultimate ? Ultimate.dmgMul(p) : 1); // 🔥 CUỒNG NỘ
-    const s = ultD !== 1 ? { ...s0, damage: s0.damage * ultD } : s0;
+    const metaD = 1 + ((p.meta && p.meta.dmg) || 0);          // 🌳 META CÔNG
+    const crit = (window.Meta ? Meta.critMul(p) : 1);
+    const s = (ultD !== 1 || metaD !== 1 || crit !== 1)
+      ? { ...s0, damage: s0.damage * ultD * metaD * crit } : s0;
     p.mags[p.wi]--;
     p.cooldown = w.alt.delay * (window.Ultimate ? Ultimate.rateMul(p) : 1);
     p.gunKick = Math.min(1, w.recoil);

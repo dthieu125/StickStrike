@@ -22,7 +22,7 @@
 | 2 | 🗡️ Cận chiến + đỡ đạn (parry) | Kỹ năng | 2 buổi | ⏳ chờ |
 | 3 | 📢 Ping + marker co-op | Co-op QoL | 0.5 buổi | ✅ xong 07/12/2026 |
 | 4 | 🤖 Bot đồng đội có lệnh | Co-op / AI | 1.5–2 buổi | ⏳ chờ |
-| 5 | 🌳 Cây kỹ năng meta (prestige) | Tiến trình | 2 buổi | ⏳ chờ |
+| 5 | 🌳 Cây kỹ năng meta (prestige) | Tiến trình | 2 buổi | ✅ xong 07/12/2026 |
 | 6 | 🎛️ Custom Run + mutator + BXH server | Replayability | 2–3 buổi | ⏳ chờ |
 | 7 | 🐲 Raid boss 2 người | Nội dung | 3 buổi | ⏳ chờ |
 | 8 | 🔌 Reconnect + resume phiên LAN | Hạ tầng | 1.5–2 buổi | ⏳ chờ |
@@ -73,7 +73,7 @@
   `js/entities/stickman.js` (màu), `js/ui/menu.js` (mục Cài đặt), `index.html`, `css/style.css`.
 - **Test:** `tests/a11y.test.js` — kẹp scale, aim assist chọn đúng mục tiêu trong nón, gamepad map đúng, palette trả màu.
 
-### 5. 🌳 Cây kỹ năng meta  ⏳
+### 5. 🌳 Cây kỹ năng meta  ✅ xong 07/12/2026
 - Vàng tích luỹ tiêu ngoài trận, **vĩnh viễn**, khác `GunUp`.
 - 3 nhánh × 4 node: ⚔️ Công (dmg +%, crit, xuyên, ult nạp nhanh) · 🛡️ Thủ (máu +, giảm dmg, hồi máu, khiên) · 🏃 Cơ động (tốc, dash, nạp đạn, nhảy).
 - Mỗi node 3 cấp, giá tăng; respec hoàn 70%.
@@ -131,3 +131,4 @@
 | 07/12/2026 | 3 | — | 📢 Ping: bánh 4 loại (Z), marker thế giới + mũi tên mép, đồng bộ host/guest, nút 📢 mobile, test `ping.test.js` |
 | 07/12/2026 | 1 | — | ⚡ Thần kỹ: 3 chiêu (time stop/oanh kích/cuồng nộ), nạp theo sát thương, thanh HUD, phím Y, chọn ở Cài đặt, co-op + mobile, test `ultimate.test.js` |
 | 07/12/2026 | 9 | — | ♿ Trợ năng: aim assist joystick (TẮT/NHẸ/MẠNH), HUD scale 80–150% (canvas + thanh súng), bảng màu mù màu, gamepad PC map đủ nút, màn Cài đặt mới, test `a11y.test.js` |
+| 07/12/2026 | 5 | — | 🌳 Cây meta: 3 nhánh × 4 node × 3 cấp, mua bằng vàng (`ss_meta`), respec hoàn 70%, áp dmg/crit/xuyên/máu/giáp/hồi/tốc/nhảy/nạp/lướt, co-op gửi `meta`, màn UI mới, test `meta.test.js` |

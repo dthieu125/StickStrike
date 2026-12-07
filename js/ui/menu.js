@@ -14,7 +14,7 @@ window.Menu = {
     this.game = game;
     const $ = (id) => document.getElementById(id);
     this.el = {
-      menu: $('menu'), pause: $('pause'), gameover: $('gameover'), matchend: $('matchend'), tips: $('tips'), market: $('market'), keys: $('keys'), net: $('net'), settings: $('settings'), mymaps: $('mymaps'), mapeditor: $('mapeditor'), setModal: $('setModal'), achievements: $('achievements'), training: $('training'), missions: $('missions'),
+      menu: $('menu'), pause: $('pause'), gameover: $('gameover'), matchend: $('matchend'), tips: $('tips'), market: $('market'), keys: $('keys'), net: $('net'), settings: $('settings'), mymaps: $('mymaps'), mapeditor: $('mapeditor'), setModal: $('setModal'), achievements: $('achievements'), training: $('training'), missions: $('missions'), meta: $('meta'),
       mapName: $('mapName'), records: $('records'), hatBtn: $('hatBtn'),
       goTitle: $('goTitle'), goStats: $('goStats'),
       meTitle: $('meTitle'), meStats: $('meStats'),
@@ -103,6 +103,22 @@ window.Menu = {
     };
     $('btnMarket').onclick = () => { AudioFX.click(); Market.show(); };
     $('btnMarketBack').onclick = () => { AudioFX.click(); Market.hide(); this.show('menu'); };
+    $('btnMeta').onclick = () => {
+      AudioFX.click();
+      const el = document.getElementById('metaMsg');
+      if (el) el.textContent = '';
+      this.show('meta');
+      this._metaRender();
+    };
+    $('btnMetaBack').onclick = () => { AudioFX.click(); this.show('menu'); };
+    $('btnMetaRespec').onclick = () => {
+      AudioFX.click();
+      if (!window.Meta) return;
+      if (!window.confirm('Đổi hướng cây kỹ năng?\nHoàn lại 70% vàng đã tiêu, mọi cấp về 0.')) return;
+      const back = Meta.respec();
+      if (window.showToast) window.showToast('↩️ Hoàn ' + back + ' 💰');
+      this._metaRender();
+    };
     // 🏆 THÀNH TỰU & THỐNG KÊ — tiến độ từng mốc + số liệu tổng hợp
     $('btnAchievements').onclick = () => {
       AudioFX.click();
@@ -756,6 +772,51 @@ window.Menu = {
     }
   },
 
+  /* 🌳 CÂY KỸ NĂNG META — 3 nhánh × 4 node × 3 cấp, mua bằng vàng tích luỹ */
+  _metaRender() {
+    const box = document.getElementById('metaBranches');
+    if (!box) return;
+    const msg = (txt, bad) => {
+      const el = document.getElementById('metaMsg');
+      if (el) { el.textContent = txt || ''; el.style.color = bad ? '#f43f5e' : '#4ade80'; }
+    };
+    if (!window.Meta) return;
+    const wallet = document.getElementById('metaWallet');
+    if (wallet) wallet.textContent = '💰 Vàng của bạn: ' + (window.Gold ? Gold.balance : 0);
+    const C = Config.META;
+    box.innerHTML = C.BRANCHES.map((br) => {
+      const cells = br.nodes.map((n) => {
+        const lv = Meta.level(n.id), maxed = lv >= n.costs.length;
+        const price = Meta.cost(n.id);
+        const can = !maxed && window.Gold && Gold.balance >= price;
+        const pips = n.costs.map((_, i) => '<i class="meta-pip' + (i < lv ? ' on' : '') + '"></i>').join('');
+        return '<button class="meta-node' + (maxed ? ' maxed' : '') + (can ? ' can' : '') +
+          '" data-meta="' + n.id + '" style="--bc:' + br.color + '">' +
+          '<span class="mn-ico">' + n.icon + '</span>' +
+          '<span class="mn-name">' + n.name + '</span>' +
+          '<span class="mn-desc">' + n.desc + '</span>' +
+          '<span class="mn-pips">' + pips + '</span>' +
+          '<span class="mn-cost">' + (maxed ? '⭐ MAX' : ('▲ ' + price + ' 💰')) + '</span>' +
+          '</button>';
+      }).join('');
+      return '<div class="meta-branch" style="--bc:' + br.color + '">' +
+        '<h3>' + br.icon + ' ' + br.name + '</h3>' + cells + '</div>';
+    }).join('');
+    box.querySelectorAll('[data-meta]').forEach((btn) => {
+      btn.onclick = () => {
+        const id = btn.getAttribute('data-meta');
+        if (Meta.buy(id)) {
+          AudioFX.click();
+          this._metaRender();
+          msg('✅ Đã nâng ' + Meta.def(id).name + ' lên cấp ' + Meta.level(id) + '.');
+        } else {
+          AudioFX.empty();
+          msg(Meta.maxed(id) ? '⭐ Node này đã MAX.' : '💸 Thiếu vàng — cày SINH TỒN thêm nhé!', true);
+        }
+      };
+    });
+  },
+
   /* 🗺️ danh sách map tự tạo — mỗi dòng: tên + kích thước + nút CHƠI/XUẤT/XOÁ */
   _myMapRender() {
     const box = document.getElementById('myMapList');
@@ -988,13 +1049,13 @@ window.Menu = {
     if (panel !== 'mapeditor' && window.MapEditor && MapEditor.isOpen) MapEditor.close();
     // đóng hộp thoại Cài Đặt nếu đang mở (đổi màn hình = bỏ chỉnh dở)
     if (this.el.setModal) this.el.setModal.classList.add('hidden');
-    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training', 'missions'].forEach((id) => {
+    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training', 'missions', 'meta'].forEach((id) => {
       this.el[id].classList.toggle('hidden', id !== panel);
     });
   },
   hideAll() {
     if (this.el.setModal) this.el.setModal.classList.add('hidden');
-    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training', 'missions'].forEach((id) => this.el[id].classList.add('hidden'));
+    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training', 'missions', 'meta'].forEach((id) => this.el[id].classList.add('hidden'));
     // 🛠️ rời màn editor (vào trận / về menu) → dừng vòng vẽ + lưu bản nháp
     if (window.MapEditor && MapEditor.isOpen) MapEditor.close();
   },

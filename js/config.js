@@ -197,6 +197,19 @@ window.Config = {
     MAX_SAMPLES: 4000,
   },
 
+  /* ── 🗡️ CẬN CHIẾN + ĐỠ ĐẠN (tính năng 2) — phím J ── */
+  MELEE: {
+    DMG: 35,
+    RANGE: 70,          // tâm người chơi → tâm địch
+    ARC: 0.9,           // nửa góc nón chém (~52°)
+    CD: 0.6,            // hồi chiêu chém
+    PARRY: 0.18,        // cửa sổ đỡ đạn đầu mỗi cú bấm
+    REFLECT: 0.75,      // đạn dội lại 75% sát thương gốc
+    STUN: 0.6,          // quái trúng đòn trong lúc đỡ → choáng
+    SWING: 0.12,        // thời gian hiện vệt chém
+    COLOR: '#ffe066',
+  },
+
   /* ── 🤖 BOT ĐỒNG ĐỘI (tính năng 4) — bật ở Cài đặt, chỉ SINH TỒN / GIỮ LÕI ── */
   COMPANION: {
     KEY: 'ss_companion',

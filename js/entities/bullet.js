@@ -104,6 +104,18 @@ window.Bullets = {
         if (c.untargetable) continue; // 🪱 giun đang lặn — đạn xuyên qua
         if (cx >= c.x - 2 && cx <= c.x + c.w + 2 && cy >= c.y - 2 && cy <= c.y + c.h + 2) {
           c._rayId = this._rayId; // 1 tia chỉ trúng 1 mục tiêu 1 lần
+          /* 🗡️ ĐỠ ĐẠN: người chơi trong cửa sổ parry + đạn tới trước mặt
+           * → không mất máu, dội 75% sát thương về phía kẻ bắn. */
+          if (window.Melee && window.Player && Player.list.indexOf(c) !== -1
+            && Melee.canParry(c, angle + Math.PI)) {
+            Melee.parryFx(c, cx, cy, angle + Math.PI);
+            const back = Math.round((w.damage || 10) * ((Config.MELEE && Config.MELEE.REFLECT) || 0.75));
+            if (owner && owner.hit && !owner.dead && owner.team !== c.team) {
+              owner.hit(back, false, owner.x + owner.w / 2, owner.y + owner.h / 2, c.team, c, 'melee');
+            }
+            endX = cx; endY = cy;
+            break;
+          }
           const isHead = cy < c.y + c.h * (c.headRatio || 0.28);
           const dmg = Math.round(w.damage * (isHead ? (w.headMult || 2) : 1));
           const applied = c.hit(dmg, isHead, cx, cy, shooterTeam, owner);
@@ -369,7 +381,12 @@ window.Bullets = {
         for (const c of Combatants.hostiles(b.shooterTeam)) {
           if (b.noHit && c === b.noHit) continue; // lựu đạn bỏ qua người ném
           if (c.untargetable) continue; // 🪱 giun đang lặn — đạn bay qua
-          if (b.x >= c.x && b.x <= c.x + c.w && b.y >= c.y && b.y <= c.y + c.h) boom = true;
+          if (b.x >= c.x && b.x <= c.x + c.w && b.y >= c.y && b.y <= c.y + c.h) {
+            // 🗡️ đang đỡ + đạn bay tới trước mặt → dội ngược, không nổ
+            if (window.Melee && window.Player && Player.list.indexOf(c) !== -1
+              && Melee.tryParryProjectile(c, b)) break;
+            boom = true;
+          }
         }
         // 🛡️ C3: khiên năng lượng của đội địch hấp thụ đạn (không nổ)
         if (!boom && window.Gadgets) {

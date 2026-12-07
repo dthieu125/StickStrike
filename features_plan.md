@@ -19,7 +19,7 @@
 | # | Tính năng | Nhóm | Công | Trạng thái |
 |---|-----------|------|------|------------|
 | 1 | ⚡ Thần kỹ (ultimate) | Cảm giác/chiều sâu | 1–1.5 buổi | ✅ xong 07/12/2026 |
-| 2 | 🗡️ Cận chiến + đỡ đạn (parry) | Kỹ năng | 2 buổi | ⏳ chờ |
+| 2 | 🗡️ Cận chiến + đỡ đạn (parry) | Kỹ năng | 2 buổi | ✅ xong 07/12/2026 |
 | 3 | 📢 Ping + marker co-op | Co-op QoL | 0.5 buổi | ✅ xong 07/12/2026 |
 | 4 | 🤖 Bot đồng đội có lệnh | Co-op / AI | 1.5–2 buổi | ✅ xong 07/12/2026 |
 | 5 | 🌳 Cây kỹ năng meta (prestige) | Tiến trình | 2 buổi | ✅ xong 07/12/2026 |
@@ -88,7 +88,7 @@
 - Dùng lại `Bots.spawn(team 'P')`; sửa nhánh chết để dùng `Level.spawn` khi `Match.state === 'idle'`.
 - **Test:** `tests/companion.test.js` — spawn đúng đội, lệnh đổi trạng thái, chết/hồi sinh, không bắn bạn, tắt thì không spawn.
 
-### 2. 🗡️ Cận chiến + đỡ đạn  ⏳
+### 2. 🗡️ Cận chiến + đỡ đạn  ✅ xong 07/12/2026
 - Phím `melee` (mặc định `C`? đang NẰM → chọn `Z`/`Y` sau khi xếp phím): chém cung 70px, 35 dmg, hồi 0.6s.
 - **Parry:** 0.18s đầu sau khi bấm = đỡ; đạn hitscan/đạn bay tới trước mặt bị **dội ngược** về phía bắn.
 - Quái lao tới trong cửa sổ parry → choáng 0.6s.
@@ -133,3 +133,4 @@
 | 07/12/2026 | 9 | — | ♿ Trợ năng: aim assist joystick (TẮT/NHẸ/MẠNH), HUD scale 80–150% (canvas + thanh súng), bảng màu mù màu, gamepad PC map đủ nút, màn Cài đặt mới, test `a11y.test.js` |
 | 07/12/2026 | 5 | — | 🌳 Cây meta: 3 nhánh × 4 node × 3 cấp, mua bằng vàng (`ss_meta`), respec hoàn 70%, áp dmg/crit/xuyên/máu/giáp/hồi/tốc/nhảy/nạp/lướt, co-op gửi `meta`, màn UI mới, test `meta.test.js` |
 | 07/12/2026 | 4 | — | 🤖 Bot đồng đội: bật ở Cài đặt (`ss_companion`), spawn team P trong Sinh Tồn/Giữ Lõi, lệnh H (theo tôi/giữ vị trí/tự do), hồi sinh 8s cạnh người chơi, HUD + nút mobile + snapshot co-op, test `companion.test.js` |
+| 07/12/2026 | 2 | — | 🗡️ Cận chiến + parry: phím J, chém cung 70px/35 dmg, quái choáng 0.6s, 0.18s đầu đỡ đạn, dội 75% về phía bắn (hitscan + đạn bay), nút mobile, guest gửi `melee`, test `melee.test.js` |

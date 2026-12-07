@@ -521,6 +521,14 @@ window.Net = {
       } else if (ev.k === 'ult' && window.Ultimate) {
         // ⚡ đồng đội dùng thần kỹ → guest thấy vòng sáng + thông báo
         Ultimate.onRemoteFx(ev);
+      } else if (ev.k === 'melee' && window.Particles) {
+        // 🗡️ đồng đội chém → vệt cung + tia lửa
+        Particles.sparks(ev.x, ev.y, ev.a, 6, '#ffe066');
+        Particles.ring && Particles.ring(ev.x, ev.y, 24, '#ffe066');
+      } else if (ev.k === 'parry' && window.Particles) {
+        // 🛡️ đồng đội đỡ đạn → vòng sáng + tiếng "keng"
+        Particles.ring && Particles.ring(ev.x, ev.y, 26, '#ffe066');
+        if (window.AudioFX) AudioFX._tone(1200, 600, 0.1, 'square', 0.12);
       }
     }
   },

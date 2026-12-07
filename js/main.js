@@ -670,6 +670,11 @@
           if ( window.Meta && p2 && m.s) Meta.apply(p2, m.s);
           break;
         }
+        case 'melee': { // 🗡️ bạn 2 bấm J — host chém/đỡ hộ
+          const p2 = Player.list[1];
+          if (window.Melee && p2) Melee.attack(p2, { x: m.x, y: m.y });
+          break;
+        }
         case 'shop': // bạn 2 bấm B / nút đóng tiệm
           if (Wave.state === 'intermission') {
             if (Wave.resting) Shop.setOpen(false);
@@ -748,6 +753,7 @@
       if (window.Feedback) Feedback.reset();
     }
     const dt = Time.step(rawDt); // hitstop làm chậm thời gian trong tích tắc
+    if (window.Melee) Melee.update(dt); // 🗡️ đếm ngược hồi chiêu / cửa sổ đỡ
     if (window.Level && Level.update) Level.update(dt); // 🌀 đếm ngược vùng không trọng lực
 
     if (fps > 0) fps += (1 / Math.max(window.GameLoop && GameLoop.frameDt, 0.0001) - fps) * 0.05;
@@ -788,6 +794,8 @@
       if (window.Ultimate && Player.obj && ginp.wasPressed('ult')) {
         Ultimate.activate(Player.obj, gmw);
       }
+      // 🗡️ guest bấm J → gửi {t:'melee'} (host chém hộ + báo hiệu ứng)
+      if (window.Melee && Player.obj && ginp.wasPressed('melee')) Melee.attack(Player.obj, gmw);
       Net.tickGuest(dt);       // gửi input ~30Hz + áp snapshot mới nhất
       Particles.update(dt);    // hạt hiệu ứng riêng của máy mình
       _guestUi();              // bấm lá/modifier/tiệm → GỬI YÊU CẦU sang host
@@ -843,6 +851,10 @@
       Ultimate.activate(p, mw);
     }
     if (window.Ultimate) Ultimate.update(dt); // đếm ngược NGỪNG THỜI GIAN / CUỒNG NỘ
+    // 🗡️ CHÉM / ĐỠ ĐẠN — bấm J (chặn khi đang mở bánh ping)
+    if (window.Melee && p && inp.wasPressed('melee') && !(window.Ping && Ping.open)) {
+      Melee.attack(p, mw);
+    }
     // 🤖 đổi lệnh bot đồng đội (THEO TÔI → GIỮ VỊ TRÍ → TỰ DO)
     if (window.Companion && Companion.bot && inp.wasPressed('command')) {
       const id = Companion.cycle();
@@ -1013,6 +1025,7 @@
           gun: Weapons.list[pl.wi], gunKick: pl.gunKick,
         });
         if (window.Ultimate) Ultimate.drawAura(ctx, pl, time); // 🔥 vòng lửa CUỒNG NỘ
+        if (window.Melee) { Melee.draw(ctx, pl, time); Melee.drawAura(ctx, pl, time); } // 🗡️ vệt chém + vòng đỡ
         if (isLocal && pl.hp > 0) { // đường ngắm + chớp nòng CHỈ của máy MÌNH
           drawAimGuide(pl);
           drawMuzzleFlash(pl);
@@ -1262,6 +1275,7 @@
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
     ctx.fillText(Math.ceil(p.hp) + ' / ' + p.maxHp, 28, viewH - 66);
     if (window.Ultimate) Ultimate.drawHud(ctx, p, viewW, viewH, time); // ⚡ thanh nạp thần kỹ
+    if (window.Melee) Melee.drawHud(ctx, p, viewW, viewH, time);       // 🗡️ trạng thái chém/đỡ
     // 🤖 đồng đội: tên lệnh + máu (góc trái trên, chỉ SINH TỒN / GIỮ LÕI)
     if (window.Companion && (mode === 'wave' || mode === 'cored')) {
       const ch = Companion.hud();

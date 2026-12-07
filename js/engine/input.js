@@ -32,6 +32,7 @@
     ping:    ['KeyZ'],  // 📢 PING đồng đội (giữ = mở bánh 4 lựa chọn)
     ult:     ['KeyY'],  // ⚡ THẦN KỸ (đầy thanh nạp mới dùng được)
     command: ['KeyH'],  // 🤖 đổi lệnh bot đồng đội (theo tôi / giữ vị trí / tự do)
+    melee:   ['KeyJ'],  // 🗡️ chém cận chiến + đỡ đạn (0.18s đầu)
     mute:    ['KeyM'],
     guide:   ['KeyT'],
     buy:     ['KeyB'],

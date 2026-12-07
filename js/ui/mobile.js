@@ -223,6 +223,7 @@ window.Mobile = {
           '<button class="mbtn small" id="mbPing">📢</button>' +
           '<button class="mbtn small" id="mbUlt">⚡</button>' +
           '<button class="mbtn small" id="mbCommand">🤖</button>' +
+          '<button class="mbtn small" id="mbMelee">🗡️</button>' +
         '</div>';
       wrap.appendChild(root);
       this._root = root;
@@ -283,6 +284,13 @@ window.Mobile = {
           const d = Companion.cmdDef(Companion.cycle());
           if (window.showToast) showToast('🤖 ' + d.icon + ' ' + d.name);
           if (window.AudioFX) AudioFX.click();
+        }
+      });
+      /* 🗡️ CHÉM / ĐỠ ĐẠN — bấm để chém, 0.18s đầu đỡ đạn */
+      byId('mbMelee').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (window.Melee && window.Player && Player.obj) {
+          Melee.attack(Player.obj, Player.obj.mouseW || Mobile.mouse);
         }
       });
       /* 🔄 đổi súng sang KẾ */

@@ -83,6 +83,8 @@ window.Player = {
       ultSkill: (window.Ultimate ? Ultimate.selected() : 'timestop'),
       ultCharge: 0,
       ultFrenzyT: 0,
+      /* 🗡️ CẬN CHIẾN + ĐỠ ĐẠN */
+      meleeCd: 0, parryT: 0, meleeSwingT: 0, meleeLastHits: 0,
 
       hit(dmg, isHead, hx, hy, shooterTeam, owner) {
         if (this.dead || this.hp <= 0) return 0;

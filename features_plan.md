@@ -26,7 +26,7 @@
 | 6 | 🎛️ Custom Run + mutator + BXH server | Replayability | 2–3 buổi | ⏳ chờ |
 | 7 | 🐲 Raid boss 2 người | Nội dung | 3 buổi | ⏳ chờ |
 | 8 | 🔌 Reconnect + resume phiên LAN | Hạ tầng | 1.5–2 buổi | ⏳ chờ |
-| 9 | ♿ Trợ năng (aim assist · HUD scale · colorblind · gamepad) | Trợ năng | 1–1.5 buổi | ⏳ chờ |
+| 9 | ♿ Trợ năng (aim assist · HUD scale · colorblind · gamepad) | Trợ năng | 1–1.5 buổi | ✅ xong 07/12/2026 |
 | 10 | 🧱 Map vô tận ghép phòng | Nội dung | 3–5 buổi | ⏳ chờ |
 
 **Thứ tự làm:** `3 → 1 → 9 → 5 → 4 → 2 → 6 → 8 → 7 → 10`.
@@ -63,7 +63,7 @@
   `js/main.js` (HUD + kích hoạt + net), `js/net/net.js`, `js/ui/mobile.js`, `index.html`.
 - **Test:** `tests/ultimate.test.js` — nạp/kẹp 100, kích hoạt đúng điều kiện, 3 hiệu ứng, dmg buff, reset khi chết/đổi trận.
 
-### 9. ♿ Trợ năng  ⏳
+### 9. ♿ Trợ năng  ✅ xong 07/12/2026
 - 🎯 **Aim assist mobile**: joystick ngắm gần địch (nón ±10°) thì hút nhẹ; công tắc TẮT/NHẸ/MẠNH.
 - 🔍 **HUD scale** 80/100/125/150% (áp cho HUD canvas + thanh súng DOM).
 - 🎨 **Bảng màu mù màu**: đội A/B đổi sang xanh dương/cam, có viền khác nét; không đổi gameplay.
@@ -130,3 +130,4 @@
 | 07/12/2026 | plan | — | Tạo file kế hoạch |
 | 07/12/2026 | 3 | — | 📢 Ping: bánh 4 loại (Z), marker thế giới + mũi tên mép, đồng bộ host/guest, nút 📢 mobile, test `ping.test.js` |
 | 07/12/2026 | 1 | — | ⚡ Thần kỹ: 3 chiêu (time stop/oanh kích/cuồng nộ), nạp theo sát thương, thanh HUD, phím Y, chọn ở Cài đặt, co-op + mobile, test `ultimate.test.js` |
+| 07/12/2026 | 9 | — | ♿ Trợ năng: aim assist joystick (TẮT/NHẸ/MẠNH), HUD scale 80–150% (canvas + thanh súng), bảng màu mù màu, gamepad PC map đủ nút, màn Cài đặt mới, test `a11y.test.js` |

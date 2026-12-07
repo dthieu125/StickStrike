@@ -25,6 +25,10 @@ window.Settings = /** @type {any} */ ({
      * 0.5 = chậm một nửa · 1 = tốc độ gốc · 1.5 = nhanh.
      * Mặc định 0.85: người chơi thấy nhịp gốc hơi ngộp khi mới vào. */
     pace: 0.85,
+    /* ♿ TRỢ NĂNG */
+    hudScale: 1,      // 0.8 / 1 / 1.25 / 1.5 — HUD + thanh súng
+    colorblind: 0,    // 0 thường · 1 bảng màu xanh dương/cam cho đội
+    aimAssist: 1,     // 0 tắt · 1 nhẹ · 2 mạnh (chỉ joystick mobile)
   },
 
   v: null,
@@ -52,6 +56,10 @@ window.Settings = /** @type {any} */ ({
     v.autoReload = v.autoReload ? 1 : 0;
     v.pauseHidden = v.pauseHidden ? 1 : 0;
     v.pace = num(v.pace, 0.5, 1.5, this.DEFAULTS.pace);
+    const scales = [0.8, 1, 1.25, 1.5];
+    v.hudScale = scales.indexOf(parseFloat(v.hudScale)) !== -1 ? parseFloat(v.hudScale) : 1;
+    v.colorblind = v.colorblind ? 1 : 0;
+    v.aimAssist = [0, 1, 2].indexOf(parseInt(v.aimAssist, 10)) !== -1 ? parseInt(v.aimAssist, 10) : 1;
   },
 
   save() {

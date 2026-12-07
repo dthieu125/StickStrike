@@ -137,6 +137,8 @@ window.Mobile = {
         const sy = p.y + p.h * 0.35 - Camera.y;
         this.mouse.x = sx + this.aim.dx * len;
         this.mouse.y = sy + this.aim.dy * len;
+        // ♿ aim assist: hút tâm ngắm về địch gần nón ±10° (chỉ joystick mobile)
+        if (window.A11y) A11y.assistAim(p, this.mouse);
       }
       this.mouse.wheel = 0;
     } else {

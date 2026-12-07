@@ -439,7 +439,8 @@ window.Bots = {
         ctx.textAlign = 'left';
         continue;
       }
-      const col = b.flash > 0 ? '#ffffff' : b.color;
+      const col = b.flash > 0 ? '#ffffff'
+        : (window.A11y ? A11y.entityColor(b, b.color) : b.color);
       drawStickman(ctx, {
         cx: b.x + b.w / 2, feetY: b.y + b.h, h: b.h,
         facing: b.facing, runPhase: b.runPhase,

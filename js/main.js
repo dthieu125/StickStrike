@@ -731,6 +731,7 @@
 
   function update(rawDt) {
     time += rawDt;
+    if (window.Gamepad) Gamepad.poll(rawDt); // 🎮 đọc tay cầm → phím ảo
     if (mode !== _fbMode) { // 🎯 vào/ra trận mới → dọn hitmarker + kill feed
       _fbMode = mode;
       if (window.Feedback) Feedback.reset();
@@ -987,7 +988,8 @@
           visor: true,
           glow: !!(window.Gear && pl.idx === 0 && Gear.active()),
           color: (pl.dead || pl.hp <= 0) ? 'rgba(110,120,135,0.75)'
-            : (pl.hurtFlash > 0.25 ? '#ff8080' : pl.color),
+            : (window.A11y ? A11y.entityColor(pl, pl.hurtFlash > 0.25 ? '#ff8080' : pl.color)
+              : (pl.hurtFlash > 0.25 ? '#ff8080' : pl.color)),
           hat: pl.hat, aimAngle: pl.aimAngle,
           skin: pl.cos && pl.cos.skinPal, // 🎨 sơn súng mua ở chợ
           gun: Weapons.list[pl.wi], gunKick: pl.gunKick,
@@ -1012,10 +1014,21 @@
     if (mode !== 'menu') {
       if (window.Ultimate) Ultimate.drawOverlay(ctx, viewW, viewH, time); // ⚡ time stop / chớp sáng
       if (window.Ping) Ping.drawOverlay(ctx, viewW, viewH, Player.obj, time); // 📢 mũi tên mép + bánh chọn
-      drawHud();
+      // ♿ HUD scale: vẽ HUD trong hệ toạ độ thu/phóng, neo góc trên-trái
+      const hs = (window.A11y ? A11y.hudScale() : 1);
+      if (hs !== 1) {
+        ctx.save();
+        ctx.scale(hs, hs);
+        drawHud(viewW / hs, viewH / hs);
+        ctx.restore();
+      } else drawHud(viewW, viewH);
       // thanh hàng súng DOM — ẩn khi ở menu, hiện khi vào game
       const bar = document.getElementById('wbar');
       bar.style.display = mode !== 'menu' ? 'flex' : 'none';
+      // ♿ HUD scale: thanh súng DOM cũng phóng theo (neo đáy-giữa)
+      const hsBar = (window.A11y ? A11y.hudScale() : 1);
+      bar.style.transformOrigin = 'bottom center';
+      bar.style.transform = hsBar !== 1 ? 'scale(' + hsBar + ')' : '';
       // 📱 nút điều khiển mobile — ẩn khi menu/pause (màn DOM đè canvas)
       if (window.Mobile) Mobile.setVisible(mode !== 'menu' && !paused);
       if (Shop.open) Shop.updateAndDraw(ctx, Input.mouse);
@@ -1214,7 +1227,7 @@
   }
 
   /* ============ HUD ============ */
-  function drawHud() {
+  function drawHud(viewW, viewH) {
     const p = Player.obj;
     ctx.textBaseline = 'top';
 
@@ -1421,8 +1434,10 @@
         //   host (đội A): xanh lá trái · guest (đội B): đỏ trái
         const myScore = guest ? Match.scoreB : Match.scoreA;
         const enScore = guest ? Match.scoreA : Match.scoreB;
-        const myCol = guest ? '#f43f5e' : '#4ade80';
-        const enCol = guest ? '#4ade80' : '#f43f5e';
+        const myCol = guest ? (window.A11y ? A11y.teamColor('B', '#f43f5e') : '#f43f5e')
+          : (window.A11y ? A11y.teamColor('A', '#4ade80') : '#4ade80');
+        const enCol = guest ? (window.A11y ? A11y.teamColor('A', '#4ade80') : '#4ade80')
+          : (window.A11y ? A11y.teamColor('B', '#f43f5e') : '#f43f5e');
         ctx.textAlign = 'center';
         ctx.font = '700 26px Consolas, monospace';
         ctx.fillStyle = myCol;

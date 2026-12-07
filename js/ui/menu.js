@@ -345,13 +345,14 @@ window.Menu = {
      * Config (để thấy ngay hiệu ứng) nhưng KHÔNG ghi localStorage — chỉ khi OK mới
      * lưu; HUỶ/ESC thì khôi phục ảnh chụp. */
     const setModal = $('setModal');
-    const panes = { aim: 'paneAim', look: 'paneLook', ai: 'paneAi', device: 'paneDevice', juice: 'paneJuice', pace: 'panePace' };
+    const panes = { aim: 'paneAim', look: 'paneLook', ai: 'paneAi', device: 'paneDevice', juice: 'paneJuice', a11y: 'paneA11y', pace: 'panePace' };
     const titles = {
       aim: '🎯 ĐƯỜNG NGẮM BẮN',
       look: '👕 TRANG PHỤC',
       ai: '🤖 ĐỘ CHÍNH XÁC CỦA NPC',
       device: '📱 THIẾT BỊ ĐIỀU KHIỂN',
       juice: '🔊 ÂM THANH & HIỆU ỨNG',
+      a11y: '♿ TRỢ NĂNG',
       pace: '🐢 NHỊP ĐỘ GAME',
     };
     let paneNow = null, snap = null;
@@ -377,6 +378,7 @@ window.Menu = {
       else if (pane === 'ai') aiRender();
       else if (pane === 'device') devRender();
       else if (pane === 'juice') juiceRender();
+      else if (pane === 'a11y') a11yRender();
       else if (pane === 'pace') paceRender();
     };
     const closePane = () => { setModal.classList.add('hidden'); paneNow = null; };
@@ -394,6 +396,8 @@ window.Menu = {
         if (window.showToast) window.showToast('🤖 NPC bắn trúng ~' + Math.round(lv.acc * 100) + '% — ' + lv.desc);
       } else if (paneNow === 'juice' && window.Settings) {
         Settings.save(); // giá trị đã áp dụng trực tiếp lúc kéo slider — OK chỉ ghi lại
+      } else if (paneNow === 'a11y' && window.Settings) {
+        Settings.save(); // cỡ HUD / màu / aim assist đã áp dụng ngay — OK ghi lại
       } else if (paneNow === 'pace' && window.Settings) {
         Settings.save(); // mức nhịp độ đã áp dụng ngay lúc bấm — OK chỉ ghi lại
       }
@@ -421,6 +425,10 @@ window.Menu = {
           Object.assign(Settings.v, snap.settings);
           Settings.apply();
           juiceRender();
+        } else if (paneNow === 'a11y' && window.Settings && snap.settings) {
+          Object.assign(Settings.v, snap.settings);
+          Settings.apply();
+          a11yRender();
         } else if (paneNow === 'pace' && window.Settings && snap.settings) {
           Object.assign(Settings.v, snap.settings);
           Settings.apply();
@@ -435,6 +443,7 @@ window.Menu = {
     $('setAiRow').onclick = () => { AudioFX.click(); openPane('ai'); };
     $('setDeviceRow').onclick = () => { AudioFX.click(); openPane('device'); };
     $('setJuiceRow').onclick = () => { AudioFX.click(); openPane('juice'); };
+    $('setA11yRow').onclick = () => { AudioFX.click(); openPane('a11y'); };
     $('setPaceRow').onclick = () => { AudioFX.click(); openPane('pace'); };
     $('btnSetOK').onclick = () => { AudioFX.click(); applyPane(); };
     $('btnSetCancel').onclick = () => { AudioFX.click(); cancelPane(); };
@@ -572,6 +581,49 @@ window.Menu = {
       juiceRender();
     }
 
+    /* ── ♿ TRỢ NĂNG — cỡ HUD · bảng màu mù màu · aim assist (áp dụng ngay,
+     *    chỉ ghi localStorage khi bấm ✔ OK). ── */
+    const A11Y_HUD = [0.8, 1, 1.25, 1.5];
+    let a11yRender = () => {};
+    if (window.Settings) {
+      const S = Settings.v;
+      A11Y_HUD.forEach((val, i) => {
+        const b = $('a11yHud' + i);
+        if (b) b.onclick = () => { S.hudScale = val; Settings.apply(); AudioFX.click(); a11yRender(); };
+      });
+      [0, 1].forEach((v) => {
+        const b = $('a11yCb' + v);
+        if (b) b.onclick = () => { S.colorblind = v; Settings.apply(); AudioFX.click(); a11yRender(); };
+      });
+      [0, 1, 2].forEach((v) => {
+        const b = $('a11yAa' + v);
+        if (b) b.onclick = () => { S.aimAssist = v; Settings.apply(); AudioFX.click(); a11yRender(); };
+      });
+      a11yRender = () => {
+        const hs = A11Y_HUD.indexOf(Number(S.hudScale)) !== -1 ? A11Y_HUD.indexOf(Number(S.hudScale)) : 1;
+        A11Y_HUD.forEach((_, i) => {
+          const b = $('a11yHud' + i);
+          if (b) b.classList.toggle('active', i === hs);
+        });
+        [0, 1].forEach((v) => {
+          const b = $('a11yCb' + v);
+          if (b) b.classList.toggle('active', (S.colorblind ? 1 : 0) === v);
+        });
+        const aa = [0, 1, 2].indexOf(parseInt(S.aimAssist, 10)) !== -1 ? parseInt(S.aimAssist, 10) : 1;
+        [0, 1, 2].forEach((v) => {
+          const b = $('a11yAa' + v);
+          if (b) b.classList.toggle('active', v === aa);
+        });
+        const note = $('a11yNote');
+        if (note) {
+          note.textContent = 'Đang dùng: HUD ' + Math.round(A11Y_HUD[hs] * 100) + '% · màu ' +
+            (S.colorblind ? 'MÙ MÀU (xanh dương/cam)' : 'GỐC') + ' · aim assist ' +
+            ['TẮT', 'NHẸ', 'MẠNH'][aa] + '.';
+        }
+      };
+      a11yRender();
+    }
+
     /* ── 🐢 NHỊP ĐỘ GAME — 5 mức, đổi là áp dụng NGAY (bấm nghe tiếng mẫu để
      *    cảm nhận độ dài co giãn), chỉ ghi localStorage khi bấm ✔ OK. ── */
     const PACE_STEPS = [0.6, 0.75, 0.85, 1, 1.2];
@@ -685,6 +737,11 @@ window.Menu = {
     if ($('ultCur') && window.Ultimate) {
       const d = Ultimate.def(Ultimate.selected());
       $('ultCur').textContent = d.icon + ' ' + d.name;
+    }
+    if ($('a11yCur') && window.Settings && Settings.v) {
+      const S = Settings.v;
+      $('a11yCur').textContent = Math.round((S.hudScale || 1) * 100) + '% · ' +
+        (S.colorblind ? 'MÙ MÀU' : 'MÀU GỐC') + ' · AA ' + ['TẮT', 'NHẸ', 'MẠNH'][S.aimAssist | 0];
     }
     if ($('juiceCur') && window.Settings && Settings.v) {
       const S = Settings.v;

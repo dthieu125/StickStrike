@@ -103,9 +103,13 @@ window.Match = {
   },
 
   colorOf(team) {
-    if (team === this.playerTeam) return (Player.obj && Player.obj.color) || '#22d3ee';
-    const b = Bots.list.find((x) => x.team === team);
-    return b && b.color ? b.color : '#f43f5e';
+    let base = '#f43f5e';
+    if (team === this.playerTeam) base = (Player.obj && Player.obj.color) || '#22d3ee';
+    else {
+      const b = Bots.list.find((x) => x.team === team);
+      base = b && b.color ? b.color : '#f43f5e';
+    }
+    return (window.A11y) ? A11y.teamColor(team, base) : base;
   },
 
   /* BXH FFA: [ { team, name, color, score } ] giảm dần */

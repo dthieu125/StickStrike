@@ -9,6 +9,8 @@
 (function () {
   const down = Object.create(null);
   const pressed = Object.create(null);
+  const vdown = Object.create(null);   // 🎮 phím ảo từ tay cầm
+  const vpressed = Object.create(null);
   const mouse = { x: 640, y: 360, down: false, pressed: false, rdown: false, rpressed: false, wheel: 0 };
 
   /* Phím MẶC ĐỊNH — người chơi tự đổi được ở menu ⌨️ PHÍM CHỨC NĂNG
@@ -136,14 +138,25 @@
   });
 
   window.Input = /** @type {any} */ ({
-    isDown: (action) => !!down[action],
-    wasPressed: (action) => !!pressed[action],
+    isDown: (action) => !!down[action] || !!vdown[action],
+    wasPressed: (action) => !!pressed[action] || !!vpressed[action],
     mouse,
     endFrame() {
       for (const k in pressed) pressed[k] = false;
+      for (const k in vpressed) vpressed[k] = false;
       mouse.pressed = false;
       mouse.rpressed = false;
       mouse.wheel = 0;
+    },
+
+    /* ── 🎮 GAMEPAD: phím ẢO (không đè phím thật, chỉ OR thêm) ── */
+    setVirtual(action, on, press) {
+      if (on) vdown[action] = true; else delete vdown[action];
+      if (press) vpressed[action] = true;
+    },
+    clearVirtual() {
+      for (const k in vdown) delete vdown[k];
+      for (const k in vpressed) delete vpressed[k];
     },
 
     /* ── ⌨️ ĐỔI PHÍM (bảng setting ở menu) ── */

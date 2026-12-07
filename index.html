@@ -257,6 +257,12 @@
             <span id="devCur" class="si-cur">MÁY TÍNH</span>
             <span class="si-arrow">›</span>
           </button>
+          <button id="setA11yRow" class="set-item">
+            <span class="si-ico">♿</span>
+            <span class="si-txt"><b>Trợ năng</b><small>cỡ HUD · bảng màu mù màu · aim assist cho joystick</small></span>
+            <span id="a11yCur" class="si-cur">100% · TẮT</span>
+            <span class="si-arrow">›</span>
+          </button>
           <button id="setUltRow" class="set-item">
             <span class="si-ico">⚡</span>
             <span class="si-txt"><b>Thần kỹ</b><small>chiêu bùng nổ khi thanh nạp đầy — bấm để đổi (trong trận bấm Y)</small></span>
@@ -396,6 +402,36 @@
                 <button id="optPause1" class="btn small active">TẠM DỪNG<small>an toàn</small></button>
               </div>
             </div>
+          </div>
+          <div id="paneA11y" class="set-pane hidden">
+            <div class="set-row">
+              <label>Cỡ HUD</label>
+              <div class="dev-pick">
+                <button id="a11yHud0" class="btn small">80%</button>
+                <button id="a11yHud1" class="btn small active">100%</button>
+                <button id="a11yHud2" class="btn small">125%</button>
+                <button id="a11yHud3" class="btn small">150%</button>
+              </div>
+            </div>
+            <p class="market-note" style="margin:6px 0">Phóng to HUD + thanh súng khi màn hình nhỏ hoặc mắt yếu.</p>
+            <div class="set-row">
+              <label>Bảng màu mù màu</label>
+              <div class="dev-pick">
+                <button id="a11yCb0" class="btn small active">TẮT<small>màu gốc</small></button>
+                <button id="a11yCb1" class="btn small">BẬT<small>xanh dương · cam</small></button>
+              </div>
+            </div>
+            <p class="market-note" style="margin:6px 0">Đổi màu đội A/B sang cặp xanh dương–cam dễ phân biệt; không đổi gameplay.</p>
+            <div class="set-row">
+              <label>Aim assist (mobile)</label>
+              <div class="dev-pick">
+                <button id="a11yAa0" class="btn small">TẮT</button>
+                <button id="a11yAa1" class="btn small active">NHẸ</button>
+                <button id="a11yAa2" class="btn small">MẠNH</button>
+              </div>
+            </div>
+            <p class="market-note" style="margin:6px 0">Khi kéo joystick ngắm gần địch, tâm ngắm tự hút nhẹ vào mục tiêu.</p>
+            <p class="market-note" id="a11yNote" style="margin:10px 0 0"></p>
           </div>
           <div id="panePace" class="set-pane hidden">
             <p class="market-note" style="margin:0 0 8px">Tốc độ của <b>mọi thứ</b>: chạy, nhảy, bắn, quái, đạn.
@@ -707,7 +743,9 @@
 <script src="js/config.js" defer></script>
   <script src="js/engine/save.js" defer></script>
   <script src="js/engine/settings.js" defer></script>
+  <script src="js/engine/a11y.js" defer></script>
   <script src="js/engine/input.js" defer></script>
+  <script src="js/engine/gamepad.js" defer></script>
   <script src="js/engine/camera.js" defer></script>
   <script src="js/engine/gameLoop.js" defer></script>
   <script src="js/engine/time.js" defer></script>

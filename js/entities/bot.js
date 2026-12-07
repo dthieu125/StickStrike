@@ -55,7 +55,8 @@ window.Bots = {
         this.flash = 0.12;
         if (this.hp <= 0) {
           this.dead = true;
-          this.respawnT = Config.DM.RESPAWN;
+          const cc = (window.Config && Config.COMPANION) || {};
+          this.respawnT = this.companion ? (cc.RESPAWN || 8) : Config.DM.RESPAWN;
           if (window.Stats) Stats.onPlayerKill(owner); // 📊 đấu đội: NGƯỜI CHƠI hạ bot
           Particles.poof(this.x + this.w / 2, this.y + this.h / 2);
           // 🌐 mạng: bot chết trên máy host → máy guest cũng thấy khói bay
@@ -161,14 +162,18 @@ window.Bots = {
       if (b.dead) {
         b.respawnT -= dt;
         if (b.respawnT <= 0) {
-          const sp = Match.spawnPoint(b.team);
-          b.x = sp.x - 10; b.y = sp.y - 52;
-          b.hp = b.maxHp; b.dead = false;
-          b.mag = b.weapon.mag; b.mags[0] = b.mag; b.reloadT = 0;
-          b.state = 'roam'; b.target = null;
-          b.dashT = 0; b.dashCd = 0; b.iframe = 0;
-          b.grenCd = 0; b.altCd = 0; b.stuckT = 0; b.calloutT = 0;
-          Particles.smoke(sp.x, sp.y - 20, 4);
+          if (b.companion && window.Companion) {
+            Companion.respawn(b); // 🤖 hồi sinh NGAY CẠNH người chơi
+          } else {
+            const sp = Match.spawnPoint(b.team);
+            b.x = sp.x - 10; b.y = sp.y - 52;
+            b.hp = b.maxHp; b.dead = false;
+            b.mag = b.weapon.mag; b.mags[0] = b.mag; b.reloadT = 0;
+            b.state = 'roam'; b.target = null;
+            b.dashT = 0; b.dashCd = 0; b.iframe = 0;
+            b.grenCd = 0; b.altCd = 0; b.stuckT = 0; b.calloutT = 0;
+            Particles.smoke(sp.x, sp.y - 20, 4);
+          }
         }
         continue;
       }
@@ -209,6 +214,7 @@ window.Bots = {
 
       /* ── 2. Di chuyển theo trạng thái ── */
       let moveDir = 0;
+      if (b.companion && window.Companion) Companion.steer(b, dt); // 🤖 lệnh đồng đội
       const dry = b.mag <= 0 && b.spare !== Infinity && b.spare <= 0; // hết cả băng lẫn dự trữ
       if (dry && Math.random() < 0.01) this._say(b, 'Hết đạn!');
       if (b.state === 'engage' && b.target) {

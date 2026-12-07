@@ -184,6 +184,17 @@ window.Menu = {
     $('btnSettings').onclick = () => { AudioFX.click(); this.show('settings'); this._setRefresh(); };
     $('btnSettingsBack').onclick = () => { AudioFX.click(); this.show('menu'); };
     $('btnKeysOpen').onclick = () => { AudioFX.click(); this.show('keys'); };
+    // 🎮 THIẾT BỊ? không — đây là 🤖 BOT ĐỒNG ĐỘI: bật/tắt trực tiếp
+    if ($('setCompRow')) $('setCompRow').onclick = () => {
+      AudioFX.click();
+      if (!window.Companion) return;
+      const on = Companion.toggle();
+      if (window.showToast) {
+        showToast(on ? '🤖 Bot đồng đội BẬT — vào SINH TỒN sẽ có bạn đồng hành'
+          : '🤖 Bot đồng đội TẮT');
+      }
+      this._setRefresh();
+    };
     // ⚡ THẦN KỸ — bấm để xoay vòng 3 chiêu (lưu ss_ult)
     if ($('setUltRow')) $('setUltRow').onclick = () => {
       AudioFX.click();
@@ -753,6 +764,9 @@ window.Menu = {
     if ($('ultCur') && window.Ultimate) {
       const d = Ultimate.def(Ultimate.selected());
       $('ultCur').textContent = d.icon + ' ' + d.name;
+    }
+    if ($('compCur') && window.Companion) {
+      $('compCur').textContent = Companion.enabled() ? 'BẬT' : 'TẮT';
     }
     if ($('a11yCur') && window.Settings && Settings.v) {
       const S = Settings.v;

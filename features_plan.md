@@ -21,7 +21,7 @@
 | 1 | ⚡ Thần kỹ (ultimate) | Cảm giác/chiều sâu | 1–1.5 buổi | ✅ xong 07/12/2026 |
 | 2 | 🗡️ Cận chiến + đỡ đạn (parry) | Kỹ năng | 2 buổi | ⏳ chờ |
 | 3 | 📢 Ping + marker co-op | Co-op QoL | 0.5 buổi | ✅ xong 07/12/2026 |
-| 4 | 🤖 Bot đồng đội có lệnh | Co-op / AI | 1.5–2 buổi | ⏳ chờ |
+| 4 | 🤖 Bot đồng đội có lệnh | Co-op / AI | 1.5–2 buổi | ✅ xong 07/12/2026 |
 | 5 | 🌳 Cây kỹ năng meta (prestige) | Tiến trình | 2 buổi | ✅ xong 07/12/2026 |
 | 6 | 🎛️ Custom Run + mutator + BXH server | Replayability | 2–3 buổi | ⏳ chờ |
 | 7 | 🐲 Raid boss 2 người | Nội dung | 3 buổi | ⏳ chờ |
@@ -81,7 +81,7 @@
 - UI: màn mới trong ⚙️ Cài đặt hoặc menu 🛠️ (DOM), hiện điểm đã tiêu + nút cộng.
 - **Test:** `tests/meta.test.js` — mua trừ vàng, chặn thiếu vàng/max, cộng dồn stats, respec, lưu/nạp.
 
-### 4. 🤖 Bot đồng đội có lệnh  ⏳
+### 4. 🤖 Bot đồng đội có lệnh  ✅ xong 07/12/2026
 - 1 bot phe bạn trong SINH TỒN / GIỮ LÕI (bật ở menu, mặc định TẮT).
 - Lệnh: `theo tôi` / `giữ vị trí` / `tự do` (phím tắt + HUD), bot tự lụm súng, tự né, tự cứu? (không cứu).
 - Bot chết → hồi sinh sau 8s tại người chơi (không cần vàng).
@@ -132,3 +132,4 @@
 | 07/12/2026 | 1 | — | ⚡ Thần kỹ: 3 chiêu (time stop/oanh kích/cuồng nộ), nạp theo sát thương, thanh HUD, phím Y, chọn ở Cài đặt, co-op + mobile, test `ultimate.test.js` |
 | 07/12/2026 | 9 | — | ♿ Trợ năng: aim assist joystick (TẮT/NHẸ/MẠNH), HUD scale 80–150% (canvas + thanh súng), bảng màu mù màu, gamepad PC map đủ nút, màn Cài đặt mới, test `a11y.test.js` |
 | 07/12/2026 | 5 | — | 🌳 Cây meta: 3 nhánh × 4 node × 3 cấp, mua bằng vàng (`ss_meta`), respec hoàn 70%, áp dmg/crit/xuyên/máu/giáp/hồi/tốc/nhảy/nạp/lướt, co-op gửi `meta`, màn UI mới, test `meta.test.js` |
+| 07/12/2026 | 4 | — | 🤖 Bot đồng đội: bật ở Cài đặt (`ss_companion`), spawn team P trong Sinh Tồn/Giữ Lõi, lệnh H (theo tôi/giữ vị trí/tự do), hồi sinh 8s cạnh người chơi, HUD + nút mobile + snapshot co-op, test `companion.test.js` |

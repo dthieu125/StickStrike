@@ -213,7 +213,8 @@ window.Net = {
         return s;
       }),
       /* 🆚 đối đầu: bot cũng chụp theo id như quái — guest dựng lại để vẽ + thấy chúng bắn nhau */
-      bots: (window.Match && Match.state !== 'idle' ? Bots.list : []).map((b) => {
+      bots: (window.Match && Match.state !== 'idle' ? Bots.list
+        : (window.Companion && Companion.bot ? [Companion.bot] : [])).map((b) => {
         if (!b._netId) b._netId = 'b' + (++this._botSeq);
         const s = this._snapObj(b);
         s.id = b._netId;

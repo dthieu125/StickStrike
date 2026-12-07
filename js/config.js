@@ -197,6 +197,22 @@ window.Config = {
     MAX_SAMPLES: 4000,
   },
 
+  /* ── 🤖 BOT ĐỒNG ĐỘI (tính năng 4) — bật ở Cài đặt, chỉ SINH TỒN / GIỮ LÕI ── */
+  COMPANION: {
+    KEY: 'ss_companion',
+    HP: 120,
+    RESPAWN: 8,              // giây hồi sinh cạnh người chơi
+    LEASH: 360,              // xa hơn → tự chạy về (lệnh THEO TÔI)
+    HOLD_RADIUS: 90,         // lệnh GIỮ VỊ TRÍ: quanh mốc này
+    WEAPON: 'smg',
+    COLOR: '#4ade80',
+    COMMANDS: [
+      { id: 'follow', icon: '🚶', name: 'THEO TÔI', hint: 'bám sát và bắn địch gần bạn' },
+      { id: 'hold', icon: '🛡️', name: 'GIỮ VỊ TRÍ', hint: 'đứng chốt chỗ được lệnh' },
+      { id: 'free', icon: '🎯', name: 'TỰ DO', hint: 'tự săn địch khắp map' },
+    ],
+  },
+
   /* ── 🌳 CÂY KỸ NĂNG META (tính năng 5) — tiêu vàng VĨNH VIỄN ngoài trận ──
    * 3 nhánh × 4 node × 3 cấp. Mỗi cấp cộng dồn chỉ số; mua bằng vàng tích luỹ.
    * `per` là mức cộng MỖI CẤP (dmg/speed/reload… là phân số 0.05 = +5%). */

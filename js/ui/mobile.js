@@ -222,6 +222,7 @@ window.Mobile = {
           '<button class="mbtn small" id="mbGadgetNext">🔁</button>' +
           '<button class="mbtn small" id="mbPing">📢</button>' +
           '<button class="mbtn small" id="mbUlt">⚡</button>' +
+          '<button class="mbtn small" id="mbCommand">🤖</button>' +
         '</div>';
       wrap.appendChild(root);
       this._root = root;
@@ -273,6 +274,15 @@ window.Mobile = {
         e.preventDefault();
         if (window.Ultimate && window.Player && Player.obj) {
           Ultimate.activate(Player.obj, Player.obj.mouseW || Mobile.mouse);
+        }
+      });
+      /* 🤖 ĐỔI LỆNH BOT ĐỒNG ĐỘI (nếu đang bật) */
+      byId('mbCommand').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (window.Companion && Companion.bot) {
+          const d = Companion.cmdDef(Companion.cycle());
+          if (window.showToast) showToast('🤖 ' + d.icon + ' ' + d.name);
+          if (window.AudioFX) AudioFX.click();
         }
       });
       /* 🔄 đổi súng sang KẾ */

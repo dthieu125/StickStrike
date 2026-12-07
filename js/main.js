@@ -193,6 +193,7 @@
       }
       // 🎯 PERK ĐẦU RUN: run mới mở 3 lựa chọn; TIẾP TỤC thì áp lại perk đã chọn
       if (window.RunPerk) RunPerk.start(run ? run.perk : null);
+      if (window.Companion) Companion.spawn(Level.spawn); // 🤖 bot đồng đội (nếu bật ở Cài đặt)
       Pickups.spawnForMap(mapDef, false); // rải SÚNG cả map wave — lụm bằng G như DM (không rải túi máu, máu mua ở cửa hàng)
       Props.spawnForMap(mapDef); // 🛢️ vật thể phá được — chỉ chế độ Sinh tồn (vàng rơi chỉ nghiêng về wave)
       if (window.Hazards) Hazards.spawnForMap(mapDef); // ☠️ ống ga / cột điện — đọc từ mapDef
@@ -397,6 +398,7 @@
       if (window.Hazards) Hazards.spawnForMap(mapDef);
       if (window.Props) Props.spawnForMap(mapDef);
       if (window.CoreDefense) CoreDefense.start(mapDef);
+      if (window.Companion) Companion.spawn(Level.spawn); // 🤖 bot đồng đội giữ lõi
       Menu.hideAll();
       AudioFX.startMusic();
       showToast('🛡️ GIỮ LÕI — ' + Config.CORED.WAVES + ' đợt quái lao vào lõi · đặt gadget bằng ' +
@@ -474,6 +476,7 @@
     if (window.Ghost) Ghost.reset();              // 👻 C6: dừng ghi bóng ma trận cũ
     if (window.Ping) Ping.reset();                // 📢 xoá marker của trận trước
     if (window.Ultimate) { Ultimate.stopT = 0; Ultimate.flashT = 0; } // ⚡ xoá hiệu ứng thần kỹ
+    if (window.Companion) Companion.bot = null; // 🤖 bot cũ đã bị Bots.clear() xoá
     Combatants.reset();
     Time.reset();
   }
@@ -840,6 +843,13 @@
       Ultimate.activate(p, mw);
     }
     if (window.Ultimate) Ultimate.update(dt); // đếm ngược NGỪNG THỜI GIAN / CUỒNG NỘ
+    // 🤖 đổi lệnh bot đồng đội (THEO TÔI → GIỮ VỊ TRÍ → TỰ DO)
+    if (window.Companion && Companion.bot && inp.wasPressed('command')) {
+      const id = Companion.cycle();
+      const d = Companion.cmdDef(id);
+      if (window.showToast) showToast('🤖 Đồng đội: ' + d.icon + ' ' + d.name + ' — ' + d.hint);
+      AudioFX.click();
+    }
 
     /* 🤝 CO-OP/⚔️ ĐỐI ĐẦU LAN: host chạy mô phỏng CHO CẢ 2 người — mỗi người 1 bộ input riêng */
     const coop = window.Net && Net.mode === 'host' && Net.peer && Player.list.length > 1;
@@ -1252,6 +1262,23 @@
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
     ctx.fillText(Math.ceil(p.hp) + ' / ' + p.maxHp, 28, viewH - 66);
     if (window.Ultimate) Ultimate.drawHud(ctx, p, viewW, viewH, time); // ⚡ thanh nạp thần kỹ
+    // 🤖 đồng đội: tên lệnh + máu (góc trái trên, chỉ SINH TỒN / GIỮ LÕI)
+    if (window.Companion && (mode === 'wave' || mode === 'cored')) {
+      const ch = Companion.hud();
+      if (ch) {
+        ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = ch.dead ? 'rgba(255,255,255,0.5)' : '#7ef27a';
+        ctx.fillText('🤖 ' + ch.icon + ' ' + ch.name +
+          (ch.dead ? ' · hồi sinh ' + ch.respawn + 's' : ''), 16, 12);
+        if (!ch.dead) {
+          const cw = 84, cp = Math.max(0, Math.min(1, ch.hp / ch.maxHp));
+          ctx.fillStyle = 'rgba(255,255,255,0.15)';
+          ctx.fillRect(16, 28, cw, 5);
+          ctx.fillStyle = cp > 0.4 ? '#4ade80' : '#f43f5e';
+          ctx.fillRect(16, 28, cw * cp, 5);
+        }
+      }
+    }
 
     if (mode === 'wave') {
       ctx.font = '600 16px "Segoe UI", system-ui, sans-serif';

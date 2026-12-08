@@ -315,6 +315,9 @@ window.Pickups = {
         return true;
       }
 
+      // 🎛️ custom "SÚNG LỤC ONLY": không lụm được súng khác
+      if (window.CustomRun && CustomRun.pistolOnly() && pk.w.id !== 'pistol') return false;
+
       if (!p.owned.has(pk.w.id)) {
         p.owned.add(pk.w.id);
         p.mags[idx] = (window.GunUp ? GunUp.mag(pk.w) : pk.w.mag); // 🔧 băng đã nâng cấp

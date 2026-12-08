@@ -85,8 +85,10 @@ window.Wave = {
     window.Nodes && Nodes.hide();
     this.state = 'countdown';
     this.timer = Config.WAVE.COUNTDOWN;
-    // 👻 C6: bắt đầu ghi bóng ma của trận (tắt/guest thì Ghost tự bỏ qua)
-    if (window.Ghost) Ghost.start((window.Game && Game._waveMap) || 'deck', this.seed);
+    // 👻 C6: bắt đầu ghi bóng ma của trận (tắt/guest/custom thì Ghost tự bỏ qua)
+    if (window.Ghost && !(window.Game && Game._customRun)) {
+      Ghost.start((window.Game && Game._waveMap) || 'deck', this.seed);
+    }
   },
 
   reset() {
@@ -296,10 +298,19 @@ window.Wave = {
   /* dựng danh sách quái cho wave tiếp theo — theo GIAI (kế hoạch chuyên gia):
    * early: swarm crawler · mid: + tank giáp / kamikaze · muộn: + sniper xa
    * 👑 mỗi 5 wave (từ BOSS.FROM): BOSS CỘT MỐC trồi CUỐI CÙNG — lính thường giảm còn 60% */
+  /* ── 👑 trận này có phải wave BOSS? (custom "boss sớm" đổi lịch) ── */
+  _isBossWave(n) {
+    const W = Config.WAVE;
+    const CR = (window.Game && Game._customRun) || null;
+    const from = (CR && CR.bossEarly) ? 1 : W.BOSS.FROM;
+    const every = (CR && CR.bossEarly) ? 3 : W.BOSS.EVERY;
+    return n >= from && n % every === 0;
+  },
+
   _buildQueue() {
     this.num++;
     const W = Config.WAVE;
-    const isBossWave = this.num >= W.BOSS.FROM && this.num % W.BOSS.EVERY === 0;
+    const isBossWave = this._isBossWave(this.num);
     const bossMul = isBossWave ? 0.6 : 1; // wave boss: ít lính thường hơn để tập trung boss
     const q = [];
     const crawlers = Math.round((W.CRAWLER_BASE + (this.num - 1) * W.CRAWLER_PER_WAVE) * bossMul);
@@ -386,6 +397,9 @@ window.Wave = {
             spdMul *= Config.ROGUE.ELITE.SPEED;
             hpMul = Config.ROGUE.ELITE.HP;
           }
+          // 🎛️ CUSTOM: máu/tốc quái × theo mutator đã chọn
+          const CR = (window.Game && Game._customRun) || null;
+          if (CR) { hpMul *= CR.hpMul || 1; spdMul *= CR.speedMul || 1; }
           // 🧬 ELITE AFFIX: node elite (theo tỉ lệ) + boss nhỏ (luôn có) — boss lớn KHÔNG affix
           let affix = null;
           const AF = Config.WAVE.ELITE_AFFIX;
@@ -437,7 +451,7 @@ window.Wave = {
             Achievements.best('flawless10', this.num);
           }
           // vừa dọn wave BOSS → modifier HIẾM xuất hiện ở lần chọn kế
-          this.bossCleared = this.num >= Config.WAVE.BOSS.FROM && this.num % Config.WAVE.BOSS.EVERY === 0;
+          this.bossCleared = this._isBossWave(this.num);
           this.mods = {};   // modifier cũ hết hạn khi wave dọn sạch
           this.event = null; // 🎲 event cũng hết hiệu lực khi wave dọn
           if (window.Level) Level.stopZeroG(); // 🌀 hết mất trọng lực
@@ -498,18 +512,29 @@ window.Wave = {
     window.Nodes && Nodes.hide();
     // 💀 gục = hết lượt → xoá checkpoint (không cho "tiếp tục" trận đã thua)
     if (window.RunSave) RunSave.clear();
-    // lưu kỷ lục
-    const bestWave = Save.getNum('ss_bestWave', 0);
-    const bestScore = Save.getNum('ss_bestScore', 0);
-    if (this.num > bestWave) Save.set('ss_bestWave', this.num);
-    if (this.score > bestScore) Save.set('ss_bestScore', this.score);
-    // 📅 trận THỬ THÁCH NGÀY → ghi vào bảng riêng (không lẫn kỷ lục thường)
-    if (window.Daily && window.Game && Game._dailyKey) {
-      const r = Daily.submit(this.num, this.score);
-      if (r.better) Save.set('ss_dailyBeat', Game._dailyKey);
+    // 🎛️ CHẠY TÙY CHỈNH: điểm × hệ số khó, bảng riêng, không lẫn kỷ lục thường
+    const CR = (window.Game && Game._customRun) || null;
+    let shownScore = this.score, recW = false, recS = false;
+    if (CR && window.CustomRun) {
+      shownScore = CustomRun.finalScore(this.score, CR);
+      if (window.Game) Game._customWaveScore = this.score;
+      CustomRun.submit(this.num, shownScore, CR); // lỗi mạng thì bỏ qua
+    } else {
+      // lưu kỷ lục
+      const bestWave = Save.getNum('ss_bestWave', 0);
+      const bestScore = Save.getNum('ss_bestScore', 0);
+      if (this.num > bestWave) Save.set('ss_bestWave', this.num);
+      if (this.score > bestScore) Save.set('ss_bestScore', this.score);
+      recW = Math.max(bestWave, this.num) === this.num;
+      recS = Math.max(bestScore, this.score) === this.score;
+      // 📅 trận THỬ THÁCH NGÀY → ghi vào bảng riêng (không lẫn kỷ lục thường)
+      if (window.Daily && window.Game && Game._dailyKey) {
+        const r = Daily.submit(this.num, this.score);
+        if (r.better) Save.set('ss_dailyBeat', Game._dailyKey);
+      }
     }
     // 👻 C6: chốt bóng ma (lưu nếu trận này tốt hơn kỷ lục của map)
-    if (window.Ghost) Ghost.stop(this);
-    Menu.showGameOver(this.num, this.score, Math.max(bestWave, this.num) === this.num, Math.max(bestScore, this.score) === this.score);
+    if (window.Ghost && !CR) Ghost.stop(this);
+    Menu.showGameOver(this.num, shownScore, recW, recS);
   },
 };

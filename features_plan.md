@@ -23,7 +23,7 @@
 | 3 | 📢 Ping + marker co-op | Co-op QoL | 0.5 buổi | ✅ xong 07/12/2026 |
 | 4 | 🤖 Bot đồng đội có lệnh | Co-op / AI | 1.5–2 buổi | ✅ xong 07/12/2026 |
 | 5 | 🌳 Cây kỹ năng meta (prestige) | Tiến trình | 2 buổi | ✅ xong 07/12/2026 |
-| 6 | 🎛️ Custom Run + mutator + BXH server | Replayability | 2–3 buổi | ⏳ chờ |
+| 6 | 🎛️ Custom Run + mutator + BXH server | Replayability | 2–3 buổi | ✅ xong 08/12/2026 |
 | 7 | 🐲 Raid boss 2 người | Nội dung | 3 buổi | ⏳ chờ |
 | 8 | 🔌 Reconnect + resume phiên LAN | Hạ tầng | 1.5–2 buổi | ⏳ chờ |
 | 9 | ♿ Trợ năng (aim assist · HUD scale · colorblind · gamepad) | Trợ năng | 1–1.5 buổi | ✅ xong 07/12/2026 |
@@ -96,7 +96,7 @@
 - Co-op: trạng thái `parryT` đi kèm snapshot.
 - **Test:** `tests/melee.test.js` — trúng trong tầm, trượt ngoài tầm, hồi chiêu, parry đúng cửa sổ, dội đạn, choáng quái.
 
-### 6. 🎛️ Custom Run + BXH server  ⏳
+### 6. 🎛️ Custom Run + BXH server  ✅ xong 08/12/2026
 - Panel **CHẠY TÙY CHỈNH**: bật/tắt mutator (máu quái ×0.5–2, tốc quái, không gadget, boss sớm, súng lục only…), hệ số điểm.
 - Seed nhập tay / chia sẻ. Lưu `ss_custom`.
 - `server.js` thêm `GET/POST /api/scores` lưu `scores.json` theo `board` (mutator hash), trả top 20.
@@ -134,3 +134,4 @@
 | 07/12/2026 | 5 | — | 🌳 Cây meta: 3 nhánh × 4 node × 3 cấp, mua bằng vàng (`ss_meta`), respec hoàn 70%, áp dmg/crit/xuyên/máu/giáp/hồi/tốc/nhảy/nạp/lướt, co-op gửi `meta`, màn UI mới, test `meta.test.js` |
 | 07/12/2026 | 4 | — | 🤖 Bot đồng đội: bật ở Cài đặt (`ss_companion`), spawn team P trong Sinh Tồn/Giữ Lõi, lệnh H (theo tôi/giữ vị trí/tự do), hồi sinh 8s cạnh người chơi, HUD + nút mobile + snapshot co-op, test `companion.test.js` |
 | 07/12/2026 | 2 | — | 🗡️ Cận chiến + parry: phím J, chém cung 70px/35 dmg, quái choáng 0.6s, 0.18s đầu đỡ đạn, dội 75% về phía bắn (hitscan + đạn bay), nút mobile, guest gửi `melee`, test `melee.test.js` |
+| 08/12/2026 | 6 | — | 🎛️ Custom run: mutator máu/tốc quái ×0.5–2, không gadget, boss sớm, lục only, seed số/chữ, `ss_custom`, hệ số điểm; màn Cài đặt riêng + goBoard; server `GET/POST /api/scores` lưu `scores.json` top 20/board, lọc payload rác; test `custom.test.js` + `scores.test.js` |

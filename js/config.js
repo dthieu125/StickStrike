@@ -567,4 +567,13 @@ window.Config = {
       Save.set('ss_aiLv', this.LEVEL);
     },
   },
+
+  /* ── 🎛️ CHẠY TÙY CHỈNH (tính năng 6) — mutator + seed + hệ số điểm ──
+   * hpMul/speedMul: 0.5–2.0 (bước 0.1). Điểm cuối trận nhân scoreMul. */
+  CUSTOM: {
+    KEY: 'ss_custom',
+    HP_MIN: 0.5, HP_MAX: 2, SPEED_MIN: 0.5, SPEED_MAX: 2, STEP: 0.1,
+    W: { HP: 0.35, SPEED: 0.30, NO_GADGET: 0.15, BOSS_EARLY: 0.25, PISTOL: 0.15 },
+    SEED_MAX: 24,
+  },
 };

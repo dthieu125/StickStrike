@@ -13,6 +13,110 @@ const path = require('path');
 const PORT = Number(process.env.PORT) || 7331;
 const ROOT = __dirname;
 
+/* ── 🏆 BẢNG XẾP HẠNG SERVER (tính năng 6) ──
+ * 1 file JSON nhỏ: { "<board>": [ {name,wave,score,at}, ... ] }
+ * board = hash tổ hợp mutator (client tự băm) — tách bảng công bằng. */
+const SCORE_LIMIT = 100;     // mỗi bảng giữ tối đa 100 dòng
+const SCORE_TOP = 20;        // trả top 20
+const SCORE_BODY_MAX = 32 * 1024;
+let scoresFile = process.env.SCORES_FILE || path.join(ROOT, 'scores.json');
+
+function readScores() {
+  try {
+    const d = JSON.parse(fs.readFileSync(scoresFile, 'utf8'));
+    return (d && typeof d === 'object' && !Array.isArray(d)) ? d : {};
+  } catch (e) { return {}; }
+}
+
+function writeScores(all) {
+  const dir = path.dirname(scoresFile);
+  try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { /* đã có */ }
+  fs.writeFileSync(scoresFile, JSON.stringify(all, null, 2));
+}
+
+function sendJson(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  res.end(body);
+}
+
+function validBoard(b) {
+  return typeof b === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(b);
+}
+
+function cleanName(n) {
+  if (typeof n !== 'string') return '';
+  return n.replace(/[\u0000-\u001f<>&"'`]/g, '').trim().slice(0, 16);
+}
+
+function cleanInt(v, max) {
+  return Number.isInteger(v) && v >= 0 && v <= max ? v : null;
+}
+
+/* GET /api/scores?board=…  ·  POST /api/scores {board,name,wave,score} */
+function handleScores(req, res, query) {
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    const board = query.get('board') || 'normal';
+    if (!validBoard(board)) return sendJson(res, 400, { error: 'board không hợp lệ' });
+    const top = (readScores()[board] || []).slice(0, SCORE_TOP);
+    if (req.method === 'HEAD') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end();
+    }
+    return sendJson(res, 200, { ok: true, board, top });
+  }
+  if (req.method !== 'POST') {
+    res.writeHead(405, { Allow: 'GET, HEAD, POST' });
+    return res.end('Method Not Allowed');
+  }
+
+  let size = 0, tooBig = false;
+  const chunks = [];
+  req.on('data', (c) => {
+    if (tooBig) return;
+    size += c.length;
+    if (size > SCORE_BODY_MAX) {
+      tooBig = true;
+      sendJson(res, 413, { error: 'payload quá lớn' });
+      req.destroy();
+      return;
+    }
+    chunks.push(c);
+  });
+  req.on('end', () => {
+    if (tooBig || res.writableEnded) return;
+    let d;
+    try { d = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch (e) { return sendJson(res, 400, { error: 'JSON không hợp lệ' }); }
+    if (!d || typeof d !== 'object' || Array.isArray(d)) {
+      return sendJson(res, 400, { error: 'payload phải là object' });
+    }
+    const board = d.board == null ? 'normal' : d.board;
+    const name = cleanName(d.name);
+    const wave = cleanInt(d.wave, 1e6);
+    const score = cleanInt(d.score, 1e9);
+    if (!validBoard(board)) return sendJson(res, 400, { error: 'board không hợp lệ' });
+    if (!name) return sendJson(res, 400, { error: 'tên không hợp lệ' });
+    if (wave === null || score === null) return sendJson(res, 400, { error: 'wave/score không hợp lệ' });
+
+    const all = readScores();
+    const arr = Array.isArray(all[board]) ? all[board] : [];
+    arr.push({ name, wave, score, at: Date.now() });
+    arr.sort((a, b) => (b.score - a.score) || (b.wave - a.wave) || (a.at - b.at));
+    all[board] = arr.slice(0, SCORE_LIMIT);
+    try { writeScores(all); }
+    catch (e) { return sendJson(res, 500, { error: 'không ghi được điểm' }); }
+    return sendJson(res, 200, { ok: true, board, top: all[board].slice(0, SCORE_TOP) });
+  });
+  req.on('error', () => { /* client rớt giữa chừng → bỏ */ });
+}
+
+
 /* ── in ra các IP LAN để máy 2 gõ vào ô "VÀO PHÒNG" ── */
 function lanIPs() {
   const out = [];
@@ -49,14 +153,22 @@ const MIME = {
 
 /* ── HTTP: phục vụ file tĩnh của game (máy 2 mở thẳng http://IP:7331) ── */
 const server = http.createServer((req, res) => {
+  let urlPath, query;
+  try {
+    const u = new URL(req.url || '/', 'http://localhost');
+    query = u.searchParams;
+    // giữ NGUYÊN đường dẫn thô để còn chặn '../' (URL sẽ tự chuẩn hoá mất dấu vết)
+    urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  } catch (e) {
+    res.writeHead(400); return res.end('Bad Request');
+  }
+  // 🏆 API bảng điểm — nhận GET/POST, xử lý TRƯỚC khi chặn method tĩnh
+  if (urlPath === '/api/scores') return handleScores(req, res, query);
+
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { Allow: 'GET, HEAD' });
     return res.end('Method Not Allowed');
   }
-
-  let urlPath;
-  try { urlPath = decodeURIComponent((req.url || '/').split('?')[0]); }
-  catch (e) { res.writeHead(400); return res.end('Bad Request'); }
 
   if (urlPath === '/') urlPath = '/index.html';
   if (urlPath === '/healthz') {
@@ -289,7 +401,11 @@ function banner(port) {
   console.log('');
 }
 
-module.exports = { server, start, PORT, ROOT, lanIPs, MIME, rooms };
+module.exports = {
+  server, start, PORT, ROOT, lanIPs, MIME, rooms,
+  setScoresFile(p) { scoresFile = p; },
+  getScoresFile() { return scoresFile; },
+};
 
 /* chạy trực tiếp mới mở cổng (require từ tests thì không) */
 if (require.main === module) start();

@@ -64,6 +64,8 @@
             <button id="btnContinue" class="btn big continue-btn hidden">💾 TIẾP TỤC<small id="continueInfo">Wave 0</small></button>
             <!-- 📅 THỬ THÁCH NGÀY — cùng seed mọi máy, kỷ lục riêng -->
             <button id="btnDaily" class="btn big daily-btn">📅 THỬ THÁCH NGÀY<small id="dailyInfo">Wave 0 · 0 điểm</small></button>
+            <!-- 🎛️ CHẠY TÙY CHỈNH — mutator + seed + bảng điểm riêng -->
+            <button id="btnCustom" class="btn big custom-btn">🎛️ CHẠY TÙY CHỈNH<small id="customInfo">Mutator · seed · điểm ×hệ số</small></button>
 
             <div id="dmSetup" class="dm-setup hidden">
               <div class="dm-row">
@@ -734,12 +736,49 @@
       </div>
     </div>
 
+    <!-- ═══ 🎛️ CHẠY TÙY CHỈNH ═══ -->
+    <div id="custom" class="screen hidden">
+      <div class="panel custom-panel">
+        <h2 class="go-title">🎛️ CHẠY TÙY CHỈNH</h2>
+        <p class="market-note">Mutator càng khó, hệ số điểm càng cao. Bảng xếp hạng tách riêng theo tổ hợp mutator.</p>
+        <div class="custom-grid">
+          <label class="cus-row">
+            <span>❤️ Máu quái</span>
+            <input id="cusHp" type="range" min="0.5" max="2" step="0.1" value="1">
+            <b id="cusHpCur">×1.0</b>
+          </label>
+          <label class="cus-row">
+            <span>🏃 Tốc quái</span>
+            <input id="cusSpeed" type="range" min="0.5" max="2" step="0.1" value="1">
+            <b id="cusSpeedCur">×1.0</b>
+          </label>
+          <label class="cus-check"><input id="cusNoGadget" type="checkbox"> 🚫 Không gadget</label>
+          <label class="cus-check"><input id="cusBossEarly" type="checkbox"> 👑 Boss sớm (mỗi 3 wave)</label>
+          <label class="cus-check"><input id="cusPistol" type="checkbox"> 🔫 Súng lục only</label>
+          <label class="cus-row">
+            <span>🎲 Seed</span>
+            <input id="cusSeed" class="ed-share-in" type="text" maxlength="24" placeholder="số hoặc chữ — để trống = ngẫu nhiên">
+          </label>
+          <label class="cus-row">
+            <span>🏷️ Tên</span>
+            <input id="cusName" class="ed-share-in" type="text" maxlength="14" placeholder="BẠN">
+          </label>
+        </div>
+        <p id="cusScore" class="cus-score">Hệ số điểm: ×1.00</p>
+        <div class="btn-row">
+          <button id="btnCustomStart" class="btn big primary">▶ BẮT ĐẦU</button>
+          <button id="btnCustomBack" class="btn">← VỀ MENU</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ═══ GAME OVER (wave) ═══ -->
     <div id="gameover" class="screen hidden">
       <div class="panel">
         <h2 class="go-title" id="goTitle">💀 BẠN ĐÃ GỤC</h2>
         <p class="stats" id="goStats"></p>
         <div id="goDetail"></div>
+        <div id="goBoard"></div>
         <div class="btn-row">
           <button id="btnRetryWave" class="btn">🔁 Đánh lại</button>
           <button id="btnGoMenu1" class="btn danger">🏠 Về menu</button>
@@ -801,6 +840,7 @@
 <script src="js/game/meta.js" defer></script>
 <script src="js/game/companion.js" defer></script>
 <script src="js/game/melee.js" defer></script>
+<script src="js/game/custom.js" defer></script>
 <script src="js/game/gadgets.js" defer></script>
 <script src="js/game/cored.js" defer></script>
   <script src="js/game/stats.js" defer></script>

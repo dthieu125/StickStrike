@@ -14,7 +14,7 @@ window.Menu = {
     this.game = game;
     const $ = (id) => document.getElementById(id);
     this.el = {
-      menu: $('menu'), pause: $('pause'), gameover: $('gameover'), matchend: $('matchend'), tips: $('tips'), market: $('market'), keys: $('keys'), net: $('net'), settings: $('settings'), mymaps: $('mymaps'), mapeditor: $('mapeditor'), setModal: $('setModal'), achievements: $('achievements'), training: $('training'), missions: $('missions'), meta: $('meta'),
+      menu: $('menu'), pause: $('pause'), gameover: $('gameover'), matchend: $('matchend'), tips: $('tips'), market: $('market'), keys: $('keys'), net: $('net'), settings: $('settings'), mymaps: $('mymaps'), mapeditor: $('mapeditor'), setModal: $('setModal'), achievements: $('achievements'), training: $('training'), missions: $('missions'), meta: $('meta'), custom: $('custom'),
       mapName: $('mapName'), records: $('records'), hatBtn: $('hatBtn'),
       goTitle: $('goTitle'), goStats: $('goStats'),
       meTitle: $('meTitle'), meStats: $('meStats'),
@@ -28,6 +28,21 @@ window.Menu = {
     $('btnContinue').onclick = () => { AudioFX.click(); this.game.continueWave(); };
     // 📅 THỬ THÁCH NGÀY — cùng seed mọi máy trong ngày
     $('btnDaily').onclick = () => { AudioFX.click(); this.game.startDaily(this.maps[this.mapIndex]); };
+    // 🎛️ CHẠY TÙY CHỈNH — mở panel mutator + seed
+    $('btnCustom').onclick = () => { AudioFX.click(); this.show('custom'); this._customRender(true); };
+    $('btnCustomBack').onclick = () => { AudioFX.click(); this.show('menu'); };
+    $('btnCustomStart').onclick = () => {
+      AudioFX.click();
+      if (!window.CustomRun) return;
+      CustomRun.save(this._customForm());
+      this.game.startCustom(this.maps[this.mapIndex]);
+    };
+    ['cusHp', 'cusSpeed'].forEach((id) => {
+      if ($(id)) $(id).oninput = () => this._customRender();
+    });
+    ['cusNoGadget', 'cusBossEarly', 'cusPistol'].forEach((id) => {
+      if ($(id)) $(id).onchange = () => this._customRender();
+    });
     // 🤖 ĐẤU ĐỘI: bấm = MỞ/ĐÓNG panel thiết lập (số người · điểm thắng) — vào trận ở nút ▶ VÀO TRẬN
     $('btnDM').onclick = () => {
       AudioFX.click();
@@ -236,7 +251,12 @@ window.Menu = {
     $('btnQuit').onclick = () => { AudioFX.click(); this.game.toMenu(); };
 
     // game over
-    $('btnRetryWave').onclick = () => { AudioFX.click(); this.game.startWave(); };
+    $('btnRetryWave').onclick = () => {
+      AudioFX.click();
+      // 🎛️ đang chơi custom → chạy lại đúng mutator/seed vừa rồi
+      if (window.Game && Game._customRun && window.CustomRun) this.game.startCustom(Game._waveMap);
+      else this.game.startWave();
+    };
     $('btnGoMenu1').onclick = () => { AudioFX.click(); this.game.toMenu(); };
 
     // kết thúc trận
@@ -786,6 +806,47 @@ window.Menu = {
     }
   },
 
+  /* 🎛️ FORM MUTATOR → object thô (CustomRun.validate sẽ kẹp giá trị) */
+  _customForm() {
+    const v = (id, d) => {
+      const el = document.getElementById(id);
+      return el ? parseFloat(el.value) : d;
+    };
+    const chk = (id) => {
+      const el = document.getElementById(id);
+      return !!(el && el.checked);
+    };
+    const txt = (id) => {
+      const el = document.getElementById(id);
+      return el ? el.value : '';
+    };
+    return {
+      hpMul: v('cusHp', 1), speedMul: v('cusSpeed', 1),
+      noGadgets: chk('cusNoGadget'), bossEarly: chk('cusBossEarly'), pistolOnly: chk('cusPistol'),
+      seed: txt('cusSeed'), name: txt('cusName'),
+    };
+  },
+
+  /* 🎛️ đổ dữ liệu đã lưu vào form + cập nhật nhãn/hệ số điểm */
+  _customRender(fromSave) {
+    if (!window.CustomRun) return;
+    if (fromSave) {
+      const o = CustomRun.load();
+      const put = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+      put('cusHp', o.hpMul); put('cusSpeed', o.speedMul);
+      put('cusSeed', o.seed); put('cusName', o.name);
+      const chk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val; };
+      chk('cusNoGadget', o.noGadgets); chk('cusBossEarly', o.bossEarly); chk('cusPistol', o.pistolOnly);
+    }
+    const o = CustomRun.validate(this._customForm());
+    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    setTxt('cusHpCur', '×' + o.hpMul.toFixed(1));
+    setTxt('cusSpeedCur', '×' + o.speedMul.toFixed(1));
+    setTxt('cusScore', 'Hệ số điểm: ×' + CustomRun.scoreMul(o).toFixed(2) +
+      ' — ' + CustomRun.summary(o));
+    setTxt('customInfo', CustomRun.summary(o) + ' · điểm ×' + CustomRun.scoreMul(o).toFixed(2));
+  },
+
   /* 🌳 CÂY KỸ NĂNG META — 3 nhánh × 4 node × 3 cấp, mua bằng vàng tích luỹ */
   _metaRender() {
     const box = document.getElementById('metaBranches');
@@ -1001,6 +1062,12 @@ window.Menu = {
         if (info) info.textContent = RunSave.label();
       }
     }
+    // 🎛️ nút CHẠY TÙY CHỈNH: hiện tóm tắt mutator đã lưu
+    const cInfo = document.getElementById('customInfo');
+    if (cInfo && window.CustomRun) {
+      const co = CustomRun.load();
+      cInfo.textContent = CustomRun.summary(co) + ' · điểm ×' + CustomRun.scoreMul(co).toFixed(2);
+    }
     // 📅 nút THỬ THÁCH NGÀY: hiện kỷ lục riêng của hôm nay
     const dailyInfo = document.getElementById('dailyInfo');
     if (dailyInfo && window.Daily) {
@@ -1063,13 +1130,13 @@ window.Menu = {
     if (panel !== 'mapeditor' && window.MapEditor && MapEditor.isOpen) MapEditor.close();
     // đóng hộp thoại Cài Đặt nếu đang mở (đổi màn hình = bỏ chỉnh dở)
     if (this.el.setModal) this.el.setModal.classList.add('hidden');
-    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training', 'missions', 'meta'].forEach((id) => {
+    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training', 'missions', 'meta', 'custom'].forEach((id) => {
       this.el[id].classList.toggle('hidden', id !== panel);
     });
   },
   hideAll() {
     if (this.el.setModal) this.el.setModal.classList.add('hidden');
-    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training', 'missions', 'meta'].forEach((id) => this.el[id].classList.add('hidden'));
+    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training', 'missions', 'meta', 'custom'].forEach((id) => this.el[id].classList.add('hidden'));
     // 🛠️ rời màn editor (vào trận / về menu) → dừng vòng vẽ + lưu bản nháp
     if (window.MapEditor && MapEditor.isOpen) MapEditor.close();
   },
@@ -1103,7 +1170,9 @@ window.Menu = {
 
   showGameOver(wave, score, waveRecord, scoreRecord) {
     const isDaily = !!(window.Game && Game._dailyKey);
-    this.el.goTitle.textContent = isDaily ? '📅 HẾT LƯỢT THỬ THÁCH NGÀY' : '💀 BẠN ĐÃ GỤC';
+    const isCustom = !!(window.Game && Game._customRun && window.CustomRun);
+    this.el.goTitle.textContent = isCustom ? '🎛️ HẾT LƯỢT CHẠY TÙY CHỈNH'
+      : (isDaily ? '📅 HẾT LƯỢT THỬ THÁCH NGÀY' : '💀 BẠN ĐÃ GỤC');
     let dailyLine = '';
     if (isDaily && window.Daily) {
       const b = Daily.best(Game._dailyKey);
@@ -1123,16 +1192,31 @@ window.Menu = {
           gr.bestWave + ' · ' + gr.bestScore + ' điểm — bấm 👻 ở menu để bật/tắt</span>';
       }
     }
+    // 🎛️ CHẠY TÙY CHỈNH: nhắc mutator + hệ số đã nhân vào điểm
+    let customLine = '';
+    if (isCustom) {
+      const o = Game._customRun;
+      customLine = '<br><span class="record">🎛️ ' + CustomRun.summary(o) +
+        ' · hệ số ×' + CustomRun.scoreMul(o).toFixed(2) + '</span>' +
+        (Game._customWaveScore ? '<br><span class="market-note">Điểm gốc ' +
+          Game._customWaveScore + ' → sau hệ số ' + score + '</span>' : '');
+    }
     this.el.goStats.innerHTML =
       `Sống sót đến <b>Wave ${wave}</b> · <b>${score} điểm</b>` +
       (waveRecord ? '<br><span class="record">🌟 KỶ LỤC WAVE MỚI!</span>' : '') +
-      (scoreRecord ? '<br><span class="record">🌟 KỶ LỤC ĐIỂM MỚI!</span>' : '') + dailyLine + ghostLine;
+      (scoreRecord ? '<br><span class="record">🌟 KỶ LỤC ĐIỂM MỚI!</span>' : '') + dailyLine + ghostLine + customLine;
     // 📊 THỐNG KÊ CHI TIẾT + 🏆 thành tựu vừa mở trong trận
     const detail = document.getElementById('goDetail');
     if (detail) {
       const snap = (window.Stats) ? Stats.finish() : null;
       detail.innerHTML = (snap ? Stats.html(snap) : '') +
         (window.Achievements ? Achievements.takePendingHtml() : '');
+    }
+    // 🏆 bảng xếp hạng server — chỉ trận custom mới đẩy/lấy top
+    const board = document.getElementById('goBoard');
+    if (board) {
+      if (isCustom) CustomRun.renderBoard(board, Game._customRun);
+      else board.innerHTML = '';
     }
     // 🌐 co-op: chỉ máy CHỦ mới "đánh lại" được (máy 2 phải đợi host)
     const retry = document.getElementById('btnRetryWave');

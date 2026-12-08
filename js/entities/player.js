@@ -511,7 +511,10 @@ window.Player = {
     }
     if (!shopBlocks && window.Gadgets) {
       if (inp.wasPressed('gadgetNext')) Gadgets.cycle(p);
-      if (inp.wasPressed('gadget')) Gadgets.place(p);
+      if (inp.wasPressed('gadget')) {
+        // 🎛️ mutator "KHÔNG GADGET" chặn đặt món
+        if (!(window.CustomRun && CustomRun.blocksGadgets())) Gadgets.place(p);
+      }
     }
 
     /* ── 8. Vật lý + animate ── */

@@ -127,6 +127,8 @@ window.Shop = {
     const list = [];
     // 🔫 súng ĐỘC QUYỀN chợ (Gatling...) KHÔNG bán ở đây — chỉ ở 🏪 CỬA HÀNG (menu chính)
     for (const w of Weapons.list) {
+      // 🎛️ custom "SÚNG LỤC ONLY": tiệm chỉ bán/ nâng súng lục
+      if (window.CustomRun && CustomRun.pistolOnly() && w.id !== 'pistol') continue;
       if (w.price > 0 && !w.marketOnly) {
         list.push({
           kind: 'weapon', w,
@@ -163,6 +165,7 @@ window.Shop = {
     if (!item.afford) { AudioFX.empty(); return; }
     if (item.kind === 'weapon') {
       if (item.owned) return;
+      if (window.CustomRun && CustomRun.pistolOnly() && item.w.id !== 'pistol') return;
       p.money -= item.price;
       p.owned.add(item.w.id);
       p.spare[Weapons.list.indexOf(item.w)] = Infinity; // súng MUA = đạn vô hạn (khác súng LỤM)

@@ -169,22 +169,24 @@
 
   /* ============ API cho menu (DOM) gọi vào ============ */
   window.Game = {
-    startWave(mapId, run, seed) {
+    startWave(mapId, run, seed, custom) {
       AudioFX.ensure();
       mode = 'wave'; paused = false;
       this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false;
       this._soloMode = false;
+      this._customRun = custom || null; // 🎛️ mutator của CHẠY TÙY CHỈNH (null = thường)
       // 🗺️ SINH TỔN chọn map được như Đấu Đội — nhớ lại map để "ĐÁNH LẠI" đúng chỗ
       this._waveMap = (run && run.map) || mapId || this._waveMap || 'deck';
       mapDef = Maps[this._waveMap] || Maps.deck; // map lạ/không có → Boong tàu cho an toàn
       if (!seed) this._dailyKey = null; // trận thường → không tính vào thử thách ngày
       _setupLevel(mapDef);
-      Player.create(Level.spawn, 'P', false); // wave: chỉ có súng lục + súng lục 6 viên
+      const kit0 = (this._customRun && this._customRun.pistolOnly) ? ['pistol'] : false;
+      Player.create(Level.spawn, 'P', kit0); // wave: súng lục + lục 6 viên (custom "lục only" → 1 khẩu)
       // 🌐 co-op LAN: máy host TẠO THÊM người 2 (máy guest gửi phím sang, host mô phỏng hộ)
       if (window.Net && Net.mode === 'host' && Net.peer) {
         Net.initRemoteInp();  // input ẢNH của bạn 2 bắt đầu từ số 0
         Net._monMap = {};     // dựng lại bảng ghép quái theo id
-        Player.create({ x: Level.spawn.x + 46, y: Level.spawn.y }, 'P', false, 1);
+        Player.create({ x: Level.spawn.x + 46, y: Level.spawn.y }, 'P', kit0, 1);
         Player.list[1].color = '#ffb347'; // người 2 màu CAM để phân biệt
         // 🔧 Player.create gán Player.obj = người MỚI NHẤT — phải trả về NGƯỜI 1
         // (không thì host update nhầm người 2, người 1 đóng băng, input đè nhau!)
@@ -210,6 +212,16 @@
         ? ('💾 TIẾP TỤC — Wave ' + Wave.num + ' · ' + Wave.score + ' điểm')
         : ('🌊 ' + mapDef.name + ' — Sống sót hết chồng quái nhé! Súng rải trên map — lụm bằng ' + Input.boundKey('pickup')));
     },
+    /* 🎛️ CHẠY TÙY CHỈNH: mutator + seed, điểm cuối trận × hệ số khó */
+    startCustom(mapId) {
+      if (!window.CustomRun) { showToast('❌ Thiếu module CustomRun'); return false; }
+      const o = CustomRun.begin(CustomRun.current());
+      const seed = CustomRun.seedNum(o);
+      this.startWave(mapId || this._waveMap || 'deck', null, seed, o);
+      showToast('🎛️ CHẠY TÙY CHỈNH — ' + CustomRun.summary(o) +
+        ' · điểm ×' + CustomRun.scoreMul(o).toFixed(2));
+      return true;
+    },
     /* 💾 TIẾP TỤC trận SINH TỒN đang dở (nút ở menu chính) */
     continueWave() {
       const run = (window.RunSave) ? RunSave.restore() : null;
@@ -229,6 +241,7 @@
     startDM(mapId) {
       AudioFX.ensure();
       mode = 'dm'; paused = false;
+      this._customRun = null; // 🎛️ rời chế độ custom
       this._netDMMap = null; // chơi đơn — ĐẤU LẠI sẽ về DM thường
       this._soloMode = false; // không phải 1 vs NHIỀU — ĐẤU LẠI về ĐẤU ĐỘI thường
       this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false;
@@ -251,6 +264,7 @@
     startSolo() {
       AudioFX.ensure();
       mode = 'dm'; paused = false;
+      this._customRun = null;
       this._netDMMap = null; // chơi đơn — ĐẤU LẠI dựng lại trận solo này
       this._soloMode = true; // ĐẤU LẠI = 1 vs NHIỀU lại (menu.js đọc cờ này)
       this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false;
@@ -273,6 +287,7 @@
     startFFA(mapId) {
       AudioFX.ensure();
       mode = 'dm'; paused = false;
+      this._customRun = null;
       this._ffaMode = true; this._ggMode = false; this._bossRush = false; this._coreMode = false;
       this._soloMode = false; this._netDMMap = null;
       mapDef = Maps[mapId] || Maps.deck;
@@ -292,6 +307,7 @@
     startGunGame(mapId) {
       AudioFX.ensure();
       mode = 'dm'; paused = false;
+      this._customRun = null;
       this._ffaMode = false; this._ggMode = true; this._bossRush = false; this._coreMode = false;
       this._soloMode = false; this._netDMMap = null;
       mapDef = Maps[mapId] || Maps.deck;
@@ -315,6 +331,7 @@
     startPractice() {
       AudioFX.ensure();
       mode = 'practice'; paused = false;
+      this._customRun = null;
       this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false;
       this._soloMode = false; this._netDMMap = null;
       mapDef = Maps.practice;
@@ -339,6 +356,7 @@
     startBossRush() {
       AudioFX.ensure();
       mode = 'bossrush'; paused = false;
+      this._customRun = null;
       this._ffaMode = false; this._ggMode = false; this._bossRush = true; this._coreMode = false;
       this._soloMode = false; this._netDMMap = null;
       mapDef = Maps.colosseum || Maps.deck;
@@ -362,6 +380,7 @@
     startCoreDefense(mapId) {
       AudioFX.ensure();
       mode = 'cored'; paused = false;
+      this._customRun = null;
       this._coreMode = true;
       /* map RIÊNG cho giữ lõi: sàn liền mạch, không tường cao làm quái kẹt */
       this._coreMap = 'cored';
@@ -412,6 +431,7 @@
       }
       AudioFX.ensure();
       mode = 'dm'; paused = false;
+      this._customRun = null;
       this._netDMMap = mapId; // nhớ map trận MẠNG — ĐẤU LẠI dựng lại đúng map này
       this._soloMode = false; // trận MẠNG — ĐẤU LẠI về luồng mạng, không phải 1 vs NHIỀU
       this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false;

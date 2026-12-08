@@ -345,6 +345,7 @@ window.Net = {
       /* 🛠️ C3: gadget đã đặt + trạng thái giữ lõi */
       gadgets: (window.Gadgets ? Gadgets.snap() : []),
       cored: (window.CoreDefense ? CoreDefense.snap() : null),
+      raid: (window.Raid ? Raid.snap() : null),
     };
     return snap;
   },
@@ -511,6 +512,7 @@ window.Net = {
     /* 🛠️ C3: gadget host đã đặt — guest dựng lại để vẽ */
     if (window.Gadgets && s.gadgets) Gadgets.applySnap(s.gadgets);
     if (window.CoreDefense && s.cored) CoreDefense.applySnap(s.cored);
+    if (window.Raid && s.raid) Raid.applySnap(s.raid); // 🐲 boss/khiên/đòn của host
 
     /* ── bot đối đầu: map theo id — y hệt cách làm với quái ── */
     if (s.bots) {

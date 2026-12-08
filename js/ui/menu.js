@@ -71,6 +71,8 @@ window.Menu = {
     $('btnBossRushStart').onclick = () => { AudioFX.click(); this.game.startBossRush(); };
     // 🛡️ GIỮ LÕI (C3) — bảo vệ lõi qua các đợt quái, đặt gadget để chặn
     $('btnCore').onclick = () => { AudioFX.click(); this.game.startCoreDefense(this.maps[this.mapIndex]); };
+    // 🐲 RAID BOSS (tính năng 7) — 1 trùm, 2 khiên, 2 người; solo vẫn chơi được
+    $('btnRaid').onclick = () => { AudioFX.click(); this.game.startRaid(); };
     $('btnNet').onclick = () => { AudioFX.click(); this.show('net'); };
     $('btnNetBack').onclick = () => {
       AudioFX.click();
@@ -277,6 +279,9 @@ window.Menu = {
       // 🛡️ GIỮ LÕI: vừa chơi core-defense → ĐẤU LẠI = vào lại đúng map đó
       } else if (this.game._coreMode) {
         this.game.startCoreDefense(this.game._coreMap);
+      // 🐲 RAID BOSS: vừa chơi raid → ĐẤU LẠI = vào lại hang ổ
+      } else if (this.game._raidMode) {
+        this.game.startRaid();
       // 🌐 mạng: vừa chơi ĐỐI ĐẦU LAN → ĐẤU LẠI = dựng lại trận MẠNG cùng map
       //   (máy guest nhận 'start-dm' mới → tự nhảy vào trận, không cần tạo phòng lại)
       } else if (window.Net && Net.mode === 'host' && Net.peer && this.game._netDMMap) {
@@ -1324,6 +1329,34 @@ window.Menu = {
     if (rematch) {
       rematch.textContent = '🔁 Chạy lại';
       rematch.classList.remove('hidden');
+    }
+    this.show('matchend');
+  },
+
+  /* 🐲 RAID BOSS — màn kết thúc: thời gian, kỷ lục, bảng TOP 5 local */
+  showRaidEnd(result) {
+    const r = result || { won: false, time: null, list: [] };
+    const boss = (window.Raid) ? Raid.boss : null;
+    const hpLeft = (boss && boss.maxHp) ? Math.max(0, Math.round(boss.hp / boss.maxHp * 100)) : 0;
+    this.el.meTitle.textContent = r.won ? '🏆 HẠ GỤC RAID BOSS!' : '💀 CẢ ĐỘI ĐÃ GỤC';
+    this.el.meTitle.className = r.won ? 'win-title' : 'lose-title';
+    this.el.meStats.innerHTML = r.won
+      ? 'Thời gian: <b>' + Raid.fmt(r.time) + '</b>' +
+        (r.isRecord ? '<br><span class="record">🌟 KỶ LỤC CÁ NHÂN MỚI!</span>' : '') +
+        (r.rank ? ' · Hạng <b>#' + r.rank + '</b> bảng local' : '')
+      : 'Trùm còn <b>' + hpLeft + '%</b> máu — rủ thêm đồng đội hoặc thử lại nhé!';
+    const detail = document.getElementById('meDetail');
+    if (detail) {
+      const snap = (window.Stats) ? Stats.finish() : null;
+      detail.innerHTML = '<div class="br-board-title">🥇 TOP ' + Config.RAID.TOP +
+        ' THỜI GIAN RAID NHANH NHẤT</div>' + Raid.boardHtml() +
+        (snap ? Stats.html(snap) : '') +
+        (window.Achievements ? Achievements.takePendingHtml() : '');
+    }
+    const rematch = document.getElementById('btnRematch');
+    if (rematch) {
+      rematch.textContent = '🐲 Raid lại';
+      rematch.classList.toggle('hidden', window.Net && Net.mode === 'guest');
     }
     this.show('matchend');
   },

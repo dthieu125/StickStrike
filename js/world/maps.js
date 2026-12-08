@@ -347,6 +347,24 @@ window.Maps = {
     },
   },
 
+  /* ── 🐲 ĐẤU TRƯỜNG RAID BOSS (tính năng 7) ──
+     Sàn phẳng rộng, 2 bệ né hai bên; boss khổng lồ đứng giữa. */
+  raid: {
+    id: 'raid', name: '🐲 Hang Ổ Raid Boss', mode: 'raid',
+    build: () => buildMap(64, 24, (m) => {
+      m.solid(0, 22, 64, 2);                    // sàn liền mạch
+      m.grate(4, 18, 10);                       // bệ né trái
+      m.grate(50, 18, 10);                      // bệ né phải
+      m.grate(11, 19, 4);                       // bậc lên bệ trái
+      m.grate(49, 19, 4);                       // bậc lên bệ phải
+    }),
+    playerSpawn: { x: 18 * 32, y: 22 * 32 - 52 },
+    spawns: {
+      A: [[6 * 32, 704], [10 * 32, 704]],
+      B: [[58 * 32, 704], [54 * 32, 704]],
+    },
+  },
+
   /* ── 🎯 TRƯỜNG BẮN TẬP (map riêng của PHÒNG TẬP) ──
      80×24 ô (2560px): sàn liền mạch, 2 bệ ngắm cao dần, bia vòng đồng tâm,
      bù nhìn tự dựng lại, boss giả lập tự hồi máu + rừng cây tự mọc lại.

@@ -511,6 +511,27 @@ window.Config = {
     KEY: 'ss_bossRush',       // localStorage
   },
 
+  /* ── 🐲 RAID BOSS 2 NGƯỜI (tính năng 7) ──
+   * Bắn sập 2 khiên phụ trong 8s → lõi mở 4s để dồn sát thương.
+   * Boss có 3 đòn: quét tia, mưa bom, gọi lính. Cả 2 gục = thua. */
+  RAID: {
+    BOSS_HP: 4600,          // máu lõi (chỉ ăn được khi lõi mở)
+    BOSS_W: 150, BOSS_H: 150,
+    SHIELD_HP: 520,
+    SHIELD_W: 40, SHIELD_H: 40,
+    SHIELD_ORBIT: 132,      // khoảng cách 2 khiên so với tâm boss
+    SYNC: 8,                // giây phải sập nốt khiên thứ 2
+    OPEN: 4,                // giây lõi mở
+    COUNTDOWN: 4,
+    ATTACK_GAP: 4.2,        // giãn cách giữa 2 đòn
+    BEAM: { TELE: 0.9, SWEEP: 1.3, DMG: 13, TICK: 0.25, WIDTH: 18 },
+    BOMB: { COUNT: 6, SPREAD: 42, FALL: 1.1, RADIUS: 58, DMG: 24 },
+    SUMMON: { COUNT: 4 },
+    RESPAWN: 5,             // một người gục → hồi sinh sau 5s nếu đồng đội còn sống
+    TOP: 5,
+    KEY: 'ss_raid',
+  },
+
   /* ── 📅 THỬ THÁCH HẰNG NGÀY — cùng ngày = cùng seed trên MỌI máy ──
    * Dùng seed theo ngày (Rng.dailySeed) nên bản đồ đường đi, event, modifier
    * và thứ tự quái GIỐNG NHAU cho mọi người chơi trong cùng ngày.

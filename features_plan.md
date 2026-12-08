@@ -24,7 +24,7 @@
 | 4 | 🤖 Bot đồng đội có lệnh | Co-op / AI | 1.5–2 buổi | ✅ xong 07/12/2026 |
 | 5 | 🌳 Cây kỹ năng meta (prestige) | Tiến trình | 2 buổi | ✅ xong 07/12/2026 |
 | 6 | 🎛️ Custom Run + mutator + BXH server | Replayability | 2–3 buổi | ✅ xong 08/12/2026 |
-| 7 | 🐲 Raid boss 2 người | Nội dung | 3 buổi | ⏳ chờ |
+| 7 | 🐲 Raid boss 2 người | Nội dung | 3 buổi | ✅ xong 08/12/2026 |
 | 8 | 🔌 Reconnect + resume phiên LAN | Hạ tầng | 1.5–2 buổi | ✅ xong 08/12/2026 |
 | 9 | ♿ Trợ năng (aim assist · HUD scale · colorblind · gamepad) | Trợ năng | 1–1.5 buổi | ✅ xong 07/12/2026 |
 | 10 | 🧱 Map vô tận ghép phòng | Nội dung | 3–5 buổi | ⏳ chờ |
@@ -109,7 +109,7 @@
 - Host giữ chạy khi guest rớt (tạm dừng 45s hoặc chờ), không kết thúc trận.
 - **Test:** `tests/server.test.js` mở rộng — slot giữ, token đúng/sai, resume nhận `role` + `peer`.
 
-### 7. 🐲 Raid boss 2 người  ⏳
+### 7. 🐲 Raid boss 2 người  ✅ xong 08/12/2026
 - Mode mới: 1 boss lớn, 2 người. Cơ chế: 2 khiên phụ phải bắn hạ cùng lúc trong 8s → lõi mở 4s để dồn dmg.
 - Boss có 3 đòn cần né: quét tia, mưa bom, gọi lính.
 - Thất bại khi cả 2 gục; thắng lưu thời gian top 5 `ss_raid`.
@@ -136,3 +136,4 @@
 | 07/12/2026 | 2 | — | 🗡️ Cận chiến + parry: phím J, chém cung 70px/35 dmg, quái choáng 0.6s, 0.18s đầu đỡ đạn, dội 75% về phía bắn (hitscan + đạn bay), nút mobile, guest gửi `melee`, test `melee.test.js` |
 | 08/12/2026 | 6 | — | 🎛️ Custom run: mutator máu/tốc quái ×0.5–2, không gadget, boss sớm, lục only, seed số/chữ, `ss_custom`, hệ số điểm; màn Cài đặt riêng + goBoard; server `GET/POST /api/scores` lưu `scores.json` top 20/board, lọc payload rác; test `custom.test.js` + `scores.test.js` |
 | 08/12/2026 | 8 | — | 🔌 Reconnect LAN: server cấp token lúc join, giữ slot guest 45s (`NET_GRACE_MS`), `peer-gone`/`resume`/`peer-expire`, token sai `bad-token`; client lưu `ss_netRoom/Token/At/Host`, F5 tự `resume()`, xoá input cũ của bạn 2, host gửi lại gói start (không reset trận); test `net-resume.test.js` + mở rộng `server.test.js` |
+| 08/12/2026 | 7 | — | 🐲 Raid boss: map `raid`, boss 4600 HP + 2 khiên 520, phải sập 2 khiên trong 8s → lõi mở 4s; 3 đòn quét tia/mưa bom/gọi lính; 1 người gục hồi sinh 5s, cả 2 gục = thua; thắng lưu top 5 `ss_raid`; solo + co-op host/guest (snapshot `raid`) + mobile; test `raid.test.js` |

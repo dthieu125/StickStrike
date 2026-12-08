@@ -233,6 +233,17 @@ function getRoom(code) {
   return room;
 }
 
+/* 🔌 GIỮ SLOT 45s khi guest rớt (tính năng 8)
+ * Trong 45s đó server KHÔNG nhận người mới, chỉ nhận đúng token cũ vào lại.
+ * Tests rút ngắn bằng setGraceMs(). */
+let graceMs = Number(process.env.NET_GRACE_MS) > 0 ? Number(process.env.NET_GRACE_MS) : 45000;
+function setGraceMs(ms) { graceMs = Number(ms) > 0 ? Number(ms) : 45000; return graceMs; }
+function getGraceMs() { return graceMs; }
+
+function newToken() {
+  return crypto.randomBytes(12).toString('hex'); // 24 ký tự hex
+}
+
 function onUpgrade(req, sock) {
   const key = req.headers['sec-websocket-key'];
   if (!key) { sock.destroy(); return; }
@@ -252,12 +263,13 @@ function onUpgrade(req, sock) {
     sock.destroy();
   });
 
-  /* ── chọn phòng theo query string ── */
-  let code = 'MAIN', wantsJoin = false;
+  /* ── chọn phòng + token theo query string ── */
+  let code = 'MAIN', wantsJoin = false, token = '';
   try {
     const u = new URL(req.url || '/', 'http://localhost');
     const raw = u.searchParams.get('room');
     wantsJoin = u.searchParams.get('join') === '1';
+    token = u.searchParams.get('token') || '';
     if (raw !== null) {
       const norm = normCode(raw);
       code = norm === 'AUTO' ? newRoomCode() : (norm || 'MAIN');
@@ -272,29 +284,62 @@ function onUpgrade(req, sock) {
     return;
   }
 
-  /* chặn phòng quá đông (2 người là tối đa) */
+  /* 🔌 RESUM: slot guest đang giữ (đã rớt) + đúng token → nhận lại, KHÔNG tạo trận mới */
+  if (wantsJoin && room.guest && room.guest.gone) {
+    if (!token) {
+      // người mới không có token → phòng đang giữ chỗ, báo ĐẦY như cũ
+      wsSend(sock, JSON.stringify({ t: 'full', code }));
+      sock.end();
+      return;
+    }
+    if (token !== room.guest.token) {
+      wsSend(sock, JSON.stringify({ t: 'bad-token', code }));
+      sock.end();
+      return;
+    }
+    const old = room.guest;
+    if (old.timer) { clearTimeout(old.timer); old.timer = null; }
+    const me = { sock, role: 'guest', room, buf: Buffer.alloc(0), token, gone: false };
+    room.guest = me;
+    wsSend(sock, JSON.stringify({ t: 'role', role: 'guest', code, token, resume: true }));
+    if (room.host && room.host.sock && room.host.sock.writable) {
+      wsSend(room.host.sock, JSON.stringify({ t: 'resume' })); // host dựng lại màn cho bạn 2
+    }
+    attachSocket(me);
+    console.log('[' + new Date().toLocaleTimeString() + '] GUEST vào lại phòng ' + code + ' (resume)');
+    return;
+  }
+
+  /* chặn phòng quá đông (2 người là tối đa — slot đang giữ cũng tính) */
   if (room.host && room.guest) {
     wsSend(sock, JSON.stringify({ t: 'full', code }));
     sock.end();
     return;
   }
   const role = room.host ? 'guest' : 'host';
-  const me = { sock, role, room, buf: Buffer.alloc(0) };
+  const me = { sock, role, room, buf: Buffer.alloc(0), token: newToken(), gone: false };
   if (role === 'host') room.host = me; else room.guest = me;
 
-  wsSend(sock, JSON.stringify({ t: 'role', role, code }));
+  wsSend(sock, JSON.stringify({ t: 'role', role, code, token: me.token }));
   console.log('[' + new Date().toLocaleTimeString() + '] ' + role.toUpperCase()
     + ' đã kết nối phòng ' + code + ' (' + sock.remoteAddress + ')');
   if (room.host && room.guest && room.guest.sock) {
     wsSend(room.host.sock, JSON.stringify({ t: 'peer' })); // báo host: bạn 2 đã vào
     console.log('→ PHÒNG ' + code + ' ĐỦ 2 NGƯỜI! Host bấm SINH TỔN để bắt đầu.');
   }
+  attachSocket(me);
+}
 
+/* ── gắn handler cho 1 socket đã vào phòng ── */
+function attachSocket(me) {
+  const sock = me.sock;
   sock.on('data', (chunk) => {
     me.buf = Buffer.concat([me.buf, chunk]);
     /* gỡ frame WebSocket và CHUYỂN TIẾP nguyên văn tin nhắn sang máy kia */
     let msg;
     while ((msg = readFrame(me)) !== null) {
+      // guest bấm thoát (gửi bye) → đánh dấu để close dọn slot NGAY, không giữ 45s
+      try { const j = JSON.parse(msg); if (j && j.t === 'bye') me.leaving = true; } catch (e) { /* không phải JSON */ }
       const r = me.room;
       const other = me.role === 'host' ? r.guest : r.host;
       if (other && other.sock && other.sock.writable) {
@@ -308,16 +353,48 @@ function onUpgrade(req, sock) {
     if (me.gone) return;
     me.gone = true;
     const r = me.room;
-    const other = me.role === 'host' ? r.guest : r.host;
-    if (me.role === 'host') r.host = null; else r.guest = null;
     console.log('[' + new Date().toLocaleTimeString() + '] ' + me.role.toUpperCase()
       + ' đã ngắt kết nối phòng ' + r.code);
-    if (other && other.sock && other.sock.writable) {
-      wsSend(other.sock, JSON.stringify({ t: 'bye' }));
+
+    if (me.role === 'host') {
+      r.host = null;
+      const g = r.guest;
+      if (g) {
+        if (g.timer) { clearTimeout(g.timer); g.timer = null; }
+        if (g.sock && g.sock.writable) wsSend(g.sock, JSON.stringify({ t: 'bye' }));
+      }
+      r.guest = null;
+      if (r.code !== 'MAIN') rooms.delete(r.code);
+      return;
     }
-    // phòng trống → dọn khỏi danh sách (trừ phòng mặc định, giữ cho tương thích)
-    if (!r.host && !r.guest && r.code !== 'MAIN') rooms.delete(r.code);
+
+    const host = r.host;
+    if (me.leaving) { // guest CHỦ ĐỘNG rời → 'bye' đã chuyển tiếp rồi, chỉ trả slot
+      if (r.guest === me) r.guest = null;
+      if (!r.host && !r.guest && r.code !== 'MAIN') rooms.delete(r.code);
+      return;
+    }
+
+    /* guest RỚT ĐỘT NGỘT → giữ slot graceMs, host ở lại trận chờ */
+    me.sock = null;
+    me.goneAt = Date.now();
+    me.timer = setTimeout(() => {
+      me.timer = null;
+      if (r.guest !== me || !me.gone) return;
+      r.guest = null;
+      if (host && host.sock && host.sock.writable) {
+        wsSend(host.sock, JSON.stringify({ t: 'peer-expire' }));
+      }
+      if (!r.host && !r.guest && r.code !== 'MAIN') rooms.delete(r.code);
+    }, graceMs);
+    if (me.timer.unref) me.timer.unref(); // đừng giữ process test sống 45s
+    if (host && host.sock && host.sock.writable) {
+      wsSend(host.sock, JSON.stringify({
+        t: 'peer-gone', grace: Math.max(1, Math.round(graceMs / 1000)),
+      }));
+    }
   });
+
   /* 🔧 máy kia đóng tab / rút mạng (gửi FIN) → PHẢI đáp lại FIN thì socket mới
    * 'close' thật: trả phòng trống cho người khác vào, báo 'bye' cho máy còn lại
    * và server.close() mới kết thúc (trước đây treo tới 90s → "phòng đầy" ảo). */
@@ -405,6 +482,8 @@ module.exports = {
   server, start, PORT, ROOT, lanIPs, MIME, rooms,
   setScoresFile(p) { scoresFile = p; },
   getScoresFile() { return scoresFile; },
+  setGraceMs(ms) { return setGraceMs(ms); },
+  getGraceMs,
 };
 
 /* chạy trực tiếp mới mở cổng (require từ tests thì không) */

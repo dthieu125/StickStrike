@@ -25,7 +25,7 @@
 | 5 | 🌳 Cây kỹ năng meta (prestige) | Tiến trình | 2 buổi | ✅ xong 07/12/2026 |
 | 6 | 🎛️ Custom Run + mutator + BXH server | Replayability | 2–3 buổi | ✅ xong 08/12/2026 |
 | 7 | 🐲 Raid boss 2 người | Nội dung | 3 buổi | ⏳ chờ |
-| 8 | 🔌 Reconnect + resume phiên LAN | Hạ tầng | 1.5–2 buổi | ⏳ chờ |
+| 8 | 🔌 Reconnect + resume phiên LAN | Hạ tầng | 1.5–2 buổi | ✅ xong 08/12/2026 |
 | 9 | ♿ Trợ năng (aim assist · HUD scale · colorblind · gamepad) | Trợ năng | 1–1.5 buổi | ✅ xong 07/12/2026 |
 | 10 | 🧱 Map vô tận ghép phòng | Nội dung | 3–5 buổi | ⏳ chờ |
 
@@ -103,7 +103,7 @@
 - Màn kết thúc gửi điểm nếu là custom/daily; hiện top 20.
 - **Test:** `tests/custom.test.js` + `tests/server.test.js` mở rộng — validate mutator, tính điểm, API lưu/đọc/chặn payload rác.
 
-### 8. 🔌 Reconnect LAN  ⏳
+### 8. 🔌 Reconnect LAN  ✅ xong 08/12/2026
 - Server giữ slot 45s sau khi guest rớt; cấp `token` lúc join.
 - Guest mở lại trang → tự join lại bằng token (localStorage `ss_netToken`) → host nhận `resume`, không tạo trận mới.
 - Host giữ chạy khi guest rớt (tạm dừng 45s hoặc chờ), không kết thúc trận.
@@ -135,3 +135,4 @@
 | 07/12/2026 | 4 | — | 🤖 Bot đồng đội: bật ở Cài đặt (`ss_companion`), spawn team P trong Sinh Tồn/Giữ Lõi, lệnh H (theo tôi/giữ vị trí/tự do), hồi sinh 8s cạnh người chơi, HUD + nút mobile + snapshot co-op, test `companion.test.js` |
 | 07/12/2026 | 2 | — | 🗡️ Cận chiến + parry: phím J, chém cung 70px/35 dmg, quái choáng 0.6s, 0.18s đầu đỡ đạn, dội 75% về phía bắn (hitscan + đạn bay), nút mobile, guest gửi `melee`, test `melee.test.js` |
 | 08/12/2026 | 6 | — | 🎛️ Custom run: mutator máu/tốc quái ×0.5–2, không gadget, boss sớm, lục only, seed số/chữ, `ss_custom`, hệ số điểm; màn Cài đặt riêng + goBoard; server `GET/POST /api/scores` lưu `scores.json` top 20/board, lọc payload rác; test `custom.test.js` + `scores.test.js` |
+| 08/12/2026 | 8 | — | 🔌 Reconnect LAN: server cấp token lúc join, giữ slot guest 45s (`NET_GRACE_MS`), `peer-gone`/`resume`/`peer-expire`, token sai `bad-token`; client lưu `ss_netRoom/Token/At/Host`, F5 tự `resume()`, xoá input cũ của bạn 2, host gửi lại gói start (không reset trận); test `net-resume.test.js` + mở rộng `server.test.js` |

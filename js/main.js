@@ -659,11 +659,25 @@
     if (inp.wasPressed('pause')) showToast('🔒 Chế độ mạng: máy CHỦ điều phối — không pause được');
   }
 
+  /* 🔌 bạn 2 vào lại (server báo 'resume') → gửi LẠI gói bắt đầu để máy nó
+   * dựng lại đúng map/chế độ, còn trạng thái trận vẫn do snapshot host đè lên.
+   * KHÔNG reset wave/quái → không tạo trận mới. */
+  function _resendStart() {
+    if (!(window.Net && Net.mode === 'host' && Net.peer)) return;
+    if (mode === 'wave') Net.send({ t: 'start', mapId: mapDef.id, vw: viewW });
+    else if (mode === 'cored') Net.send({ t: 'start-cored', mapId: mapDef.id, vw: viewW });
+    else if (mode === 'dm') Net.send({
+      t: 'start-dm', mapId: mapDef.id, teamSize: Config.DM.TEAM_SIZE,
+      winKills: Config.DM.WIN_KILLS, vw: viewW,
+    });
+  }
+
   /* BỘ PHÂN TIN NHẮN — host nhận input/yêu cầu của guest, guest nhận snapshot/lệnh */
   function _netMsg(m) {
     if (Net.mode === 'host') {
       switch (m.t) {
         case 'in': Net.applyRemoteInput(m); break;   // phím + chuột của bạn 2
+        case 'resume': _resendStart(); break;        // 🔌 bạn 2 vào lại → dựng lại màn
         case 'node': Wave.chooseNode(m.i); break;    // bạn 2 chọn lá 🗺️
         case 'offer': Wave.chooseOffer(m.i); break;  // bạn 2 chọn modifier ⚡
         case 'perk': if (window.RunPerk) RunPerk.choose(m.i); break; // bạn 2 chọn perk 🎯
@@ -1808,5 +1822,7 @@
   Level.load(Maps.deck, viewW);      // map nền cho menu (nới theo khung nhìn)
   Menu.init(window.Game);
   Menu.show('menu');
+  // 🔌 F5 / mở lại trang khi đang là BẠN 2 → tự vào lại phòng cũ bằng token
+  if (window.Net && Net.resume() && window.Menu && Menu._netPoll) Menu._netPoll();
   GameLoop.start(update, render);
 })();

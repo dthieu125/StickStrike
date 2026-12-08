@@ -13,6 +13,8 @@ window.Net = {
   status: '',
   room: '',           // 🔑 mã phòng (host được server cấp, guest gõ đúng mã)
   localIdx: 0,        // máy mình điều khiển người chơi thứ mấy (host=0, guest=1)
+  token: '',          // 🔌 token giữ slot để vào lại sau khi rớt (tính năng 8)
+  _peerGrace: 0,      // giây còn giữ chỗ cho bạn 2
 
   /* ── GOM EVENT hiệu ứng trong 1 frame (host) → gửi kèm snapshot ── */
   _fxQueue: [],
@@ -45,12 +47,64 @@ window.Net = {
     let url = /:\d+$/.test(addr) ? scheme + addr : scheme + addr + ':' + this.defaultPort();
     // 🔑 mã phòng: có mã → join đúng phòng; không mã → phòng mặc định MAIN (bản cũ)
     const code = String(roomCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    // 💾 nhớ IP đã gõ — mở thẳng file:// rồi F5 vẫn vào lại được
+    try { window.localStorage.setItem('ss_netHost', ip.trim()); } catch (e) { /* bỏ qua */ }
     const sep = url.indexOf('?') === -1 ? '?' : '&';
     url += sep + (code ? 'room=' + encodeURIComponent(code) + '&join=1' : 'room=MAIN');
     return this._open(url, 'guest');
   },
+
+  /* 💾 PHIÊN GUEST — F5 / mở lại trang thì tự vào lại đúng phòng (tính năng 8) */
+  _saveSession(room, token) {
+    try {
+      window.localStorage.setItem('ss_netRoom', room || '');
+      window.localStorage.setItem('ss_netToken', token || '');
+      window.localStorage.setItem('ss_netAt', String(Date.now()));
+    } catch (e) { /* chế độ riêng tư / hết chỗ */ }
+  },
+  _clearSession() {
+    try {
+      window.localStorage.removeItem('ss_netRoom');
+      window.localStorage.removeItem('ss_netToken');
+      window.localStorage.removeItem('ss_netAt');
+      window.localStorage.removeItem('ss_netHost');
+    } catch (e) { /* bỏ qua */ }
+  },
+  /* tự vào lại bằng token đã lưu — gọi lúc mở trang */
+  resume() {
+    let room = '', token = '', at = 0, host = '';
+    try {
+      room = window.localStorage.getItem('ss_netRoom') || '';
+      token = window.localStorage.getItem('ss_netToken') || '';
+      at = +window.localStorage.getItem('ss_netAt') || 0;
+      host = window.localStorage.getItem('ss_netHost') || '';
+    } catch (e) { return false; }
+    if (!room || !token) return false;
+    // quá 10 phút coi như phiên cũ — bỏ, tránh tự vào phòng lạ
+    if (at && Date.now() - at > 10 * 60 * 1000) { this._clearSession(); return false; }
+
+    this._reset('guest');
+    // trang do server phục vụ → dùng đúng host hiện tại; file:// → IP đã lưu
+    let base;
+    const served = location.protocol === 'http:' || location.protocol === 'https:';
+    if (served) {
+      const scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
+      base = scheme + (location.hostname || 'localhost') + ':' + this.defaultPort();
+    } else {
+      if (!host) { this._clearSession(); return false; }
+      const scheme = /^wss:\/\//.test(host) ? 'wss://' : 'ws://';
+      const addr = host.replace(/^wss?:\/\//, '');
+      base = /:\d+$/.test(addr) ? scheme + addr : scheme + addr + ':' + this.defaultPort();
+    }
+    this.status = '🔄 Đang kết nối lại phòng ' + room + '...';
+    const ok = this._open(base + '?room=' + encodeURIComponent(room)
+      + '&join=1&token=' + encodeURIComponent(token), 'guest');
+    if (!ok) this._clearSession();
+    return ok;
+  },
   _reset(mode) {
     this.mode = mode; this.peer = false; this._fxQueue = [];
+    this._peerGrace = 0;
     this.localIdx = mode === 'host' ? 0 : 1;
     this.room = '';
     if (this.ws) { try { this.ws.close(); } catch (e) { /* bỏ qua */ } }
@@ -69,16 +123,47 @@ window.Net = {
       }
       if (m.t === 'no-room') {
         this.status = '❌ Không tìm thấy phòng ' + (m.code || '') + ' — nhờ máy chủ TẠO PHÒNG trước.';
+        this._clearSession();
+        this.mode = 'off'; this.ws = null; return;
+      }
+      if (m.t === 'bad-token') {
+        // 🔌 slot đã bị người khác chiếm hoặc token cũ → không vào lại được
+        this.status = '❌ Phiên cũ không còn hiệu lực — vào phòng lại từ đầu.';
+        this._clearSession();
         this.mode = 'off'; this.ws = null; return;
       }
       if (m.t === 'role') {
         if (m.code) this.room = m.code;
+        if (m.token) this.token = m.token;
+        if (role === 'guest' && m.token && m.code) this._saveSession(m.code, m.token);
         this.status = role === 'host'
           ? (this.room ? '✅ Đã mở phòng ' + this.room + ' — chờ bạn 2...' : '✅ Phòng đã mở — chờ bạn 2...')
-          : '✅ Đã vào phòng ' + (this.room || '') + ' — chờ máy chủ bắt đầu...';
+          : (m.resume
+            ? '🔄 Đã vào lại phòng ' + (this.room || '') + ' — chờ máy chủ dựng lại trận...'
+            : '✅ Đã vào phòng ' + (this.room || '') + ' — chờ máy chủ bắt đầu...');
         return;
       }
       if (m.t === 'peer') { this.peer = true; if (window.showToast) showToast('👥 Bạn 2 đã vào phòng — chọn map rồi bấm SINH TỔN!'); return; }
+      if (m.t === 'peer-gone') {
+        // ⚠️ bạn 2 rớt mạng — GIỮ trận, chờ họ vào lại trong grace giây
+        this.peer = false;
+        this._peerGrace = m.grace || 45;
+        this.clearRemoteInput(); // đừng để người 2 chạy theo input cũ
+        if (window.showToast) showToast('⚠️ Bạn 2 mất kết nối — giữ chỗ ' + this._peerGrace + 's, đang chờ vào lại...');
+        return;
+      }
+      if (m.t === 'peer-expire') {
+        this.peer = false; this._peerGrace = 0;
+        if (window.showToast) showToast('⏳ Bạn 2 không vào lại — phòng đã trả slot trống.');
+        return;
+      }
+      if (m.t === 'resume') {
+        // 🔄 bạn 2 vào lại — host dựng lại màn hình cho họ (main.js nghe tin này)
+        this.peer = true; this._peerGrace = 0;
+        if (window.showToast) showToast('🔄 Bạn 2 đã kết nối lại!');
+        if (this.onMsg) this.onMsg(m);
+        return;
+      }
       if (m.t === 'bye') { this.onDisconnect(); return; }
       if (this.onMsg) this.onMsg(m);
     };
@@ -88,16 +173,29 @@ window.Net = {
   },
   onDisconnect() {
     const wasInGame = this.peer && this.mode !== 'off';
-    this.off();
+    this.off(true); // 🔌 GIỮ token phiên — F5/mở lại trang sẽ tự vào lại
     if (window.showToast && wasInGame) showToast('🔌 Mất kết nối mạng!');
     if (window.Menu && wasInGame) { window.Game && Game.toMenu(); Menu.show('menu'); }
   },
-  off() {
+  /* host xoá input cũ của bạn 2 để nhân vật không chạy theo phím đã nhả */
+  clearRemoteInput() {
+    const r = this.remoteInp;
+    if (!r) return;
+    for (const k in r._down) r._down[k] = false;
+    for (const k in r._prev) r._prev[k] = false;
+    r._pressed = {};
+    r.mouse.down = false; r.mouse.pressed = false;
+    r.mouse.rdown = false; r.mouse.rpressed = false;
+    r._prevMP = false; r._prevRP = false;
+  },
+  off(keepSession) {
     // báo máy kia mình đi rồi mới đứt (guest về menu / host đóng trận)
     if (this.ws && this.ws.readyState === 1) {
       try { this.ws.send(JSON.stringify({ t: 'bye' })); } catch (e) { /* bỏ qua */ }
     }
+    if (!keepSession) this._clearSession(); // chủ động thoát → xoá phiên
     this.mode = 'off'; this.peer = false; this.status = ''; this._fxQueue = [];
+    this._peerGrace = 0; this.token = '';
     this.room = '';
     this._monMap = {}; this._botMap = {}; this.snap = null;
     if (this.ws) { try { this.ws.close(); } catch (e) { /* bỏ qua */ } }

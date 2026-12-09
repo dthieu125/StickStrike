@@ -532,6 +532,21 @@ window.Config = {
     KEY: 'ss_raid',
   },
 
+  /* ── 🧱 MAP VÔ TẬN (tính năng 10) — ghép phòng bằng cửa ──
+   * Mỗi dải = ROOMS phòng nối tiếp; hết dải sinh dải kế (vô tận).
+   * Độ khó quái tăng theo số phòng đã vào; mỗi CHECKPOINT phòng
+   * lưu `ss_endless` để chết vẫn vào lại đúng chỗ. */
+  ENDLESS: {
+    ROOMS: 8,               // số phòng mỗi dải
+    MIN_W: 20, MAX_W: 26,   // bề rộng phòng (ô)
+    CHECKPOINT: 5,          // cứ 5 phòng lưu 1 lần
+    HP_PER_ROOM: 0.12,      // +12% máu quái mỗi phòng
+    SPEED_PER_ROOM: 0.04,   // +4% tốc độ mỗi phòng
+    MAX_HP: 3.0,
+    MAX_SPEED: 1.8,
+    KEY: 'ss_endless',      // { cp: {seed,batch,room}, best: {room,seed} }
+  },
+
   /* ── 📅 THỬ THÁCH HẰNG NGÀY — cùng ngày = cùng seed trên MỌI máy ──
    * Dùng seed theo ngày (Rng.dailySeed) nên bản đồ đường đi, event, modifier
    * và thứ tự quái GIỐNG NHAU cho mọi người chơi trong cùng ngày.

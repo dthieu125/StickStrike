@@ -27,7 +27,7 @@
 | 7 | 🐲 Raid boss 2 người | Nội dung | 3 buổi | ✅ xong 08/12/2026 |
 | 8 | 🔌 Reconnect + resume phiên LAN | Hạ tầng | 1.5–2 buổi | ✅ xong 08/12/2026 |
 | 9 | ♿ Trợ năng (aim assist · HUD scale · colorblind · gamepad) | Trợ năng | 1–1.5 buổi | ✅ xong 07/12/2026 |
-| 10 | 🧱 Map vô tận ghép phòng | Nội dung | 3–5 buổi | ⏳ chờ |
+| 10 | 🧱 Map vô tận ghép phòng | Nội dung | 3–5 buổi | ✅ xong 09/12/2026 |
 
 **Thứ tự làm:** `3 → 1 → 9 → 5 → 4 → 2 → 6 → 8 → 7 → 10`.
 
@@ -115,11 +115,12 @@
 - Thất bại khi cả 2 gục; thắng lưu thời gian top 5 `ss_raid`.
 - **Test:** `tests/raid.test.js` — trạng thái, hạ khiên, cửa sổ lõi, thắng/thua, lưu top.
 
-### 10. 🧱 Map vô tận  ⏳
-- Ghép phòng từ template (hành lang / giếng / đấu trường) thành map dài vô tận, cửa nối.
-- Seed chia sẻ, độ khó tăng theo phòng, checkpoint mỗi 5 phòng.
-- Tái dùng `Rng`, `Level.load`, `Wave`; map sinh ra có thể lưu/import như map thường.
-- **Test:** `tests/endless.test.js` — sinh phòng nối liền, seed tái lập, cửa đi được, checkpoint.
+### 10. 🧱 Map vô tận  ✅ xong 09/12/2026
+- Ghép phòng từ template (hành lang / giếng / đấu trường / cầu treo) thành dải dài, cửa nối 4 ô; hết dải sinh dải kế (vô tận).
+- Seed chia sẻ dạng `END-XXXX` (nhập số/chữ/mã đều được); cùng seed = cùng dãy phòng.
+- Độ khó tăng theo phòng (+12% máu, +4% tốc mỗi phòng, có trần); checkpoint mỗi 5 phòng ở `ss_endless`, kỷ lục là số phòng.
+- Tái dùng `Rng`, `Level.load`, `Wave`; map sinh ra là mapDef thường nên nạp/xuất được như map viết tay; co-op host/guest đồng bộ seed+batch, mobile dùng chung UI.
+- **Test:** `tests/endless.test.js` — sinh phòng nối liền, seed tái lập, cửa đi được, checkpoint, độ khó, sang dải kế, `Level.load`.
 
 ---
 
@@ -137,3 +138,4 @@
 | 08/12/2026 | 6 | — | 🎛️ Custom run: mutator máu/tốc quái ×0.5–2, không gadget, boss sớm, lục only, seed số/chữ, `ss_custom`, hệ số điểm; màn Cài đặt riêng + goBoard; server `GET/POST /api/scores` lưu `scores.json` top 20/board, lọc payload rác; test `custom.test.js` + `scores.test.js` |
 | 08/12/2026 | 8 | — | 🔌 Reconnect LAN: server cấp token lúc join, giữ slot guest 45s (`NET_GRACE_MS`), `peer-gone`/`resume`/`peer-expire`, token sai `bad-token`; client lưu `ss_netRoom/Token/At/Host`, F5 tự `resume()`, xoá input cũ của bạn 2, host gửi lại gói start (không reset trận); test `net-resume.test.js` + mở rộng `server.test.js` |
 | 08/12/2026 | 7 | — | 🐲 Raid boss: map `raid`, boss 4600 HP + 2 khiên 520, phải sập 2 khiên trong 8s → lõi mở 4s; 3 đòn quét tia/mưa bom/gọi lính; 1 người gục hồi sinh 5s, cả 2 gục = thua; thắng lưu top 5 `ss_raid`; solo + co-op host/guest (snapshot `raid`) + mobile; test `raid.test.js` |
+| 09/12/2026 | 10 | — | 🧱 Map vô tận: `js/game/endless.js` ghép 8 phòng/dải bằng cửa 4 ô, 4 khuôn phòng, seed `END-XXXX`; độ khó +12% máu/+4% tốc mỗi phòng; checkpoint mỗi 5 phòng `ss_endless`; hết dải sinh dải kế; panel seed/TIẾP TỤC ở menu; host/guest đồng bộ seed+batch (`start`/`endless-next`); không ghi kỷ lục wave/ngày thường; test `endless.test.js` (8 ca) |

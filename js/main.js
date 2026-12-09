@@ -172,8 +172,13 @@
     startWave(mapId, run, seed, custom) {
       AudioFX.ensure();
       mode = 'wave'; paused = false;
-      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false; this._raidMode = false;
+      /* 🧱 MAP VÔ TẬN: startEndless() đặt cờ này trước khi gọi startWave —
+       * giữ qua bước reset cờ bên dưới (nếu không sẽ bị xoá như mode thường). */
+      const pendingEndless = this._pendingEndless || null;
+      this._pendingEndless = null;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false; this._raidMode = false; this._endlessMode = false;
       this._soloMode = false;
+      this._endlessMode = !!pendingEndless;
       this._customRun = custom || null; // 🎛️ mutator của CHẠY TÙY CHỈNH (null = thường)
       // 🗺️ SINH TỔN chọn map được như Đấu Đội — nhớ lại map để "ĐÁNH LẠI" đúng chỗ
       this._waveMap = (run && run.map) || mapId || this._waveMap || 'deck';
@@ -191,7 +196,12 @@
         // 🔧 Player.create gán Player.obj = người MỚI NHẤT — phải trả về NGƯỜI 1
         // (không thì host update nhầm người 2, người 1 đóng băng, input đè nhau!)
         Player.obj = Player.list[0];
-        Net.send({ t: 'start', mapId: mapDef.id, vw: viewW }); // gửi đúng map + khung nhìn đang chọn
+        Net.send({
+          t: 'start', mapId: mapDef.id, vw: viewW,
+          endlessSeed: pendingEndless ? pendingEndless.seed : 0,
+          endlessBatch: pendingEndless ? pendingEndless.batch : 0,
+          endlessStart: pendingEndless ? pendingEndless.startRoom : 0,
+        }); // gửi đúng map + khung nhìn đang chọn (+ seed vô tận nếu có)
       }
       // 🎯 PERK ĐẦU RUN: run mới mở 3 lựa chọn; TIẾP TỤC thì áp lại perk đã chọn
       if (window.RunPerk) RunPerk.start(run ? run.perk : null);
@@ -222,6 +232,36 @@
         ' · điểm ×' + CustomRun.scoreMul(o).toFixed(2));
       return true;
     },
+    /* 🧱 MAP VÔ TẬN (tính năng 10) — ghép phòng bằng cửa, seed chia sẻ,
+     * checkpoint mỗi 5 phòng. `resume` = vào lại checkpoint đã lưu. */
+    startEndless(seed, resume) {
+      if (!window.Endless) { showToast('❌ Thiếu module Endless'); return false; }
+      const E = Config.ENDLESS;
+      let s = 0, batch = 0, startRoom = 0;
+      if (resume) {
+        const cp = Endless.checkpoint();
+        if (cp) {
+          s = cp.seed;
+          batch = cp.batch;
+          startRoom = cp.room - batch * E.ROOMS;
+          if (!(startRoom >= 0 && startRoom < E.ROOMS)) startRoom = 0;
+        } else {
+          showToast('🔁 Chưa có checkpoint vô tận — bắt đầu run mới');
+        }
+      }
+      if (!s) s = Endless.seedNum(seed) || Endless.randomSeed();
+      const def = Endless.gen(s, { batch, startRoom });
+      Maps.endless = def;                       // 🗺️ map SINH RA dùng như map thường
+      this._pendingEndless = { seed: s, batch, startRoom };
+      this.startWave('endless', null, s);       // tái dùng toàn bộ máy SINH TỒN
+      Endless.begin(s, { batch, startRoom, def });
+      Endless.tick(Level.spawn.x - Level.offsetX, true); // đếm phòng xuất phát (không toast)
+      this._endlessSeed = s;
+      this._dailyKey = null; // 🧱 không tính vào thử thách ngày
+      showToast('🧱 VÔ TẬN ' + Endless.code(s) + ' — phòng ' +
+        (batch * E.ROOMS + startRoom + 1) + ' · qua cửa bên phải để đi tiếp!');
+      return true;
+    },
     /* 💾 TIẾP TỤC trận SINH TỒN đang dở (nút ở menu chính) */
     continueWave() {
       const run = (window.RunSave) ? RunSave.restore() : null;
@@ -244,7 +284,7 @@
       this._customRun = null; // 🎛️ rời chế độ custom
       this._netDMMap = null; // chơi đơn — ĐẤU LẠI sẽ về DM thường
       this._soloMode = false; // không phải 1 vs NHIỀU — ĐẤU LẠI về ĐẤU ĐỘI thường
-      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false; this._raidMode = false;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false; this._raidMode = false; this._endlessMode = false;
       mapDef = Maps[mapId];
       _setupLevel(mapDef);
       // bạn đứng vào đội hình đội A (điểm spawn đầu tiên của đội)
@@ -267,7 +307,7 @@
       this._customRun = null;
       this._netDMMap = null; // chơi đơn — ĐẤU LẠI dựng lại trận solo này
       this._soloMode = true; // ĐẤU LẠI = 1 vs NHIỀU lại (menu.js đọc cờ này)
-      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false; this._raidMode = false;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false; this._raidMode = false; this._endlessMode = false;
       mapDef = Maps.colosseum;
       _setupLevel(mapDef);
       const sp = mapDef.spawns.A[0]; // góc trái — bot đỏ spawn DÃI khắp map rộng
@@ -288,7 +328,7 @@
       AudioFX.ensure();
       mode = 'dm'; paused = false;
       this._customRun = null;
-      this._ffaMode = true; this._ggMode = false; this._bossRush = false; this._coreMode = false; this._raidMode = false;
+      this._ffaMode = true; this._ggMode = false; this._bossRush = false; this._coreMode = false; this._raidMode = false; this._endlessMode = false;
       this._soloMode = false; this._netDMMap = null;
       mapDef = Maps[mapId] || Maps.deck;
       _setupLevel(mapDef);
@@ -308,7 +348,7 @@
       AudioFX.ensure();
       mode = 'dm'; paused = false;
       this._customRun = null;
-      this._ffaMode = false; this._ggMode = true; this._bossRush = false; this._coreMode = false; this._raidMode = false;
+      this._ffaMode = false; this._ggMode = true; this._bossRush = false; this._coreMode = false; this._raidMode = false; this._endlessMode = false;
       this._soloMode = false; this._netDMMap = null;
       mapDef = Maps[mapId] || Maps.deck;
       _setupLevel(mapDef);
@@ -332,7 +372,7 @@
       AudioFX.ensure();
       mode = 'practice'; paused = false;
       this._customRun = null;
-      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false; this._raidMode = false;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false; this._raidMode = false; this._endlessMode = false;
       this._soloMode = false; this._netDMMap = null;
       mapDef = Maps.practice;
       _setupLevel(mapDef);
@@ -357,7 +397,7 @@
       AudioFX.ensure();
       mode = 'bossrush'; paused = false;
       this._customRun = null;
-      this._ffaMode = false; this._ggMode = false; this._bossRush = true; this._coreMode = false; this._raidMode = false;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = true; this._coreMode = false; this._raidMode = false; this._endlessMode = false;
       this._soloMode = false; this._netDMMap = null;
       mapDef = Maps.colosseum || Maps.deck;
       _setupLevel(mapDef);
@@ -382,7 +422,7 @@
       mode = 'cored'; paused = false;
       this._customRun = null;
       this._coreMode = true;
-      this._raidMode = false;
+      this._raidMode = false; this._endlessMode = false;
       /* map RIÊNG cho giữ lõi: sàn liền mạch, không tường cao làm quái kẹt */
       this._coreMap = 'cored';
       this._ffaMode = false; this._ggMode = false; this._bossRush = false;
@@ -432,6 +472,7 @@
       this._customRun = null;
       this._coreMode = false;
       this._raidMode = true;
+      this._endlessMode = false;
       this._raidMap = 'raid';
       this._ffaMode = false; this._ggMode = false; this._bossRush = false;
       this._soloMode = false; this._netDMMap = null;
@@ -481,7 +522,7 @@
       this._customRun = null;
       this._netDMMap = mapId; // nhớ map trận MẠNG — ĐẤU LẠI dựng lại đúng map này
       this._soloMode = false; // trận MẠNG — ĐẤU LẠI về luồng mạng, không phải 1 vs NHIỀU
-      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false; this._raidMode = false;
+      this._ffaMode = false; this._ggMode = false; this._bossRush = false; this._coreMode = false; this._raidMode = false; this._endlessMode = false;
       mapDef = Maps[mapId];
       _setupLevel(mapDef);
       // MÁY HOST = ĐỘI A (xanh lá) · MÁY GUEST = ĐỘI B (đỏ) — mỗi đội 1 người thật
@@ -505,8 +546,46 @@
       paused = false;
       Menu.hideAll();
     },
+    /* 🧱 đi hết dải phòng → sinh dải kế tiếp, dời cả đội sang đầu dải mới */
+    endlessNextBatch() {
+      if (!this._endlessMode || !window.Endless) return false;
+      const def = Endless.nextBatch();
+      if (!def) return false;
+      Maps.endless = def;
+      mapDef = def;
+      Level.load(def, viewW);
+      Bullets.clear(); Monsters.clear(); Pickups.clear(); Trees.clear();
+      if (window.Props) Props.clear();
+      if (window.Hazards) Hazards.clear();
+      if (window.Gadgets) Gadgets.clear();
+      Trees.spawnForMap(def);
+      if (window.Props) Props.spawnForMap(def);
+      if (window.Hazards) Hazards.spawnForMap(def);
+      Pickups.spawnForMap(def, false);
+      const sp = def.spawns;
+      Wave.spawnPoints = (sp && sp.A)
+        ? [...sp.A, ...sp.B].map((s) => [s[0] + Level.offsetX, s[1]])
+        : Config.WAVE.SPAWNS;
+      /* giữ nguyên máu/vàng/súng — chỉ DỜI VỊ TRÍ sang đầu dải mới */
+      for (let i = 0; i < Player.list.length; i++) {
+        const pl = Player.list[i];
+        pl.x = Level.spawn.x + i * 46;
+        pl.y = Level.spawn.y;
+        pl.vx = 0; pl.vy = 0;
+      }
+      Player.obj = Player.list[0];
+      if (window.Companion) Companion.reset(Level.spawn); // 🤖 bot theo sang dải mới
+      if (window.Net && Net.mode === 'host' && Net.peer) {
+        Net.send({ t: 'endless-next', seed: Endless.seed, batch: Endless.batch, vw: viewW });
+      }
+      showToast('🧱 DẢI MỚI — phòng ' +
+        (Endless.batch * Config.ENDLESS.ROOMS + 1) + ' · đi tiếp nào!');
+      if (window.AudioFX) AudioFX._tone(300, 700, 0.4, 'triangle', 0.12);
+      return true;
+    },
     toMenu() {
       mode = 'menu'; paused = false;
+      this._endlessMode = false;
       if (window.Stats) Stats.stop(); // 📊 thoát giữa trận: không cộng vào tổng
       if (window.Mobile) { Mobile._resetTouch(); Mobile.setVisible(false); } // 📱 tắt nút cảm ứng + xoá phím ma
       Wave.reset(); Match.reset();
@@ -559,7 +638,17 @@
   function _guestStart(m) {
     AudioFX.ensure();
     mode = 'wave'; paused = false;
-    mapDef = Maps[m.mapId] || Maps.deck;
+    if (window.Game) window.Game._endlessMode = !!m.endlessSeed; // 🧱 biết đây là vô tận hay không
+    if (m.endlessSeed && window.Endless) {
+      /* 🧱 host chơi VÔ TẬN → guest tự sinh lại y hệt từ seed + batch */
+      const def = Endless.gen(m.endlessSeed, {
+        batch: m.endlessBatch | 0 || 0, startRoom: m.endlessStart | 0 || 0,
+      });
+      Maps.endless = def;
+      mapDef = def;
+    } else {
+      mapDef = Maps[m.mapId] || Maps.deck;
+    }
     _syncNetView(m.vw);          // 🪟 cùng khung nhìn với host
     _setupLevel(mapDef);
     // 2 entity người que ĐỂ VẼ: số 1 là đồng đội, số 2 là MÌNH (snapshot host sẽ ghi đè dữ liệu)
@@ -582,6 +671,34 @@
     Menu.hideAll();
     AudioFX.startMusic();
     showToast('🤝 Đã vào trận! Bạn là NGƯỜI 2 (màu cam) — giữ gần đồng đội để cứu nhau.');
+  }
+
+  /* 🧱 MÁY GUEST: host sang DẢI PHÒNG kế → sinh lại map từ seed + batch */
+  function _guestEndlessNext(m) {
+    if (!window.Endless) return;
+    const def = Endless.gen(m.seed, { batch: m.batch | 0 || 0, startRoom: 0 });
+    Maps.endless = def;
+    mapDef = def;
+    _syncNetView(m.vw);
+    Level.load(def, viewW);
+    Endless._use(def);
+    Endless.seed = def.endless.seed;
+    Endless.batch = def.endless.batch;
+    Bullets.clear(); Monsters.clear(); Pickups.clear(); Trees.clear();
+    if (window.Props) Props.clear();
+    if (window.Hazards) Hazards.clear();
+    if (window.Gadgets) Gadgets.clear();
+    Trees.spawnForMap(def);
+    if (window.Hazards) Hazards.spawnForMap(def);
+    for (let i = 0; i < Player.list.length; i++) {
+      const pl = Player.list[i];
+      pl.x = Level.spawn.x + i * 46;
+      pl.y = Level.spawn.y;
+      pl.vx = 0; pl.vy = 0;
+    }
+    Player.obj = Player.list[Math.min(1, Player.list.length - 1)] || Player.list[0];
+    Net._monMap = {}; Net._botMap = {};
+    showToast('🧱 DẢI MỚI — phòng ' + ((m.batch | 0) * Config.ENDLESS.ROOMS + 1) + ' (đồng bộ máy chủ)');
   }
 
   /* ⚔️ MÁY GUEST nhận "bắt đầu ĐỐI ĐẦU" → dựng map + 2 người que đội A/B (chỉ để VẼ) */
@@ -746,7 +863,15 @@
    * KHÔNG reset wave/quái → không tạo trận mới. */
   function _resendStart() {
     if (!(window.Net && Net.mode === 'host' && Net.peer)) return;
-    if (mode === 'wave') Net.send({ t: 'start', mapId: mapDef.id, vw: viewW });
+    if (mode === 'wave') {
+      const endless = (window.Game && window.Game._endlessMode && window.Endless) ? true : false;
+      Net.send({
+        t: 'start', mapId: mapDef.id, vw: viewW,
+        endlessSeed: endless ? Endless.seed : 0,
+        endlessBatch: endless ? Endless.batch : 0,
+        endlessStart: 0,
+      });
+    }
     else if (mode === 'cored') Net.send({ t: 'start-cored', mapId: mapDef.id, vw: viewW });
     else if (mode === 'raid') Net.send({ t: 'start-raid', mapId: mapDef.id, vw: viewW });
     else if (mode === 'dm') Net.send({
@@ -848,6 +973,7 @@
         case 'start-dm': _guestStartDM(m); break; // ⚔️ host bắt đầu trận ĐỐI ĐẦU
         case 'start-cored': _guestStartCore(m); break; // 🛡️ host bắt đầu GIỮ LÕI
         case 'start-raid': _guestStartRaid(m); break; // 🐲 host bắt đầu RAID BOSS
+        case 'endless-next': _guestEndlessNext(m); break; // 🧱 host sang dải phòng kế
         case 'view': { // 🪟 host kéo cửa sổ → guest dùng cùng khung nhìn, map không lệch
           _syncNetView(m.w);
           const dx = Level.refit(viewW);
@@ -1012,6 +1138,15 @@
     if (mode === 'wave') {
       Wave.update(dt);
       if (window.Ghost) Ghost.update(dt, Wave); // 👻 C6: ghi + phát lại bóng ma kỷ lục
+      /* 🧱 MAP VÔ TẬN: đếm phòng (checkpoint mỗi 5 phòng) + hết dải → sinh dải kế.
+       * Chỉ host/chơi đơn mô phỏng — guest nhận 'endless-next' từ host. */
+      if (window.Endless && window.Game && window.Game._endlessMode
+        && !(window.Net && Net.mode === 'guest') && p) {
+        let ex = p.x - Level.offsetX;
+        for (const pl of Player.list) ex = Math.max(ex, pl.x - Level.offsetX); // 🤝 đi xa nhất
+        Endless.tick(ex);
+        if (Endless.needsNext(ex)) window.Game.endlessNextBatch();
+      }
       // bấm B mở cửa hàng khi đang nghỉ giữa các đợt (đang chọn lá 🗺️ thì KHÔNG)
       if (inp.wasPressed('buy') && Wave.state === 'intermission') {
         if (Wave.resting) Shop.setOpen(false); // 🏪 đang NGHỈ tiệm: B = đóng tiệm → chọn lại đường

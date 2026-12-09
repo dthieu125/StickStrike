@@ -86,7 +86,7 @@ window.Wave = {
     this.state = 'countdown';
     this.timer = Config.WAVE.COUNTDOWN;
     // 👻 C6: bắt đầu ghi bóng ma của trận (tắt/guest/custom thì Ghost tự bỏ qua)
-    if (window.Ghost && !(window.Game && Game._customRun)) {
+    if (window.Ghost && !(window.Game && Game._customRun) && !(window.Game && Game._endlessMode)) {
       Ghost.start((window.Game && Game._waveMap) || 'deck', this.seed);
     }
   },
@@ -400,6 +400,12 @@ window.Wave = {
           // 🎛️ CUSTOM: máu/tốc quái × theo mutator đã chọn
           const CR = (window.Game && Game._customRun) || null;
           if (CR) { hpMul *= CR.hpMul || 1; spdMul *= CR.speedMul || 1; }
+          // 🧱 VÔ TẬN: độ khó tăng theo số phòng đã đi qua
+          if (window.Game && Game._endlessMode && window.Endless) {
+            const em = Endless.mult();
+            hpMul *= em.hp;
+            spdMul *= em.speed;
+          }
           // 🧬 ELITE AFFIX: node elite (theo tỉ lệ) + boss nhỏ (luôn có) — boss lớn KHÔNG affix
           let affix = null;
           const AF = Config.WAVE.ELITE_AFFIX;
@@ -511,7 +517,8 @@ window.Wave = {
     this.nextNodes = null;
     window.Nodes && Nodes.hide();
     // 💀 gục = hết lượt → xoá checkpoint (không cho "tiếp tục" trận đã thua)
-    if (window.RunSave) RunSave.clear();
+    const endless = !!(window.Game && Game._endlessMode);
+    if (window.RunSave && !endless) RunSave.clear();
     // 🎛️ CHẠY TÙY CHỈNH: điểm × hệ số khó, bảng riêng, không lẫn kỷ lục thường
     const CR = (window.Game && Game._customRun) || null;
     let shownScore = this.score, recW = false, recS = false;
@@ -519,6 +526,10 @@ window.Wave = {
       shownScore = CustomRun.finalScore(this.score, CR);
       if (window.Game) Game._customWaveScore = this.score;
       CustomRun.submit(this.num, shownScore, CR); // lỗi mạng thì bỏ qua
+    } else if (endless) {
+      /* 🧱 VÔ TẬN: kỷ lục là SỐ PHÒNG (Endless.best) + checkpoint riêng —
+       * không ghi lẫn kỷ lục wave/ngày thường. */
+      shownScore = this.score;
     } else {
       // lưu kỷ lục
       const bestWave = Save.getNum('ss_bestWave', 0);
@@ -534,7 +545,7 @@ window.Wave = {
       }
     }
     // 👻 C6: chốt bóng ma (lưu nếu trận này tốt hơn kỷ lục của map)
-    if (window.Ghost && !CR) Ghost.stop(this);
+    if (window.Ghost && !CR && !endless) Ghost.stop(this);
     Menu.showGameOver(this.num, shownScore, recW, recS);
   },
 };

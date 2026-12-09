@@ -48,6 +48,8 @@ window.RunSave = {
   /* gọi ở mỗi lần dọn wave (wave.js) — ghi checkpoint */
   save() {
     try {
+      // 🧱 vô tận có checkpoint riêng (`ss_endless`), không ghi đè run thường
+      if (window.Game && Game._endlessMode) return false;
       const d = this._payload();
       if (!d) return false;
       // không lưu khi đã gục / đã kết thúc

@@ -14,7 +14,7 @@ window.Menu = {
     this.game = game;
     const $ = (id) => document.getElementById(id);
     this.el = {
-      menu: $('menu'), pause: $('pause'), gameover: $('gameover'), matchend: $('matchend'), tips: $('tips'), market: $('market'), keys: $('keys'), net: $('net'), settings: $('settings'), mymaps: $('mymaps'), mapeditor: $('mapeditor'), setModal: $('setModal'), achievements: $('achievements'), training: $('training'), missions: $('missions'), meta: $('meta'), custom: $('custom'),
+      menu: $('menu'), pause: $('pause'), gameover: $('gameover'), matchend: $('matchend'), tips: $('tips'), market: $('market'), keys: $('keys'), net: $('net'), settings: $('settings'), mymaps: $('mymaps'), mapeditor: $('mapeditor'), setModal: $('setModal'), achievements: $('achievements'), training: $('training'), missions: $('missions'), meta: $('meta'), custom: $('custom'), endless: $('endless'),
       mapName: $('mapName'), records: $('records'), hatBtn: $('hatBtn'),
       goTitle: $('goTitle'), goStats: $('goStats'),
       meTitle: $('meTitle'), meStats: $('meStats'),
@@ -43,6 +43,15 @@ window.Menu = {
     ['cusNoGadget', 'cusBossEarly', 'cusPistol'].forEach((id) => {
       if ($(id)) $(id).onchange = () => this._customRender();
     });
+    // 🧱 MAP VÔ TẬN — panel seed + checkpoint + kỷ lục phòng
+    $('btnEndless').onclick = () => { AudioFX.click(); this.show('endless'); this._endlessRender(); };
+    $('btnEndlessBack').onclick = () => { AudioFX.click(); this.show('menu'); };
+    $('btnEndlessStart').onclick = () => {
+      AudioFX.click();
+      const el = document.getElementById('endSeed');
+      this.game.startEndless(el ? el.value : '', false);
+    };
+    $('btnEndlessResume').onclick = () => { AudioFX.click(); this.game.startEndless(null, true); };
     // 🤖 ĐẤU ĐỘI: bấm = MỞ/ĐÓNG panel thiết lập (số người · điểm thắng) — vào trận ở nút ▶ VÀO TRẬN
     $('btnDM').onclick = () => {
       AudioFX.click();
@@ -255,8 +264,10 @@ window.Menu = {
     // game over
     $('btnRetryWave').onclick = () => {
       AudioFX.click();
+      // 🧱 vô tận: chết → vào lại CHECKPOINT gần nhất (mỗi 5 phòng)
+      if (window.Game && Game._endlessMode && window.Endless) this.game.startEndless(Endless.seed, true);
       // 🎛️ đang chơi custom → chạy lại đúng mutator/seed vừa rồi
-      if (window.Game && Game._customRun && window.CustomRun) this.game.startCustom(Game._waveMap);
+      else if (window.Game && Game._customRun && window.CustomRun) this.game.startCustom(Game._waveMap);
       else this.game.startWave();
     };
     $('btnGoMenu1').onclick = () => { AudioFX.click(); this.game.toMenu(); };
@@ -282,6 +293,9 @@ window.Menu = {
       // 🐲 RAID BOSS: vừa chơi raid → ĐẤU LẠI = vào lại hang ổ
       } else if (this.game._raidMode) {
         this.game.startRaid();
+      // 🧱 VÔ TẬN: vừa chơi vô tận → vào lại checkpoint gần nhất
+      } else if (this.game._endlessMode && window.Endless) {
+        this.game.startEndless(Endless.seed, true);
       // 🌐 mạng: vừa chơi ĐỐI ĐẦU LAN → ĐẤU LẠI = dựng lại trận MẠNG cùng map
       //   (máy guest nhận 'start-dm' mới → tự nhảy vào trận, không cần tạo phòng lại)
       } else if (window.Net && Net.mode === 'host' && Net.peer && this.game._netDMMap) {
@@ -832,6 +846,28 @@ window.Menu = {
     };
   },
 
+  /* 🧱 VÔ TẬN: cập nhật checkpoint + kỷ lục phòng + ẩn/hiện nút TIẾP TỤC */
+  _endlessRender() {
+    if (!window.Endless) return;
+    const cp = Endless.checkpoint();
+    const best = Endless.best();
+    const info = document.getElementById('endInfo');
+    if (info) {
+      let t = 'Phòng ghép từ hành lang · giếng · đấu trường · cầu treo. Qua cửa bên phải = phòng kế.';
+      if (cp) t += '<br>💾 Checkpoint: <b>phòng ' + (cp.room + 1) + '</b> · mã <b>' + Endless.code(cp.seed) + '</b>';
+      if (best) t += '<br>🏆 Kỷ lục của bạn: <b>phòng ' + best.room + '</b> · mã <b>' + best.code + '</b>';
+      info.innerHTML = t;
+    }
+    const btn = document.getElementById('btnEndlessResume');
+    if (btn) btn.classList.toggle('hidden', !cp);
+    const seedEl = document.getElementById('endSeed');
+    if (seedEl) {
+      seedEl.placeholder = cp
+        ? ('để trống = run mới · checkpoint ' + Endless.code(cp.seed))
+        : 'số hoặc END-XXXX — để trống = ngẫu nhiên';
+    }
+  },
+
   /* 🎛️ đổ dữ liệu đã lưu vào form + cập nhật nhãn/hệ số điểm */
   _customRender(fromSave) {
     if (!window.CustomRun) return;
@@ -1135,13 +1171,13 @@ window.Menu = {
     if (panel !== 'mapeditor' && window.MapEditor && MapEditor.isOpen) MapEditor.close();
     // đóng hộp thoại Cài Đặt nếu đang mở (đổi màn hình = bỏ chỉnh dở)
     if (this.el.setModal) this.el.setModal.classList.add('hidden');
-    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training', 'missions', 'meta', 'custom'].forEach((id) => {
+    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training', 'missions', 'meta', 'custom', 'endless'].forEach((id) => {
       this.el[id].classList.toggle('hidden', id !== panel);
     });
   },
   hideAll() {
     if (this.el.setModal) this.el.setModal.classList.add('hidden');
-    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training', 'missions', 'meta', 'custom'].forEach((id) => this.el[id].classList.add('hidden'));
+    ['menu', 'pause', 'gameover', 'matchend', 'tips', 'market', 'keys', 'net', 'settings', 'mymaps', 'mapeditor', 'achievements', 'training', 'missions', 'meta', 'custom', 'endless'].forEach((id) => this.el[id].classList.add('hidden'));
     // 🛠️ rời màn editor (vào trận / về menu) → dừng vòng vẽ + lưu bản nháp
     if (window.MapEditor && MapEditor.isOpen) MapEditor.close();
   },

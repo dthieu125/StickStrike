@@ -58,6 +58,7 @@
               <button id="btnBossRush" class="btn big">⏱️ BOSS RUSH<small>5 trùm · tính giờ</small></button>
               <button id="btnCore" class="btn big">🛡️ GIỮ LÕI<small>Pháo đài riêng · 6 đợt quái</small></button>
               <button id="btnRaid" class="btn big">🐲 RAID BOSS<small>1 trùm · 2 khiên · 2 người</small></button>
+              <button id="btnEndless" class="btn big">🧱 MAP VÔ TẬN<small>Ghép phòng · seed · checkpoint</small></button>
               <button id="btnNet" class="btn big">🌐 2 NGƯỜI LAN<small>Co-op qua mạng</small></button>
             </div>
 
@@ -737,6 +738,26 @@
       </div>
     </div>
 
+    <!-- ═══ 🧱 MAP VÔ TẬN ═══ -->
+    <div id="endless" class="screen hidden">
+      <div class="panel custom-panel">
+        <h2 class="go-title">🧱 MAP VÔ TẬN</h2>
+        <p class="market-note">Phòng ngẫu nhiên nối bằng cửa — qua cửa bên phải để đi tiếp. Độ khó tăng mỗi phòng, tự lưu checkpoint mỗi 5 phòng.</p>
+        <div class="custom-grid">
+          <label class="cus-row">
+            <span>🎲 Seed</span>
+            <input id="endSeed" class="ed-share-in" type="text" maxlength="24" placeholder="số hoặc END-XXXX — để trống = ngẫu nhiên">
+          </label>
+        </div>
+        <p id="endInfo" class="cus-score">Phòng ghép từ hành lang · giếng · đấu trường · cầu treo.</p>
+        <div class="btn-row">
+          <button id="btnEndlessStart" class="btn big primary">▶ BẮT ĐẦU</button>
+          <button id="btnEndlessResume" class="btn hidden">💾 TIẾP TỤC</button>
+          <button id="btnEndlessBack" class="btn">← VỀ MENU</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ═══ 🎛️ CHẠY TÙY CHỈNH ═══ -->
     <div id="custom" class="screen hidden">
       <div class="panel custom-panel">
@@ -845,6 +866,7 @@
 <script src="js/game/gadgets.js" defer></script>
 <script src="js/game/cored.js" defer></script>
 <script src="js/game/raid.js" defer></script>
+<script src="js/game/endless.js" defer></script>
   <script src="js/game/stats.js" defer></script>
   <script src="js/game/pickups.js" defer></script>
   <script src="js/game/trees.js" defer></script>

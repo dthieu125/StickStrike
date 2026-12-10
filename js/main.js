@@ -1433,9 +1433,15 @@
     ctx.strokeStyle = A.COLOR;
     ctx.lineWidth = A.WIDTH;
     if (A.DASH && A.DASH !== '0') ctx.setLineDash(String(A.DASH).split(',').map(Number));
+    /* vẽ theo `segs`: tia vòng mép map thì tách 2 đoạn rời, KHÔNG kẻ ngang
+     * cả map (trước đây 1 nét thẳng từ đầu tới cuối trông như bị dội ngược) */
+    const segs = (end.segs && end.segs.length) ? end.segs : [[m, end]];
     ctx.beginPath();
-    ctx.moveTo(m.x, m.y);
-    ctx.lineTo(end.x, end.y);
+    for (const seg of segs) {
+      if (!seg || seg.length < 2) continue;
+      ctx.moveTo(seg[0].x, seg[0].y);
+      for (let i = 1; i < seg.length; i++) ctx.lineTo(seg[i].x, seg[i].y);
+    }
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = A.COLOR;

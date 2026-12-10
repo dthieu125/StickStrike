@@ -415,17 +415,29 @@ window.Bullets = {
     }
   },
 
-  /* mô phỏng đường đạn thẳng → điểm kết thúc (vẽ đường ngắm mờ) */
+  /* mô phỏng đường đạn thẳng → điểm kết thúc (vẽ đường ngắm mờ).
+   * Trả kèm `segs` = các ĐOẠN RỜI NHAU để vẽ đúng khi tia vòng mép map.
+   * Nếu chỉ vẽ 1 đường từ đầu tới cuối, tia vòng qua mép sẽ thành 1 nét
+   * kẻ ngang cả map — nhìn như "đường ngắm bị dội ngược", rất rối mắt. */
   previewEnd(x, y, angle, w, shooterTeam) {
     const step = 6;
     const dx = Math.cos(angle) * step, dy = Math.sin(angle) * step;
     let cx = x, cy = y;
+    const segs = [[{ x, y }]];
     const enemies = Combatants.hostiles(shooterTeam);
     for (let d = 0; d < w.range; d += step) {
       cx += dx; cy += dy;
-      // map vòng tròn: đường ngắm cũng vòng qua mép kia
-      if (cx >= Level.pxW) cx -= Level.pxW;
-      else if (cx < 0) cx += Level.pxW;
+      // map vòng tròn: đường ngắm cũng vòng qua mép kia — TÁCH đoạn mới,
+      // tuyệt đối không nối mép phải với mép trái bằng 1 nét dài.
+      if (cx >= Level.pxW) {
+        segs[segs.length - 1].push({ x: Level.pxW, y: cy });
+        cx -= Level.pxW;
+        segs.push([{ x: 0, y: cy }]);
+      } else if (cx < 0) {
+        segs[segs.length - 1].push({ x: 0, y: cy });
+        cx += Level.pxW;
+        segs.push([{ x: Level.pxW, y: cy }]);
+      }
       if (Level.blocksShotAt(cx, cy)) break; // đường ngắm cũng bị bậc thềm chặn
       let hitTarget = false;
       for (const c of enemies) {
@@ -434,7 +446,8 @@ window.Bullets = {
       }
       if (hitTarget) break;
     }
-    return { x: cx, y: cy };
+    segs[segs.length - 1].push({ x: cx, y: cy });
+    return { x: cx, y: cy, segs };
   },
 
   draw(ctx) {

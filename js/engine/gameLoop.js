@@ -74,9 +74,16 @@ window.GameLoop = /** @type {any} */ ({
     if (n >= this.MAX_STEPS) this._acc = 0;
 
     render();
-    // 📱 mobile: dồn input ẢO (cạnh của Input thật còn nguyên) — phải TRƯỚC Input.endFrame
-    if (window.Mobile) Mobile.endFrame();
-    window.Input.endFrame();
+    /* ⚠️ CHỈ xoá cạnh phím KHI frame này đã chạy ít nhất 1 bước mô phỏng.
+     * Màn hình tần số cao (144Hz…) có frame NGẮN hơn 1/60 → n = 0, update
+     * không chạy. Nếu vẫn xoá cạnh ở đây thì cú bấm W rơi đúng frame đó
+     * sẽ MẤT (phải bấm nhiều lần mới nhảy) — đây là bug "W lúc ăn lúc không".
+     * Giữ cạnh lại cho frame sau (khi có bước chạy) xử lý.
+     * 📱 mobile: dồn input ẢO trước Input thật (cạnh thật còn nguyên). */
+    if (n > 0) {
+      if (window.Mobile) Mobile.endFrame();
+      window.Input.endFrame();
+    }
   },
 
   /* Vẽ dải báo lỗi đỏ lên canvas — người chơi thấy ngay khi có bug */

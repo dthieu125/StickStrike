@@ -121,6 +121,29 @@ test('GameLoop: 1 lần bấm phím không bị chạy 2 lần trong frame nhi�
   assert.deepStrictEqual(seen, [true, false], 'bước 1 thấy phím, bước 2 đã bị xoá cạnh');
 });
 
+test('GameLoop: frame ngắn hơn 1/60 (144Hz) KHÔNG nuốt phím — bấm W là nhảy', () => {
+  const G = loadGame(['js/engine/gameLoop.js']);
+  let pressed = true; // vừa bấm W đúng frame không có bước mô phỏng nào
+  const seen = [];
+  G.Input = { endFrame: () => { pressed = false; }, mouse: {}, wasPressed: () => pressed };
+  G.GameLoop._acc = 0;
+
+  // frame 144Hz (~0.00694s) nhỏ hơn bước 1/60 (~0.01667s) → frame đầu n = 0
+  let steps = 0;
+  for (let i = 0; i < 10 && steps === 0; i++) {
+    G.GameLoop.advance(1 / 144, () => { steps++; seen.push(pressed); }, () => {});
+  }
+  assert.strictEqual(steps, 1, 'phải tới được bước mô phỏng đầu tiên');
+  assert.strictEqual(seen[0], true, 'cạnh phím không bị xoá ở frame 0 bước');
+
+  // sang frame sau: cạnh đã được xoá → không bấm lại thì không nhảy lần nữa
+  let more = 0;
+  G.Input = { endFrame: () => { pressed = false; }, mouse: {}, wasPressed: () => pressed };
+  G.GameLoop.advance(1 / 60, () => { more++; seen.push(pressed); }, () => {});
+  assert.strictEqual(more, 1);
+  assert.strictEqual(seen[1], false, '1 lần bấm chỉ ăn 1 lần');
+});
+
 test('Mobile.clearPressed: xoá cạnh ảo (tap/bắn) giữa các bước, giữ phím đang giữ', () => {
   const G = loadGame(['js/engine/save.js', 'js/ui/mobile.js']);
   const M = G.Mobile;
